@@ -4,6 +4,7 @@ import { ANCHOR_CONTROLLER } from "../menu/Anchor";
 import translate from "../game/lang";
 import { MicrophoneProcessing } from "./microphoneProcessing";
 import { keybindReleased, matchesKeybind, matchesKeybindModifiers } from "./keybind";
+import { loadSettingsParsed } from "../game/localStorage";
 
 type ConsumerMessage = {
     type: "consumer";
@@ -74,6 +75,8 @@ export class VoiceManager {
     // Automatic retries repeat the same failure; only the first one pops up an error card.
     private lastWarning = "";
     private sentPackets?: { producer: types.Producer; count: number };
+    private stuckAudioChecks = 0;
+    private lastAudioTime?: { audio: AudioContext; time: number };
 
     constructor() {
         const saved = readStorage<Partial<VoiceSettings>>("voiceSettings", {});
@@ -108,6 +111,7 @@ export class VoiceManager {
         window.addEventListener("pagehide", () => this.leave());
         window.setInterval(() => void this.updateSpeaking(), 100);
         window.setInterval(() => void this.checkMicrophoneFlow(), 5000);
+        window.setInterval(() => this.checkAudioRunning(), 1000);
     }
     subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
     getRevision = () => this.revision;
@@ -122,8 +126,46 @@ export class VoiceManager {
     }
     toggleSelfMute() {
         this.selfMuted = !this.selfMuted;
+        if (this.microphoneEnabled) this.playMuteSound(this.selfMuted);
         this.updateMicrophone();
         this.changed();
+    }
+    /**
+     * A short falling two-note blip on mute, and the same blip reversed on unmute. Synthesized so
+     * it plays alongside chat sounds instead of interrupting them.
+     */
+    private playMuteSound(muted: boolean) {
+        const audio = this.audio;
+        const volume = loadSettingsParsed().volume;
+        if (!audio || audio.state === "closed" || volume <= 0) return;
+        const start = audio.currentTime;
+        const output = audio.createGain();
+        output.gain.value = 0.25 * volume;
+        output.connect(audio.destination);
+        // Reversing the 0.21 s blip keeps the note timings but swaps their pitches and flips each envelope.
+        const notes = muted ? [[0, 660], [0.09, 440]] : [[0, 440], [0.09, 660]];
+        notes.forEach(([offset, frequency], index) => {
+            const tone = audio.createOscillator();
+            const envelope = audio.createGain();
+            tone.type = "sine";
+            tone.frequency.value = frequency;
+            if (muted) {
+                envelope.gain.setValueAtTime(0, start + offset);
+                envelope.gain.linearRampToValueAtTime(1, start + offset + 0.01);
+                envelope.gain.exponentialRampToValueAtTime(0.001, start + offset + 0.12);
+            } else {
+                envelope.gain.setValueAtTime(0.001, start + offset);
+                envelope.gain.exponentialRampToValueAtTime(1, start + offset + 0.11);
+                envelope.gain.linearRampToValueAtTime(0, start + offset + 0.12);
+            }
+            tone.connect(envelope).connect(output);
+            tone.start(start + offset);
+            tone.stop(start + offset + 0.13);
+            tone.onended = () => {
+                tone.disconnect(); envelope.disconnect();
+                if (index === notes.length - 1) output.disconnect();
+            };
+        });
     }
     async togglePlayerMute(id: number) {
         if (id === this.session?.selfId) {
@@ -159,6 +201,7 @@ export class VoiceManager {
         this.wantConnected = true;
         this.selfMuted = true;
         this.lastWarning = "";
+        this.stuckAudioChecks = 0;
         this.status = "connecting";
         this.changed();
         // Start during the click so playback works under browser autoplay restrictions.
@@ -525,6 +568,8 @@ export class VoiceManager {
     private async checkMicrophoneFlow() {
         const producer = this.producer;
         if (!producer || this.status !== "connected" || !this.microphoneEnabled) { this.sentPackets = undefined; return; }
+        // A stuck audio context stalls the microphone too; keep its more specific warning.
+        if (this.error === "voice.error.stuckAudio") return;
         let count = 0;
         try {
             for (const stat of (await producer.getStats()).values()) {
@@ -539,6 +584,35 @@ export class VoiceManager {
             this.changed();
         } else if (this.error === "voice.error.silentMicrophone") {
             this.error = "";
+            this.changed();
+        }
+    }
+    /**
+     * Audio streams that a browser opens while a Bluetooth headset switches to its
+     * microphone profile can stay stuck for good. Seen with Firefox on PipeWire,
+     * where opening the microphone triggers the switch: the AudioContext's clock
+     * stops even though its state may still say running, so remote voices are
+     * silent and the microphone sends nothing. The page can't recover the stream,
+     * and reopening the microphone switches the headset again. Reloading the page
+     * once the headset has switched works, so tell the player to do that.
+     */
+    private checkAudioRunning() {
+        const audio = this.audio;
+        if (!audio || !this.wantConnected || audio.state === "closed") {
+            this.stuckAudioChecks = 0;
+            return;
+        }
+        const time = audio.currentTime;
+        const advanced = this.lastAudioTime?.audio !== audio || time > this.lastAudioTime.time;
+        this.lastAudioTime = { audio, time };
+        if (audio.state === "running" && advanced) {
+            this.stuckAudioChecks = 0;
+            if (this.error === "voice.error.stuckAudio") { this.error = ""; this.changed(); }
+            return;
+        }
+        if (++this.stuckAudioChecks === 3) {
+            console.warn(`Voice audio context is stuck (state ${audio.state}, time ${time})`);
+            this.setError("voice.error.stuckAudio");
             this.changed();
         }
     }

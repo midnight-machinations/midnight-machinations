@@ -1,0 +1,86 @@
+.game-mode-overview {
+    width: 70rem;
+    max-width: 100%;
+    overflow-y: auto;
+    padding: 1rem 1.5rem;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.game-mode-overview > header {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    /* Leave room for the cover card's close button */
+    padding-right: 2rem;
+}
+
+.game-mode-overview > header > h1 {
+    margin: 0;
+}
+
+.game-mode-overview > header > button {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+}
+
+.game-mode-overview-section {
+    margin-top: 1.25rem;
+}
+
+.game-mode-overview-section > h2 {
+    margin: 0 0 .5rem 0;
+    padding-bottom: .25rem;
+    border-bottom: .13rem solid var(--primary-border-color);
+}
+
+/* index.css centers every element with `* { text-align: center }`,
+   so the text has to be left-aligned on each element, not just the container. */
+.game-mode-overview-entry,
+.game-mode-overview-entry * {
+    text-align: left;
+}
+
+.game-mode-overview-entry-name {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .25rem;
+    font-weight: bold;
+}
+
+.game-mode-overview-entry-toggle {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+}
+
+.game-mode-overview-entry-text p {
+    margin: 0;
+}
+
+.game-mode-overview-entry-details {
+    margin-top: .5rem;
+    padding-left: .5rem;
+    border-left: .13rem solid var(--primary-border-color);
+}
+
+.game-mode-overview-entry-details p,
+.game-mode-overview-entry-details ul {
+    margin: 0;
+}
+
+.game-mode-overview-entry-details ul {
+    padding-left: 1.25rem;
+}
+
+@media only screen and (max-width: 600px) {
+    .game-mode-overview {
+        padding: 1rem .5rem;
+    }
+}

@@ -1,4 +1,4 @@
-import React, { ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { ReactElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import translate from "../game/lang";
 import "./wiki.css";
 import { Role, getMainRoleSetFromRole } from "../game/roleState.d";
@@ -8,7 +8,7 @@ import { ARTICLES, WikiArticleLink, getArticleTitle, wikiPageIsEnabled } from ".
 import StyledText from "./StyledText";
 import Icon from "./Icon";
 import { ContentMenu, MenuController } from "../menu/game/GameScreen";
-import { AnchorController } from "../menu/Anchor";
+import { AnchorController, AnchorControllerContext } from "../menu/Anchor";
 import WikiCoverCard from "./WikiCoverCard";
 import { getAllRoles } from "../game/roleListState.d";
 import { useLobbyOrGameState } from "./useHooks";
@@ -19,6 +19,8 @@ import Select from "./Select";
 import { loadGameModesParsed } from "../game/localStorage";
 import { isFailure } from "./gameModeSettings/gameMode/parse";
 import { GameMode } from "./gameModeSettings/gameMode";
+import GameModeOverview from "./GameModeOverview";
+import { Button } from "./Button";
 
 
 export function setWikiSearchPage(page: WikiArticleLink, anchorController: AnchorController, menuController?: MenuController) {
@@ -252,6 +254,7 @@ function WikiDisabledSelector(props: Readonly<{
     setWikiDisabledFilter: React.Dispatch<React.SetStateAction<[string, WikiDisabledFilter] | "default">>
 }>): ReactElement {
     const inLobbyOrGame = useLobbyOrGameState(() => true, [], false)!;
+    const anchorController = useContext(AnchorControllerContext);
 
     const gameModes = useMemo(() => {
         const gameModes = loadGameModesParsed();
@@ -309,6 +312,13 @@ function WikiDisabledSelector(props: Readonly<{
                 onChange={checked => props.setHideDisabled(checked)}
             />
         </label>}
+        {inLobbyOrGame && anchorController !== undefined && <Button
+            className="wiki-overview-button"
+            onClick={() => anchorController.setCoverCard(<GameModeOverview/>)}
+        >
+            <Icon>menu_book</Icon>
+            {translate("menu.gameMode.overview.title")}
+        </Button>}
     </div>
 }
 
