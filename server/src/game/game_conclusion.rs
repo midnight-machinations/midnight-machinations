@@ -21,7 +21,12 @@ pub enum GameConclusion {
 }
 impl GameConclusion {
     pub fn all()->Vec<GameConclusion>{
+        // Order is priority: the first conclusion every counted player is friends with wins.
+        // NiceList goes first so that when only nice-listed players remain, Santa's
+        // conclusion wins instead of whichever team those players were also on.
         vec![
+            GameConclusion::NiceList,
+
             GameConclusion::Town,
             GameConclusion::Mafia,
             GameConclusion::Cult,
@@ -29,8 +34,6 @@ impl GameConclusion {
             GameConclusion::Fiends,
 
             GameConclusion::Politician,
-
-            GameConclusion::NiceList,
 
             GameConclusion::Draw
         ]

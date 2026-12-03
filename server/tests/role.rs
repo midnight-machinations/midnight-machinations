@@ -2872,6 +2872,34 @@ fn krampus_obeys_ability_order() {
 }
 
 #[test]
+fn nice_list_wins_over_team_when_only_nice_players_remain() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        disguiser: Disguiser,
+        employer: Employer
+    );
+    santa.send_ability_input_player_list_typical(disguiser);
+
+    game.skip_to(Nomination, 2);
+
+    santa.vote_for_player(employer);
+    disguiser.vote_for_player(employer);
+
+    game.skip_to(Judgement, 2);
+
+    santa.set_verdict(Verdict::Guilty);
+    disguiser.set_verdict(Verdict::Guilty);
+
+    game.skip_to(Dusk, 2);
+
+    assert!(!employer.alive());
+    assert_eq!(GameConclusion::game_is_over_game(&game), Some(GameConclusion::NiceList));
+    assert!(santa.get_won_game());
+    assert!(disguiser.get_won_game());
+    assert!(!employer.get_won_game());
+}
+
+#[test]
 fn only_santa_and_krampus_ends_game() {
     kit::scenario!(game in Nomination 2 where
         santa: SantaClaus,
