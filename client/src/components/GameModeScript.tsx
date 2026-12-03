@@ -2,6 +2,7 @@ import React, { ReactElement, useContext, useMemo, useState } from "react";
 import translate, { translateChecked } from "../game/lang";
 import { Role, roleJsonData } from "../game/roleState.d";
 import { getAllRoles, RoleList, RoleSet } from "../game/roleListState.d";
+import { MODIFIERS, ModifierID } from "../game/modifiers";
 import { replaceMentions } from "..";
 import DUMMY_NAMES from "../resources/dummyNames.json";
 import DUMMY_ROLE_LIST from "../resources/dummyRoleList.json";
@@ -27,17 +28,17 @@ type ScriptRoleSet = typeof SCRIPT_ROLE_SETS[number];
 /// The broad role sets, which a role is only listed under if it has no more specific one.
 const BROAD_ROLE_SETS: RoleSet[] = ["town", "townCommon", "mafia"];
 
+function isScriptRoleSet(set: RoleSet): set is ScriptRoleSet {
+    return (SCRIPT_ROLE_SETS as readonly RoleSet[]).includes(set);
+}
+
 function scriptRoleSet(role: Role): ScriptRoleSet {
     const roleData = roleJsonData()[role];
     const roleSets = roleData.roleSets as RoleSet[];
-    const specific = roleSets.find(
-        (set): set is ScriptRoleSet => !BROAD_ROLE_SETS.includes(set) && (SCRIPT_ROLE_SETS as readonly RoleSet[]).includes(set)
-    );
-    if (specific !== undefined) return specific;
-    if ((SCRIPT_ROLE_SETS as readonly RoleSet[]).includes(roleData.mainRoleSet)) {
-        return roleData.mainRoleSet as ScriptRoleSet;
-    }
-    return roleSets.find((set): set is ScriptRoleSet => (SCRIPT_ROLE_SETS as readonly RoleSet[]).includes(set)) ?? "neutral";
+    const specific = roleSets.find(set => !BROAD_ROLE_SETS.includes(set) && isScriptRoleSet(set));
+    if (specific !== undefined) return specific as ScriptRoleSet;
+    if (isScriptRoleSet(roleData.mainRoleSet)) return roleData.mainRoleSet;
+    return (roleSets.find(isScriptRoleSet) as ScriptRoleSet | undefined) ?? "neutral";
 }
 
 function wikiText(key: string): string | null {
@@ -46,9 +47,41 @@ function wikiText(key: string): string | null {
     return replaceMentions(text, DUMMY_NAMES, DUMMY_ROLE_LIST as RoleList) as string;
 }
 
+type ScriptEntry = {
+    id: WikiArticleLink,
+    name: string,
+    reminder: string,
+    details: string | null
+};
+
+type ScriptSection = {
+    key: string,
+    title: string,
+    entries: ScriptEntry[]
+};
+
+function roleEntry(role: Role): ScriptEntry {
+    return {
+        id: `role/${role}` as WikiArticleLink,
+        name: translate(`role.${role}.name`),
+        reminder: wikiText(`wiki.article.role.${role}.reminder`) ?? translate("wiki.article.role.noReminder"),
+        details: wikiText(`wiki.article.role.${role}.guide`)
+    };
+}
+
+function modifierEntry(modifier: ModifierID): ScriptEntry {
+    const text = wikiText(`wiki.article.modifier.${modifier}.text`);
+    return {
+        id: `modifier/${modifier}` as WikiArticleLink,
+        name: translate(`wiki.article.modifier.${modifier}.title`),
+        reminder: wikiText(`wiki.article.modifier.${modifier}.reminder`) ?? text ?? "",
+        details: text
+    };
+}
+
 /**
- * A Blood on the Clocktower-style script of the enabled roles, grouped by role set.
- * Opened as a cover card from the game mode menu.
+ * A Blood on the Clocktower-style script of the enabled roles, grouped by role set,
+ * followed by the enabled modifiers. Opened as a cover card from the game mode menu.
  */
 export default function GameModeScript(): ReactElement {
     const enabledRoles = useLobbyOrGameState(
@@ -56,27 +89,48 @@ export default function GameModeScript(): ReactElement {
         ["enabledRoles"],
         getAllRoles()
     )!;
+    const enabledModifiers = useLobbyOrGameState(
+        state => state.modifierSettings.keys(),
+        ["modifierSettings"],
+        [] as ModifierID[]
+    )!;
     const anchorController = useContext(AnchorControllerContext)!;
     const tooltipContext = useContext(TooltipContext)!;
 
-    const sections = useMemo(() => {
+    const sections = useMemo((): ScriptSection[] => {
         const grouped = new Map<ScriptRoleSet, Role[]>();
         for (const role of getAllRoles()) {
             if (!enabledRoles.includes(role)) continue;
             const set = scriptRoleSet(role);
             grouped.set(set, [...(grouped.get(set) ?? []), role]);
         }
-        return SCRIPT_ROLE_SETS
+        const roleSections = SCRIPT_ROLE_SETS
             .filter(set => (grouped.get(set)?.length ?? 0) > 0)
-            .map(set => ({ set, roles: grouped.get(set)! }));
-    }, [enabledRoles]);
+            .map(set => ({
+                key: set,
+                title: translate(set),
+                entries: grouped.get(set)!.map(roleEntry)
+            }));
 
-    const [expanded, setExpanded] = useState<Set<Role>>(new Set());
-    const allExpanded = sections.every(section => section.roles.every(role => expanded.has(role)));
+        const modifiers = MODIFIERS.filter(modifier => enabledModifiers.includes(modifier));
+        if (modifiers.length === 0) return roleSections;
+        return [...roleSections, {
+            key: "modifiers",
+            title: translate("modifiers"),
+            entries: modifiers.map(modifierEntry)
+        }];
+    }, [enabledRoles, enabledModifiers]);
 
-    const toggleRole = (role: Role) => setExpanded(expanded => {
+    const expandableIds = sections.flatMap(section => section.entries
+        .filter(entry => entry.details !== null)
+        .map(entry => entry.id)
+    );
+    const [expanded, setExpanded] = useState<Set<WikiArticleLink>>(new Set());
+    const allExpanded = expandableIds.length > 0 && expandableIds.every(id => expanded.has(id));
+
+    const toggle = (id: WikiArticleLink) => setExpanded(expanded => {
         const next = new Set(expanded);
-        if (next.has(role)) next.delete(role); else next.add(role);
+        if (next.has(id)) next.delete(id); else next.add(id);
         return next;
     });
 
@@ -97,55 +151,52 @@ export default function GameModeScript(): ReactElement {
     return <div className="game-mode-script" onClickCapture={openWikiLink}>
         <header>
             <h1>{translate("menu.gameMode.script.title")}</h1>
-            <Button
-                onClick={() => setExpanded(allExpanded
-                    ? new Set()
-                    : new Set(sections.flatMap(section => section.roles))
-                )}
+            {expandableIds.length > 0 && <Button
+                onClick={() => setExpanded(allExpanded ? new Set() : new Set(expandableIds))}
             >
                 <Icon size="small">{allExpanded ? "unfold_less" : "unfold_more"}</Icon>
                 {translate(allExpanded ? "menu.gameMode.script.collapseAll" : "menu.gameMode.script.expandAll")}
-            </Button>
+            </Button>}
         </header>
         {sections.length === 0 && <p>{translate("menu.gameMode.script.noRoles")}</p>}
-        {sections.map(({ set, roles }) => <section key={set} className="game-mode-script-section">
-            <h2><StyledText>{translate(set)}</StyledText></h2>
-            {roles.map(role => <ScriptRole
-                key={role}
-                role={role}
-                expanded={expanded.has(role)}
-                onToggle={() => toggleRole(role)}
-            />)}
+        {sections.map(section => <section key={section.key} className="game-mode-script-section">
+            <h2><StyledText>{section.title}</StyledText></h2>
+            <div className="game-mode-script-entries">
+                {section.entries.map(entry => <ScriptEntryElement
+                    key={entry.id}
+                    entry={entry}
+                    expanded={expanded.has(entry.id)}
+                    onToggle={() => toggle(entry.id)}
+                />)}
+            </div>
         </section>)}
     </div>;
 }
 
-function ScriptRole(props: Readonly<{
-    role: Role,
+function ScriptEntryElement(props: Readonly<{
+    entry: ScriptEntry,
     expanded: boolean,
     onToggle: () => void
 }>): ReactElement {
-    const reminder = wikiText(`wiki.article.role.${props.role}.reminder`)
-        ?? translate("wiki.article.role.noReminder");
-    const guide = wikiText(`wiki.article.role.${props.role}.guide`);
+    const { entry } = props;
 
-    return <div className="game-mode-script-role">
-        <div className="game-mode-script-role-name">
-            <StyledText>{translate(`role.${props.role}.name`)}</StyledText>
+    return <div className="game-mode-script-entry">
+        <div className="game-mode-script-entry-name">
+            <StyledText>{entry.name}</StyledText>
+            {entry.details !== null && <Button
+                className="flush game-mode-script-entry-toggle"
+                onClick={props.onToggle}
+                aria-expanded={props.expanded}
+                aria-label={translate(props.expanded ? "menu.gameMode.script.showLess" : "menu.gameMode.script.showMore")}
+            >
+                <Icon size="small">{props.expanded ? "expand_less" : "expand_more"}</Icon>
+            </Button>}
         </div>
-        <div className="game-mode-script-role-text">
-            <WikiStyledText>{reminder}</WikiStyledText>
-            {props.expanded && guide !== null && <div className="game-mode-script-role-guide">
-                <WikiStyledText>{guide}</WikiStyledText>
+        <div className="game-mode-script-entry-text">
+            <WikiStyledText>{entry.reminder}</WikiStyledText>
+            {props.expanded && entry.details !== null && <div className="game-mode-script-entry-details">
+                <WikiStyledText>{entry.details}</WikiStyledText>
             </div>}
         </div>
-        {guide !== null && <Button
-            className="flush game-mode-script-role-toggle"
-            onClick={props.onToggle}
-            aria-expanded={props.expanded}
-            aria-label={translate(props.expanded ? "menu.gameMode.script.hideGuide" : "menu.gameMode.script.showGuide")}
-        >
-            <Icon size="small">{props.expanded ? "expand_less" : "expand_more"}</Icon>
-        </Button>}
     </div>;
 }

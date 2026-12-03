@@ -22,14 +22,15 @@ export default function GraveyardMenu(): ReactElement {
     const anchorController = useContext(AnchorControllerContext)!;
 
     return <div className="graveyard-menu graveyard-menu-colors">
-        <ContentTab
-            close={ContentMenu.GraveyardMenu}
-            info={{
-                onClick: () => anchorController.setCoverCard(<GameModeScript/>),
-                tooltip: <StyledText>{translate("menu.gameMode.script.open")}</StyledText>
-            }}
-        >{translate("menu.gameMode.title")}</ContentTab>
-            
+        <ContentTab close={ContentMenu.GraveyardMenu}>{translate("menu.gameMode.title")}</ContentTab>
+
+        <Button
+            className="graveyard-menu-script-button"
+            onClick={() => anchorController.setCoverCard(<GameModeScript/>)}
+        >
+            <Icon>menu_book</Icon>
+            {translate("menu.gameMode.script.title")}
+        </Button>
         <DetailsSummary
             summary={translate("menu.lobby.roleList") + ": " + playerCount}
             defaultOpen={true}

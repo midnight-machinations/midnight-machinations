@@ -1,9 +1,10 @@
 .game-mode-script {
-    width: 60rem;
+    width: 70rem;
     max-width: 100%;
     overflow-y: auto;
     padding: 1rem 1.5rem;
     box-sizing: border-box;
+    text-align: left;
 }
 
 .game-mode-script > header {
@@ -28,69 +29,69 @@
 }
 
 .game-mode-script-section {
-    margin-top: 1rem;
+    margin-top: 1.25rem;
 }
 
 .game-mode-script-section > h2 {
-    margin: 0 0 .25rem 0;
+    margin: 0 0 .5rem 0;
     padding-bottom: .25rem;
     border-bottom: .13rem solid var(--primary-border-color);
 }
 
-.game-mode-script-role {
+.game-mode-script-entries {
     display: grid;
-    grid-template-columns: 11rem 1fr 1.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .75rem 2rem;
     align-items: start;
-    gap: .75rem;
-    padding: .35rem .5rem;
 }
 
-.game-mode-script-role:nth-child(even) {
-    background-color: var(--primary-color);
+.game-mode-script-entry {
+    text-align: left;
 }
 
-.game-mode-script-role-name {
+.game-mode-script-entry-name {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .25rem;
     font-weight: bold;
 }
 
-.game-mode-script-role-text p {
-    margin: 0;
-}
-
-.game-mode-script-role-guide {
-    margin-top: .5rem;
-    padding-top: .5rem;
-    border-top: .1rem dashed var(--primary-border-color);
-}
-
-.game-mode-script-role-guide ul {
-    margin: 0;
-    padding-left: 1.25rem;
-}
-
-.game-mode-script-role-toggle {
+.game-mode-script-entry-toggle {
     width: 1.5rem;
     height: 1.5rem;
     padding: 0;
+}
+
+.game-mode-script-entry-text {
+    text-align: left;
+}
+
+.game-mode-script-entry-text p {
+    margin: 0;
+}
+
+.game-mode-script-entry-details {
+    margin-top: .5rem;
+    padding-left: .5rem;
+    border-left: .13rem solid var(--primary-border-color);
+}
+
+.game-mode-script-entry-details p,
+.game-mode-script-entry-details ul {
+    margin: 0;
+}
+
+.game-mode-script-entry-details ul {
+    padding-left: 1.25rem;
 }
 
 @media only screen and (max-width: 600px) {
     .game-mode-script {
         padding: 1rem .5rem;
     }
-    .game-mode-script-role {
-        grid-template-columns: 1fr 1.5rem;
-        gap: .25rem .5rem;
-    }
-    .game-mode-script-role-name {
-        grid-column: 1;
-    }
-    .game-mode-script-role-text {
-        grid-column: 1 / span 2;
-        grid-row: 2;
-    }
-    .game-mode-script-role-toggle {
-        grid-column: 2;
-        grid-row: 1;
+    .game-mode-script-entries {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

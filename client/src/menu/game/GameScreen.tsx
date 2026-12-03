@@ -291,11 +291,7 @@ export function GameScreenMenus(): ReactElement {
 
 export function ContentTab(props: Readonly<{
     close: ContentMenu | false, 
-    children: string,
-    info?: {
-        onClick: () => void,
-        tooltip?: JSX.Element
-    }
+    children: string 
 }>): ReactElement {
     const menuController = useContext(MenuControllerContext)!;
     const spectator = useGameState(
@@ -305,12 +301,6 @@ export function ContentTab(props: Readonly<{
     const mobile = useContext(MobileContext)!;
 
     return <div className="content-tab">
-        {props.info && <Button className="help flush"
-            onClick={props.info.onClick}
-            tooltip={props.info.tooltip}
-        >
-            <Icon>info</Icon>
-        </Button>}
         <StyledText>
             {props.children}
         </StyledText>
