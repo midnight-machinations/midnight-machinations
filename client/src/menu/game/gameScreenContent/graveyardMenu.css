@@ -47,3 +47,12 @@
 .graveyard-menu-excludedRoles .details-summary-summary-container.open button {
     visibility: visible;
 }
+.graveyard-menu-script-button {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: .25rem;
+    width: 100%;
+    margin: 0;
+}

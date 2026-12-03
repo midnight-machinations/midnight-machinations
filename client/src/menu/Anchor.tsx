@@ -17,6 +17,7 @@ import GameModesEditor from "../components/gameModeSettings/GameModesEditor";
 import HostMenu from "./HostMenu";
 import SettingsMenu from "./Settings";
 import NightMessagePopup from "../components/NightMessagePopup";
+import GameModeScript from "../components/GameModeScript";
 import Popover from "../components/Popover";
 import { useLobbyOrGameState } from "../components/useHooks";
 
@@ -242,7 +243,7 @@ export default function Anchor(props: Readonly<{
             if (coverCard.type === GameModesEditor || coverCard.type === NightMessagePopup) {
                 coverCardTheme = "chat-menu-colors"
             }
-            if (coverCard.type === HostMenu || coverCard.type === SettingsMenu) {
+            if (coverCard.type === HostMenu || coverCard.type === SettingsMenu || coverCard.type === GameModeScript) {
                 coverCardTheme = "graveyard-menu-colors"
             }
 
