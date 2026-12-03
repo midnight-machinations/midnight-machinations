@@ -1,4 +1,3 @@
-use std::collections::HashSet;
 use serde::{Deserialize, Serialize};
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
@@ -63,16 +62,7 @@ impl RoleStateTrait for Krampus {
             });
         }
     }
-    fn on_any_death(self, game: &mut Game, _actor_ref: PlayerReference, dead_player_ref: PlayerReference) {
-        // Prevent stack overflow, but also if either of these people die there can't be a stalemate anyway
-        if matches!(dead_player_ref.role(game), Role::Krampus | Role::SantaClaus) { return };
-
-        Self::check_for_stalemate(game);
-    }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
-        // There's no on_win_condition_changed, and I'm not gonna make one.
-        Self::check_for_stalemate(game);
-
         if phase == PhaseType::Obituary || phase == PhaseType::Night {
             let mut new_state = self.clone();
             
@@ -114,31 +104,8 @@ impl RoleStateTrait for Krampus {
             true
         )
     }
-    fn default_win_condition(self) -> WinCondition where super::RoleState: From<Self> {
-        WinCondition::GameConclusionReached { win_if_any: vec![GameConclusion::NaughtyList].into_iter().collect() }
-    }
 }
 
 impl GetClientAbilityState<()> for Krampus {
     fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) {}
-}
-
-impl Krampus {
-    fn check_for_stalemate(game: &mut Game) {
-        let remaining_roles = PlayerReference::all_players(game)
-            .filter(|player| player.alive(game))
-            .map(|player| player.role(game))
-            .collect::<HashSet<Role>>();
-
-        if remaining_roles.symmetric_difference(
-            &vec![Role::SantaClaus, Role::Krampus].into_iter().collect()
-        ).count() == 0 {
-            for player in PlayerReference::all_players(game)
-                .filter(|player| player.alive(game))
-                .collect::<Vec<PlayerReference>>()
-            {
-                player.die_and_add_grave(game, Grave::from_player_suicide(game, player));
-            }
-        }
-    }
 }

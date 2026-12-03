@@ -259,7 +259,7 @@ pub(super) fn default_win_condition(role: Role) -> WinCondition {
         WinCondition::GameConclusionReached{win_if_any: GameConclusion::all().into_iter().filter(|end_game_condition|
             !matches!(end_game_condition, 
                 GameConclusion::Town | GameConclusion::Draw |
-                GameConclusion::NiceList | GameConclusion::NaughtyList
+                GameConclusion::NiceList
             )
         ).collect()}
 

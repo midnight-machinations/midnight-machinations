@@ -955,16 +955,13 @@
         "maxCount": 1,
         "canWriteCallingCard": false,
         "chatMessages":[
-            {"type": "nextSantaAbility", "ability": "nice"},
-            {"type": "nextSantaAbility", "ability": "naughty"},
-            {"type": "addedToNiceList"},
-            {"type": "addedToNaughtyList"},
+            {"type": "targetHasRole", "role": "godfather"},
             {"type": "yourConvertFailed"}
         ]
     },
     "krampus": {
-        "mainRoleSet": "neutral",
-        "roleSets": ["neutral"],
+        "mainRoleSet": "fiends",
+        "roleSets": ["fiends"],
         "armor": true,
         "aura": null,
         "maxCount": null,
@@ -972,14 +969,12 @@
         "chatMessages":[
             {"type": "nextKrampusAbility", "ability": "kill"},
             {"type": "youAttackedSomeone"},
-            {"type": "addedToNaughtyList"},
             {"type": "nextKrampusAbility", "ability": "doNothing"},
             {"type": "targetHasRole", "role": "godfather"},
             {"type": "targetHasWinCondition", "winCondition": { 
                 "type": "gameConclusionReached",
                 "winIfAny": ["mafia", "niceList"]
-            }},
-            {"type": "santaAddedPlayerToNaughtyList", "player": 38}
+            }}
         ]
     },
     "martyr": {
