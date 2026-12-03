@@ -11,9 +11,12 @@ pub(super) const DEFENSE: DefensePower = DefensePower::None;
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Dreamwalker{
     target_nightmare: Option<(PlayerReference, Option<PlayerReference>)>,
+
     results: VecMap<PlayerReference, VecSet<Role>>,
 
-    nightmares: VecMap<PlayerReference, u8>
+
+    //# of times each player has been nightmare, starts with all players -> 0
+    nightmare_counts: VecMap<PlayerReference, u8>
 }
 
 impl RoleStateTrait for Dreamwalker {
@@ -22,7 +25,7 @@ impl RoleStateTrait for Dreamwalker {
         Self {
             target_nightmare: None,
             results: VecMap::new(),
-            nightmares: PlayerReference::all_players(game).map(|p|(p,0)).collect()
+            nightmare_counts: PlayerReference::all_players(game).map(|p|(p,0)).collect()
         }
     }
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
@@ -102,8 +105,8 @@ impl RoleStateTrait for Dreamwalker {
                     let nightmare = Self::find_nightmare(&self, game, target);
                     self.target_nightmare = Some((target, nightmare));
                     if let Some(nightmare) = nightmare {
-                        let count = self.nightmares.get_mut(&nightmare)
-                            .expect("self.nightmares is full due to the new_state function creating a full VecMap");
+                        let count = self.nightmare_counts.get_mut(&nightmare)
+                            .expect("self.nightmares should be full due to the new_state function creating a full VecMap");
                         *count = count.saturating_add(1);
                         nightmare.add_private_chat_message(game, ChatMessageVariant::DreamwalkerTarget { target });
                     }
@@ -147,12 +150,16 @@ impl Dreamwalker {
             return Some(target);
         }
 
-        let min_votes = self.nightmares.iter().map(|o|o.1).min().copied()
+        let min_nightmare_count = self.nightmare_counts.iter()
+            .filter(|(potential_nightmare, _)|Self::valid_nightmare(game, **potential_nightmare))
+            .map(|o|o.1)
+            .min()
+            .copied()
             .expect("self.nightmares is full due to the new_state function creating a full VecMap");
 
-        self.nightmares
+        self.nightmare_counts
             .iter()
-            .filter(|(_,v)|**v == min_votes)
+            .filter(|(_,v)|**v == min_nightmare_count)
             .map(|p|*p.0)
             .filter(|p|Self::valid_nightmare(game, *p))
             .collect::<Vec<_>>()
