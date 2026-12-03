@@ -16,7 +16,6 @@ pub enum GameConclusion {
     Politician,
 
     NiceList,
-    NaughtyList,
 
     Draw
 }
@@ -32,7 +31,6 @@ impl GameConclusion {
             GameConclusion::Politician,
 
             GameConclusion::NiceList,
-            GameConclusion::NaughtyList,
 
             GameConclusion::Draw
         ]
@@ -114,7 +112,7 @@ impl GameOverCheckPlayer{
         {
             true
         }else{
-            matches!(self.role, Role::Apostle | Role::Zealot | Role::Krampus | Role::Politician)
+            matches!(self.role, Role::Apostle | Role::Zealot | Role::Politician)
         }
     }
 }

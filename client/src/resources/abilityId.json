@@ -351,10 +351,6 @@
         "midnight": true,
         "visit": "none"
     },
-    "role/santaClaus/1": {
-        "midnight": true,
-        "visit": "none"
-    },
     "role/scarecrow/0": {
         "midnight": true,
         "visit": "normal"

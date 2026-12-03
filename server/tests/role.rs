@@ -2754,44 +2754,68 @@ fn killed_player_is_not_spiraling() {
 }
 
 #[test]
-fn santa_cannot_convert_naughty_player() {
+fn santa_adds_to_nice_list_and_learns_role() {
     kit::scenario!(game in Night 1 where
         santa: SantaClaus,
-        nice: Villager,
-        naughty: Mortician
+        nice: Mortician,
+        _town: Villager
     );
     santa.send_ability_input_player_list_typical(nice);
 
-    game.skip_to(Night, 2);
+    game.skip_to(Obituary, 2);
 
     assert_contains!(
         nice.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
         GameConclusion::NiceList
     );
-
-    assert_contains!(santa.get_messages_after_night(2), 
-        ChatMessageVariant::NextSantaAbility { ability: mafia_server::game::role::santa_claus::SantaListKind::Naughty }
-    );
-    santa.send_ability_input_player_list(naughty, 1);
-
-    game.skip_to(Night, 3);
-
     assert_contains!(
-        naughty.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
-        GameConclusion::NaughtyList
+        santa.get_messages_after_night(1),
+        ChatMessageVariant::TargetHasRole { role: Role::Mortician }
     );
+}
 
-    santa.send_ability_input_player_list_typical(naughty);
+#[test]
+fn santa_cannot_add_nice_player_twice() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        nice: Villager,
+        _town: Villager,
+        _mafia: Godfather
+    );
+    santa.send_ability_input_player_list_typical(nice);
+    game.skip_to(Night, 2);
 
+    santa.send_ability_input_player_list_typical(nice);
+    game.skip_to(Obituary, 3);
+
+    assert_contains!(santa.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
+}
+
+#[test]
+fn santa_has_half_player_count_charges() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        a: Villager,
+        b: Villager,
+        c: Villager,
+        _mafia: Godfather
+    );
+    // 5 players -> 2 charges
+    santa.send_ability_input_player_list_typical(a);
+    game.skip_to(Night, 2);
+    santa.send_ability_input_player_list_typical(b);
+    game.skip_to(Night, 3);
+    santa.send_ability_input_player_list_typical(c);
     game.skip_to(Obituary, 4);
 
-    assert_contains!(
-        naughty.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
-        GameConclusion::NaughtyList
-    );
-
+    for p in [a, b] {
+        assert_contains!(
+            p.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
+            GameConclusion::NiceList
+        );
+    }
     assert_not_contains!(
-        naughty.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
+        c.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
         GameConclusion::NiceList
     );
 }
@@ -2848,7 +2872,7 @@ fn krampus_obeys_ability_order() {
 }
 
 #[test]
-fn only_santa_and_krampus_ends_instantly() {
+fn only_santa_and_krampus_ends_game() {
     kit::scenario!(game in Nomination 2 where
         santa: SantaClaus,
         krampus: Krampus,
@@ -2868,33 +2892,6 @@ fn only_santa_and_krampus_ends_instantly() {
     assert!(game.game_is_over());
 }
 
-#[test]
-fn santa_always_gets_their_naughty_selection() {
-    for _ in 0..20 {
-        kit::scenario!(game in Night 1 where
-            santa: SantaClaus,
-            nice: Villager,
-            naughty: Villager,
-            _potential1: Villager,
-            _potential2: Villager,
-            _potential3: Villager,
-            _potential4: Villager,
-            _potential5: Mortician
-        );
-        santa.send_ability_input_player_list_typical(nice);
-    
-        game.skip_to(Night, 2);
-    
-        santa.send_ability_input_player_list(naughty, 1);
-    
-        game.skip_to(Obituary, 3);
-    
-        assert_contains!(
-            naughty.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
-            GameConclusion::NaughtyList
-        );
-    }
-}
 #[test]
 fn werewolf_kills_visiting_target() {
     kit::scenario!(game in Night 2 where

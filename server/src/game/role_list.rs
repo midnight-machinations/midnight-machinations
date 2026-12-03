@@ -301,14 +301,15 @@ impl RoleSet{
             RoleSet::Neutral =>
                 vec_set![
                     Role::Jester, Role::Revolutionary, Role::Politician, Role::Mercenary,
-                    Role::Martyr, Role::Chronokaiser, Role::SantaClaus, Role::Krampus
+                    Role::Martyr, Role::Chronokaiser, Role::SantaClaus
                 ],
             RoleSet::Fiends =>
                 vec_set![
                     Role::Arsonist, Role::Werewolf, Role::Ojo,
                     Role::Puppeteer, Role::Pyrolisk, Role::Kira, Role::Lich,
                     Role::SerialKiller, Role::FiendsWildcard,
-                    Role::Spiral, Role::Warden, Role::Juggernaut, Role::Yer
+                    Role::Spiral, Role::Warden, Role::Juggernaut, Role::Yer,
+                    Role::Krampus
                 ],
             RoleSet::Cult =>
                 vec_set![

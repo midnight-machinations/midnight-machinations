@@ -203,7 +203,7 @@ export function translateVisitTag(visitTag: VisitTag): string{
 // Not actually unknown, but this prevents use without sanitization
 export type UnsafeString = string | (unknown & { __brand?: "UnsafeString" });
 
-export const CONCLUSIONS = ["town", "mafia", "cult", "fiends", "politician", "niceList", "naughtyList", "draw"] as const;
+export const CONCLUSIONS = ["town", "mafia", "cult", "fiends", "politician", "niceList", "draw"] as const;
 export type Conclusion = (typeof CONCLUSIONS)[number];
 
 export type WinCondition = {

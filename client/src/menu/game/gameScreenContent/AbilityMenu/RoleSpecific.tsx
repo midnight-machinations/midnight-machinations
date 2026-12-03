@@ -144,6 +144,13 @@ function roleSpecificSectionInner(
             >
                 <StyledText>{translate("role.veteran.roleDataText", roleState.alertsRemaining)}</StyledText>
             </Counter>
+        case "santaClaus":
+            return <Counter
+                max={Math.floor(numPlayers / 2)}
+                current={roleState.chargesRemaining}
+            >
+                <StyledText>{translate("role.santaClaus.roleDataText", roleState.chargesRemaining)}</StyledText>
+            </Counter>
         case "armorsmith":
             return <Counter
                 max={maxChargesCounter}

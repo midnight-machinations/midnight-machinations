@@ -18,7 +18,6 @@
     "mafiaKilling": { "style": "keyword-evil","link": "generated/roleSet"},
     "mafiaSupport": { "style": "keyword-evil","link": "generated/roleSet"},
     "niceList": { "style": "keyword-christmas", "link": "role/santaClaus" },
-    "naughtyList": { "style": "keyword-christmas keyword-naughty", "link": "role/santaClaus" },
     "any": { "style": "keyword-info"},
     "none": { "style": "keyword-info"},
     "nonTown": { "style": "keyword-info"},
@@ -49,7 +48,7 @@
     "role.kira.name": { "style": "keyword-kira keyword-fiends", "replacement": "role.kira.name", "link":"role/kira"},
     "role.spiral.name": { "style": "keyword-spiral keyword-fiends", "replacement": "role.spiral.name", "link":"role/spiral"},
     "role.santaClaus.name": { "style": "keyword-christmas", "replacement": "role.santaClaus.name", "link": "role/santaClaus" },
-    "role.krampus.name": { "style": "keyword-christmas keyword-naughty", "replacement": "role.krampus.name", "link": "role/krampus" },
+    "role.krampus.name": { "style": "keyword-christmas keyword-krampus", "replacement": "role.krampus.name", "link": "role/krampus" },
 
 
     "noAll.icon": {"link":"standard/chatGroup"},

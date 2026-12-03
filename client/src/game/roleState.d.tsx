@@ -191,7 +191,7 @@ export type RoleState = {
     type: "politician"
 } | {
     type: "santaClaus",
-    abilityUsedLastNight: "naughty" | "nice" | null
+    chargesRemaining: number
 } | {
     type: "krampus",
     lastUsedAbility: "doNothing" | "kill" | null,

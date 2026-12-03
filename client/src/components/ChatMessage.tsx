@@ -855,16 +855,8 @@ export function translateChatMessage(
             return translate("chatMessage.wildcardConvertFailed", translate("role."+message.role+".name"));
         case "chronokaiserSpeedUp":
             return translate("chatMessage.chronokaiserSpeedUp", message.percent);
-        case "addedToNiceList":
-            return translate("chatMessage.addedToNiceList");
-        case "nextSantaAbility":
-            return translate(`chatMessage.nextSantaAbility.${message.ability}`);
         case "nextKrampusAbility":
             return translate(`chatMessage.nextKrampusAbility.${message.ability}`);
-        case "addedToNaughtyList":
-            return translate("chatMessage.addedToNaughtyList");
-        case "santaAddedPlayerToNaughtyList":
-            return translate("chatMessage.santaAddedPlayerToNaughtyList", encodeString(playerNames[message.player]));
         case "gameOver": {
             const conclusionString = 
                 translateChecked(`chatMessage.gameOver.conclusion.${message.synopsis.conclusion}`)
@@ -1259,18 +1251,8 @@ export type ChatMessageVariant = {
     type: "martyrRevealed",
     martyr: PlayerIndex
 } | {
-    type: "addedToNiceList"
-} | {
-    type: "nextSantaAbility"
-    ability: "nice" | "naughty"
-} | {
     type: "nextKrampusAbility",
     ability: "doNothing" | "kill"
-} | {
-    type: "addedToNaughtyList"
-} | {
-    type: "santaAddedPlayerToNaughtyList",
-    player: PlayerIndex
 } | {
     type: "werewolfTracked"
 } | {
