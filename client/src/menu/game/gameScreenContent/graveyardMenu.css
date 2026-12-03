@@ -52,5 +52,6 @@
     align-items: center;
     justify-content: center;
     gap: .25rem;
-    margin: .25rem;
+    width: 100%;
+    margin: 0;
 }

@@ -1,4 +1,5 @@
-import React, { ReactElement, useContext, useMemo, useState } from "react";
+import React, { ReactElement, useContext, useEffect, useMemo, useRef, useState } from "react";
+import Masonry from "react-responsive-masonry";
 import translate, { translateChecked } from "../game/lang";
 import { Role, roleJsonData } from "../game/roleState.d";
 import { getAllRoles, RoleList, RoleSet } from "../game/roleListState.d";
@@ -97,6 +98,19 @@ export default function GameModeScript(): ReactElement {
     const anchorController = useContext(AnchorControllerContext)!;
     const tooltipContext = useContext(TooltipContext)!;
 
+    // Two columns of entries per section, or one when there isn't room for two.
+    const ref = useRef<HTMLDivElement>(null);
+    const [columnCount, setColumnCount] = useState(2);
+    useEffect(() => {
+        const element = ref.current;
+        if (element === null) return;
+        const update = () => setColumnCount(element.clientWidth >= 600 ? 2 : 1);
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(element);
+        return () => observer.disconnect();
+    }, []);
+
     const sections = useMemo((): ScriptSection[] => {
         const grouped = new Map<ScriptRoleSet, Role[]>();
         for (const role of getAllRoles()) {
@@ -148,7 +162,7 @@ export default function GameModeScript(): ReactElement {
         anchorController.setCoverCard(<WikiCoverCard initialWikiPage={page}/>);
     };
 
-    return <div className="game-mode-script" onClickCapture={openWikiLink}>
+    return <div ref={ref} className="game-mode-script" onClickCapture={openWikiLink}>
         <header>
             <h1>{translate("menu.gameMode.script.title")}</h1>
             {expandableIds.length > 0 && <Button
@@ -161,14 +175,14 @@ export default function GameModeScript(): ReactElement {
         {sections.length === 0 && <p>{translate("menu.gameMode.script.noRoles")}</p>}
         {sections.map(section => <section key={section.key} className="game-mode-script-section">
             <h2><StyledText>{section.title}</StyledText></h2>
-            <div className="game-mode-script-entries">
+            <Masonry columnsCount={columnCount} gutter="1rem 2rem">
                 {section.entries.map(entry => <ScriptEntryElement
                     key={entry.id}
                     entry={entry}
                     expanded={expanded.has(entry.id)}
                     onToggle={() => toggle(entry.id)}
                 />)}
-            </div>
+            </Masonry>
         </section>)}
     </div>;
 }

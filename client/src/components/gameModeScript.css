@@ -38,14 +38,10 @@
     border-bottom: .13rem solid var(--primary-border-color);
 }
 
-.game-mode-script-entries {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: .75rem 2rem;
-    align-items: start;
-}
-
-.game-mode-script-entry {
+/* index.css centers every element with `* { text-align: center }`,
+   so the text has to be left-aligned on each element, not just the container. */
+.game-mode-script-entry,
+.game-mode-script-entry * {
     text-align: left;
 }
 
@@ -62,10 +58,6 @@
     width: 1.5rem;
     height: 1.5rem;
     padding: 0;
-}
-
-.game-mode-script-entry-text {
-    text-align: left;
 }
 
 .game-mode-script-entry-text p {
@@ -90,8 +82,5 @@
 @media only screen and (max-width: 600px) {
     .game-mode-script {
         padding: 1rem .5rem;
-    }
-    .game-mode-script-entries {
-        grid-template-columns: minmax(0, 1fr);
     }
 }
