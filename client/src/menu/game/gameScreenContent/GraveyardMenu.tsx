@@ -1,4 +1,4 @@
-import { ReactElement, useState } from "react";
+import { ReactElement, useContext, useState } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
 import { ContentMenu, ContentTab } from "../GameScreen";
@@ -11,15 +11,24 @@ import { Button } from "../../../components/Button";
 import DetailsSummary from "../../../components/DetailsSummary";
 import { ModifierSettingsDisplay } from "../../../components/gameModeSettings/ModifiersSelector";
 import Icon from "../../../components/Icon";
+import { AnchorControllerContext } from "../../Anchor";
+import GameModeScript from "../../../components/GameModeScript";
 
 export default function GraveyardMenu(): ReactElement {
     const playerCount = useLobbyOrGameState(
         gameState => gameState.roleList.length,
         ["roleList"]
     )!;
+    const anchorController = useContext(AnchorControllerContext)!;
 
     return <div className="graveyard-menu graveyard-menu-colors">
-        <ContentTab close={ContentMenu.GraveyardMenu}>{translate("menu.gameMode.title")}</ContentTab>
+        <ContentTab
+            close={ContentMenu.GraveyardMenu}
+            info={{
+                onClick: () => anchorController.setCoverCard(<GameModeScript/>),
+                tooltip: <StyledText>{translate("menu.gameMode.script.open")}</StyledText>
+            }}
+        >{translate("menu.gameMode.title")}</ContentTab>
             
         <DetailsSummary
             summary={translate("menu.lobby.roleList") + ": " + playerCount}

@@ -133,6 +133,13 @@
     "button.clear": "Clear",
 
     "menu.gameMode.title": "Game Mode",
+    "menu.gameMode.script.title": "Script",
+    "menu.gameMode.script.open": "Show a script of the enabled roles",
+    "menu.gameMode.script.expandAll": "Show all guides",
+    "menu.gameMode.script.collapseAll": "Hide all guides",
+    "menu.gameMode.script.showGuide": "Show guide",
+    "menu.gameMode.script.hideGuide": "Hide guide",
+    "menu.gameMode.script.noRoles": "No roles are enabled.",
     "menu.gameMode.icon": "⚙️",
     "killedBy": "Killed by",
 

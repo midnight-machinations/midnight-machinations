@@ -1,0 +1,96 @@
+.game-mode-script {
+    width: 60rem;
+    max-width: 100%;
+    overflow-y: auto;
+    padding: 1rem 1.5rem;
+    box-sizing: border-box;
+}
+
+.game-mode-script > header {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    /* Leave room for the cover card's close button */
+    padding-right: 2rem;
+}
+
+.game-mode-script > header > h1 {
+    margin: 0;
+}
+
+.game-mode-script > header > button {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+}
+
+.game-mode-script-section {
+    margin-top: 1rem;
+}
+
+.game-mode-script-section > h2 {
+    margin: 0 0 .25rem 0;
+    padding-bottom: .25rem;
+    border-bottom: .13rem solid var(--primary-border-color);
+}
+
+.game-mode-script-role {
+    display: grid;
+    grid-template-columns: 11rem 1fr 1.5rem;
+    align-items: start;
+    gap: .75rem;
+    padding: .35rem .5rem;
+}
+
+.game-mode-script-role:nth-child(even) {
+    background-color: var(--primary-color);
+}
+
+.game-mode-script-role-name {
+    font-weight: bold;
+}
+
+.game-mode-script-role-text p {
+    margin: 0;
+}
+
+.game-mode-script-role-guide {
+    margin-top: .5rem;
+    padding-top: .5rem;
+    border-top: .1rem dashed var(--primary-border-color);
+}
+
+.game-mode-script-role-guide ul {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.game-mode-script-role-toggle {
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+}
+
+@media only screen and (max-width: 600px) {
+    .game-mode-script {
+        padding: 1rem .5rem;
+    }
+    .game-mode-script-role {
+        grid-template-columns: 1fr 1.5rem;
+        gap: .25rem .5rem;
+    }
+    .game-mode-script-role-name {
+        grid-column: 1;
+    }
+    .game-mode-script-role-text {
+        grid-column: 1 / span 2;
+        grid-row: 2;
+    }
+    .game-mode-script-role-toggle {
+        grid-column: 2;
+        grid-row: 1;
+    }
+}
