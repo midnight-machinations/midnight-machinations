@@ -12,7 +12,7 @@ import DetailsSummary from "../../../components/DetailsSummary";
 import { ModifierSettingsDisplay } from "../../../components/gameModeSettings/ModifiersSelector";
 import Icon from "../../../components/Icon";
 import { AnchorControllerContext } from "../../Anchor";
-import GameModeScript from "../../../components/GameModeScript";
+import GameModeOverview from "../../../components/GameModeOverview";
 
 export default function GraveyardMenu(): ReactElement {
     const playerCount = useLobbyOrGameState(
@@ -25,11 +25,11 @@ export default function GraveyardMenu(): ReactElement {
         <ContentTab close={ContentMenu.GraveyardMenu}>{translate("menu.gameMode.title")}</ContentTab>
 
         <Button
-            className="graveyard-menu-script-button"
-            onClick={() => anchorController.setCoverCard(<GameModeScript/>)}
+            className="graveyard-menu-overview-button"
+            onClick={() => anchorController.setCoverCard(<GameModeOverview/>)}
         >
             <Icon>menu_book</Icon>
-            {translate("menu.gameMode.script.title")}
+            {translate("menu.gameMode.overview.title")}
         </Button>
         <DetailsSummary
             summary={translate("menu.lobby.roleList") + ": " + playerCount}

@@ -141,6 +141,7 @@ function LobbyMenuSettings(props: Readonly<{
     return <GameModeContext.Provider value={context}>
         <GameModeSelector 
             disabled={!props.isHost}
+            overviewButton={true}
             loadGameMode={gameMode => {
                 GAME_MANAGER.sendSetPhaseTimesPacket(gameMode.phaseTimes);
                 GAME_MANAGER.sendEnabledRolesPacket(gameMode.enabledRoles);

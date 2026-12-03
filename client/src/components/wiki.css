@@ -148,6 +148,12 @@
     border-radius: 0;
     padding: 0.25rem 0.5rem;
 }
+.wiki-disabled-selector > .wiki-overview-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin: 0;
+}
 .wiki-article.wiki-article-tooltip {
     position: relative;
 

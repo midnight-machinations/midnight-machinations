@@ -133,12 +133,12 @@
     "button.clear": "Clear",
 
     "menu.gameMode.title": "Game Mode",
-    "menu.gameMode.script.title": "Script",
-    "menu.gameMode.script.expandAll": "Expand all",
-    "menu.gameMode.script.collapseAll": "Collapse all",
-    "menu.gameMode.script.showMore": "Show more",
-    "menu.gameMode.script.showLess": "Show less",
-    "menu.gameMode.script.noRoles": "No roles are enabled.",
+    "menu.gameMode.overview.title": "Overview",
+    "menu.gameMode.overview.expandAll": "Expand all",
+    "menu.gameMode.overview.collapseAll": "Collapse all",
+    "menu.gameMode.overview.showMore": "Show more",
+    "menu.gameMode.overview.showLess": "Show less",
+    "menu.gameMode.overview.noRoles": "No roles are enabled.",
     "menu.gameMode.icon": "⚙️",
     "killedBy": "Killed by",
 

@@ -15,6 +15,12 @@
     flex-wrap: wrap;
     padding: 0.5rem;
 }
+.save-menu .save-menu-overview-button {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    margin-left: auto;
+}
 .save-menu .flush-input-container {
     margin: 0 0 0 1rem;
 }

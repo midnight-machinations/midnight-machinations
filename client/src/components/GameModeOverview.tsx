@@ -15,31 +15,31 @@ import { WikiArticleLink } from "./WikiArticleLink";
 import { AnchorControllerContext, TooltipContext } from "../menu/Anchor";
 import { Button } from "./Button";
 import Icon from "./Icon";
-import "./gameModeScript.css";
+import "./gameModeOverview.css";
 
-/// The order role sets appear in on the script.
+/// The order role sets appear in in the overview.
 /// Each role is listed under the most specific of these sets that it belongs to.
-const SCRIPT_ROLE_SETS = [
+const OVERVIEW_ROLE_SETS = [
     "townInvestigative", "townProtective", "townKilling", "townSupport", "town",
     "mafiaKilling", "mafiaSupport", "mafia",
     "neutral", "minions", "fiends", "cult"
 ] as const satisfies readonly RoleSet[];
-type ScriptRoleSet = typeof SCRIPT_ROLE_SETS[number];
+type OverviewRoleSet = typeof OVERVIEW_ROLE_SETS[number];
 
 /// The broad role sets, which a role is only listed under if it has no more specific one.
 const BROAD_ROLE_SETS: RoleSet[] = ["town", "townCommon", "mafia"];
 
-function isScriptRoleSet(set: RoleSet): set is ScriptRoleSet {
-    return (SCRIPT_ROLE_SETS as readonly RoleSet[]).includes(set);
+function isOverviewRoleSet(set: RoleSet): set is OverviewRoleSet {
+    return (OVERVIEW_ROLE_SETS as readonly RoleSet[]).includes(set);
 }
 
-function scriptRoleSet(role: Role): ScriptRoleSet {
+function overviewRoleSet(role: Role): OverviewRoleSet {
     const roleData = roleJsonData()[role];
     const roleSets = roleData.roleSets as RoleSet[];
-    const specific = roleSets.find(set => !BROAD_ROLE_SETS.includes(set) && isScriptRoleSet(set));
-    if (specific !== undefined) return specific as ScriptRoleSet;
-    if (isScriptRoleSet(roleData.mainRoleSet)) return roleData.mainRoleSet;
-    return (roleSets.find(isScriptRoleSet) as ScriptRoleSet | undefined) ?? "neutral";
+    const specific = roleSets.find(set => !BROAD_ROLE_SETS.includes(set) && isOverviewRoleSet(set));
+    if (specific !== undefined) return specific as OverviewRoleSet;
+    if (isOverviewRoleSet(roleData.mainRoleSet)) return roleData.mainRoleSet;
+    return (roleSets.find(isOverviewRoleSet) as OverviewRoleSet | undefined) ?? "neutral";
 }
 
 function wikiText(key: string): string | null {
@@ -48,20 +48,20 @@ function wikiText(key: string): string | null {
     return replaceMentions(text, DUMMY_NAMES, DUMMY_ROLE_LIST as RoleList) as string;
 }
 
-type ScriptEntry = {
+type OverviewEntry = {
     id: WikiArticleLink,
     name: string,
     reminder: string,
     details: string | null
 };
 
-type ScriptSection = {
+type OverviewSection = {
     key: string,
     title: string,
-    entries: ScriptEntry[]
+    entries: OverviewEntry[]
 };
 
-function roleEntry(role: Role): ScriptEntry {
+function roleEntry(role: Role): OverviewEntry {
     return {
         id: `role/${role}` as WikiArticleLink,
         name: translate(`role.${role}.name`),
@@ -70,7 +70,7 @@ function roleEntry(role: Role): ScriptEntry {
     };
 }
 
-function modifierEntry(modifier: ModifierID): ScriptEntry {
+function modifierEntry(modifier: ModifierID): OverviewEntry {
     const text = wikiText(`wiki.article.modifier.${modifier}.text`);
     return {
         id: `modifier/${modifier}` as WikiArticleLink,
@@ -81,10 +81,10 @@ function modifierEntry(modifier: ModifierID): ScriptEntry {
 }
 
 /**
- * A Blood on the Clocktower-style script of the enabled roles, grouped by role set,
+ * An overview, like a Blood on the Clocktower script, of the enabled roles, grouped by role set,
  * followed by the enabled modifiers. Opened as a cover card from the game mode menu.
  */
-export default function GameModeScript(): ReactElement {
+export default function GameModeOverview(): ReactElement {
     const enabledRoles = useLobbyOrGameState(
         state => state.enabledRoles,
         ["enabledRoles"],
@@ -111,14 +111,14 @@ export default function GameModeScript(): ReactElement {
         return () => observer.disconnect();
     }, []);
 
-    const sections = useMemo((): ScriptSection[] => {
-        const grouped = new Map<ScriptRoleSet, Role[]>();
+    const sections = useMemo((): OverviewSection[] => {
+        const grouped = new Map<OverviewRoleSet, Role[]>();
         for (const role of getAllRoles()) {
             if (!enabledRoles.includes(role)) continue;
-            const set = scriptRoleSet(role);
+            const set = overviewRoleSet(role);
             grouped.set(set, [...(grouped.get(set) ?? []), role]);
         }
-        const roleSections = SCRIPT_ROLE_SETS
+        const roleSections = OVERVIEW_ROLE_SETS
             .filter(set => (grouped.get(set)?.length ?? 0) > 0)
             .map(set => ({
                 key: set,
@@ -148,7 +148,7 @@ export default function GameModeScript(): ReactElement {
         return next;
     });
 
-    // Open wiki links as a wiki cover card in place of the script.
+    // Open wiki links as a wiki cover card in place of the overview.
     // Without this, links clicked in-game while the wiki tab is open would
     // change the article in that tab, hidden behind this cover card.
     const openWikiLink = (event: React.MouseEvent) => {
@@ -162,21 +162,21 @@ export default function GameModeScript(): ReactElement {
         anchorController.setCoverCard(<WikiCoverCard initialWikiPage={page}/>);
     };
 
-    return <div ref={ref} className="game-mode-script" onClickCapture={openWikiLink}>
+    return <div ref={ref} className="game-mode-overview" onClickCapture={openWikiLink}>
         <header>
-            <h1>{translate("menu.gameMode.script.title")}</h1>
+            <h1>{translate("menu.gameMode.overview.title")}</h1>
             {expandableIds.length > 0 && <Button
                 onClick={() => setExpanded(allExpanded ? new Set() : new Set(expandableIds))}
             >
                 <Icon size="small">{allExpanded ? "unfold_less" : "unfold_more"}</Icon>
-                {translate(allExpanded ? "menu.gameMode.script.collapseAll" : "menu.gameMode.script.expandAll")}
+                {translate(allExpanded ? "menu.gameMode.overview.collapseAll" : "menu.gameMode.overview.expandAll")}
             </Button>}
         </header>
-        {sections.length === 0 && <p>{translate("menu.gameMode.script.noRoles")}</p>}
-        {sections.map(section => <section key={section.key} className="game-mode-script-section">
+        {sections.length === 0 && <p>{translate("menu.gameMode.overview.noRoles")}</p>}
+        {sections.map(section => <section key={section.key} className="game-mode-overview-section">
             <h2><StyledText>{section.title}</StyledText></h2>
             <Masonry columnsCount={columnCount} gutter="1rem 2rem">
-                {section.entries.map(entry => <ScriptEntryElement
+                {section.entries.map(entry => <OverviewEntryElement
                     key={entry.id}
                     entry={entry}
                     expanded={expanded.has(entry.id)}
@@ -187,28 +187,28 @@ export default function GameModeScript(): ReactElement {
     </div>;
 }
 
-function ScriptEntryElement(props: Readonly<{
-    entry: ScriptEntry,
+function OverviewEntryElement(props: Readonly<{
+    entry: OverviewEntry,
     expanded: boolean,
     onToggle: () => void
 }>): ReactElement {
     const { entry } = props;
 
-    return <div className="game-mode-script-entry">
-        <div className="game-mode-script-entry-name">
+    return <div className="game-mode-overview-entry">
+        <div className="game-mode-overview-entry-name">
             <StyledText>{entry.name}</StyledText>
             {entry.details !== null && <Button
-                className="flush game-mode-script-entry-toggle"
+                className="flush game-mode-overview-entry-toggle"
                 onClick={props.onToggle}
                 aria-expanded={props.expanded}
-                aria-label={translate(props.expanded ? "menu.gameMode.script.showLess" : "menu.gameMode.script.showMore")}
+                aria-label={translate(props.expanded ? "menu.gameMode.overview.showLess" : "menu.gameMode.overview.showMore")}
             >
                 <Icon size="small">{props.expanded ? "expand_less" : "expand_more"}</Icon>
             </Button>}
         </div>
-        <div className="game-mode-script-entry-text">
+        <div className="game-mode-overview-entry-text">
             <WikiStyledText>{entry.reminder}</WikiStyledText>
-            {props.expanded && entry.details !== null && <div className="game-mode-script-entry-details">
+            {props.expanded && entry.details !== null && <div className="game-mode-overview-entry-details">
                 <WikiStyledText>{entry.details}</WikiStyledText>
             </div>}
         </div>

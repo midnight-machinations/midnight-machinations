@@ -14,6 +14,7 @@ import Select from "../Select";
 import StyledText from "../StyledText";
 import { strictDeepEqual, useLobbyState } from "../useHooks";
 import FlushInput from "../FlushInput";
+import GameModeOverview from "../GameModeOverview";
 
 type GameModeLocation = {
     name: string,
@@ -22,6 +23,8 @@ type GameModeLocation = {
 
 export function GameModeSelector(props: Readonly<{
     disabled?: boolean,
+    /// Show a button that opens the overview of the current game mode.
+    overviewButton?: boolean,
     loadGameMode: (gameMode: GameModeData) => void,
 }>): ReactElement {
     const [gameModeParseResult, setGameModeParseResult] = useState(loadGameModesParsed());
@@ -51,6 +54,7 @@ export function GameModeSelector(props: Readonly<{
 function GameModeSelectorPanel(props: Readonly<{
     gameModeStorage: GameModeStorage,
     disabled?: boolean,
+    overviewButton?: boolean,
     reloadGameModeStorage: () => void,
     loadGameMode: (gameMode: GameModeData) => void,
 }>): ReactElement {
@@ -283,6 +287,13 @@ function GameModeSelectorPanel(props: Readonly<{
                 pressedChildren={result => <Icon>{result ? "done" : "warning"}</Icon>}
             ><Icon>delete</Icon></Button>}
         </div>
+        {props.overviewButton && <Button
+            className="save-menu-overview-button"
+            onClick={() => anchorController.setCoverCard(<GameModeOverview/>)}
+        >
+            <Icon>menu_book</Icon>
+            {translate("menu.gameMode.overview.title")}
+        </Button>}
     </div>
 }
 
