@@ -117,7 +117,9 @@ impl GameOverCheckPlayer{
         if !self.alive {return false;}
         if self.insider_groups.contains(&InsiderGroupID::Mafia) {return true;}  //will get SK or gun
         if self.insider_groups.contains(&InsiderGroupID::Cult) {return true;}   //will get converted to apostle, so can kill
-        if self.win_condition.is_loyalist_for(GameConclusion::Town) {return true;}  //"can vote", need this or else theres no other team
+        //"can vote", need this or else theres no other team.
+        //Not just town loyalists: a nice-listed townie can still vote.
+        if self.win_condition.win_if_any_conclusions().is_some_and(|c|c.contains(&GameConclusion::Town)) {return true;}
         
         //Role can kill / convert
         if

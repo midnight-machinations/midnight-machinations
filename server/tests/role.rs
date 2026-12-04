@@ -3143,3 +3143,40 @@ fn juggernaut_wardblock() {
     assert!(!Silenced::silenced(&game, villager.player_ref()));
     assert!(Tags::has_tag(&game, TagSetID::MorticianTag(juggernaut.player_ref()), bouncer.player_ref()))
 }
+#[test]
+fn nice_list_and_town_both_win_when_last_fiend_dies() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        townie: Villager,
+        fiend: Krampus
+    );
+    santa.send_ability_input_player_list_typical(townie);
+
+    game.skip_to(Obituary, 2);
+    assert!(!game.game_is_over());
+
+    fiend.player_ref().die(&mut game);
+
+    assert_eq!(
+        GameConclusion::game_is_over_game(&game),
+        Some(vec_set![GameConclusion::NiceList, GameConclusion::Town])
+    );
+    assert!(santa.get_won_game());
+    assert!(townie.get_won_game());
+    assert!(!fiend.get_won_game());
+}
+
+#[test]
+fn nice_listed_townie_keeps_game_running_against_syndicate() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        townie: Villager,
+        _godfather: Godfather
+    );
+    santa.send_ability_input_player_list_typical(townie);
+
+    game.skip_to(Obituary, 2);
+
+    assert!(townie.alive());
+    assert!(!game.game_is_over());
+}
