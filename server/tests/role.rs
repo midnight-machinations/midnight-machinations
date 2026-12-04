@@ -2872,7 +2872,7 @@ fn krampus_obeys_ability_order() {
 }
 
 #[test]
-fn nice_list_wins_over_team_when_only_nice_players_remain() {
+fn nice_list_and_syndicate_both_win_when_only_nice_syndicate_remain() {
     kit::scenario!(game in Night 1 where
         santa: SantaClaus,
         disguiser: Disguiser,
@@ -2893,10 +2893,38 @@ fn nice_list_wins_over_team_when_only_nice_players_remain() {
     game.skip_to(Dusk, 2);
 
     assert!(!employer.alive());
-    assert_eq!(GameConclusion::game_is_over_game(&game), Some(GameConclusion::NiceList));
+    assert_eq!(
+        GameConclusion::game_is_over_game(&game),
+        Some(vec_set![GameConclusion::NiceList, GameConclusion::Mafia])
+    );
     assert!(santa.get_won_game());
     assert!(disguiser.get_won_game());
     assert!(!employer.get_won_game());
+}
+
+#[test]
+fn single_conclusion_when_players_disagree_on_nice_list() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        disguiser: Disguiser,
+        godfather: Godfather,
+        villager: Villager
+    );
+    santa.send_ability_input_player_list_typical(disguiser);
+
+    game.skip_to(Obituary, 2);
+    assert!(!game.game_is_over());
+
+    // Kill the villager so only syndicate players remain, one of them not nice-listed
+    villager.player_ref().die(&mut game);
+
+    assert_eq!(
+        GameConclusion::game_is_over_game(&game),
+        Some(vec_set![GameConclusion::Mafia])
+    );
+    assert!(!santa.get_won_game());
+    assert!(disguiser.get_won_game());
+    assert!(godfather.get_won_game());
 }
 
 #[test]

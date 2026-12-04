@@ -108,9 +108,9 @@ impl WinCondition{
 }
 
 impl PlayerReference{
-    pub fn get_won_game(&self, game: &Game, conclusion: GameConclusion) -> bool {
+    pub fn get_won_game(&self, game: &Game, conclusions: &VecSet<GameConclusion>) -> bool {
         match self.win_condition(game){
-            WinCondition::GameConclusionReached { win_if_any } => win_if_any.contains(&conclusion),
+            WinCondition::GameConclusionReached { win_if_any } => win_if_any.intersection(conclusions).count() > 0,
             WinCondition::RoleStateWon => WinCondition::won_with_role_state(game, *self),
         }
     }
