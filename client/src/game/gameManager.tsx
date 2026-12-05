@@ -422,6 +422,18 @@ export function createGameManager(): GameManager {
                 crossedOutOutlines: crossedOutOutlines
             });
         },
+        sendSetCrossedOutRolePacket(role, reason) {
+            this.server.sendPacket({
+                type: "setCrossedOutRole",
+                role,
+                reason
+            });
+        },
+        sendRestoreCrossedOutRolesPacket() {
+            this.server.sendPacket({
+                type: "restoreCrossedOutRoles"
+            });
+        },
         sendSaveCallingCardPacket(notes) {
             this.server.sendPacket({
                 type: "saveCallingCard",

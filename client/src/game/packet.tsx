@@ -149,6 +149,9 @@ export type ToClientPacket = {
     type: "yourCrossedOutOutlines",
     crossedOutOutlines: number[]
 } | {
+    type: "yourCrossedOutRoles",
+    crossedOutRoles: ListMapData<Role, UnsafeString>
+} | {
     type: "yourCallingCard", 
     callingCard: UnsafeString | null
 } | {
@@ -268,6 +271,12 @@ export type ToServerPacket = {
 } | {
     type: "saveCrossedOutOutlines",
     crossedOutOutlines: number[]
+} | {
+    type: "setCrossedOutRole",
+    role: Role,
+    reason: string | null
+} | {
+    type: "restoreCrossedOutRoles"
 } | {
     type: "saveCallingCard", 
     callingCard: string | null

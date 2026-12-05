@@ -137,6 +137,8 @@ pub enum ToClientPacket{
     #[serde(rename_all = "camelCase")]
     YourCrossedOutOutlines{crossed_out_outlines: Vec<u8>},
     #[serde(rename_all = "camelCase")]
+    YourCrossedOutRoles{crossed_out_roles: VecMap<Role, String>},
+    #[serde(rename_all = "camelCase")]
     YourCallingCard{calling_card: Option<String>},
     #[serde(rename_all = "camelCase")]
     YourRole{role: Role},
@@ -229,6 +231,9 @@ pub enum ToServerPacket{
     SaveNotes{notes: Vec<String>},
     #[serde(rename_all = "camelCase")]
     SaveCrossedOutOutlines{crossed_out_outlines: Vec<u8>},
+    /// Crosses out a role in the game mode overview, or restores it if `reason` is null.
+    SetCrossedOutRole{role: Role, reason: Option<String>},
+    RestoreCrossedOutRoles,
     #[serde(rename_all = "camelCase")]
     SaveCallingCard{calling_card: Option<String>},
 

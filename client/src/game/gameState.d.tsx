@@ -118,6 +118,8 @@ export type PlayerGameState = {
 
     notes: UnsafeString[],
     crossedOutOutlines: number[],
+    /// Roles crossed out in the game mode overview, with the reason given for each.
+    crossedOutRoles: ListMapData<Role, UnsafeString>,
     callingCard: UnsafeString,
 
     savedControllers: ListMapData<ControllerID, SavedController>,

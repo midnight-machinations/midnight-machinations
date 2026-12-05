@@ -22,7 +22,14 @@
     margin: 0;
 }
 
-.game-mode-overview > header > button {
+.game-mode-overview-header-buttons {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+
+.game-mode-overview-header-buttons > button {
     display: inline-flex;
     align-items: center;
     gap: .25rem;
@@ -45,19 +52,65 @@
     text-align: left;
 }
 
+/* Masonry wraps each entry in a flex row; fill it so the buttons line up on the right edge. */
+.game-mode-overview-entry {
+    flex: 1;
+    min-width: 0;
+}
+
 .game-mode-overview-entry-name {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: flex-start;
     gap: .25rem;
     font-weight: bold;
 }
 
+.game-mode-overview-entry-title {
+    flex: 0 1 auto;
+}
+
+/* The reason field and buttons, kept together on the right. They take whatever space the
+   name leaves, and only wrap onto their own line when the reason field would get too narrow. */
+.game-mode-overview-entry-controls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .25rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Crossed-out entries: the name is struck through, and grayed out by .keyword-disabled. */
+.game-mode-overview-entry.crossed-out .game-mode-overview-entry-title {
+    text-decoration: line-through;
+}
+
 .game-mode-overview-entry-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     width: 1.5rem;
     height: 1.5rem;
     padding: 0;
+}
+
+.game-mode-overview-entry-toggle > .icon-small {
+    line-height: 1;
+}
+
+.game-mode-overview-entry-controls > .flush-input-container {
+    min-width: 0;
+}
+
+.game-mode-overview-entry-reason {
+    max-width: 100%;
+    font-weight: normal;
+    text-align: right;
 }
 
 .game-mode-overview-entry-text p {

@@ -89,6 +89,7 @@ export function createPlayerGameState(): PlayerGameState {
 
         notes: [],
         crossedOutOutlines: [],
+        crossedOutRoles: [],
         callingCard: "",
 
         fellowInsiders: [],
