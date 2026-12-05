@@ -9,10 +9,10 @@ use crate::{
     vec_map::VecMap,
 };
 
+use super::PlayerReference;
+
 /// The longest reason, in characters, a player can give for crossing out a role.
 const MAX_CROSSED_OUT_ROLE_REASON_LENGTH: usize = 100;
-
-use super::PlayerReference;
 
 
 impl PlayerReference{

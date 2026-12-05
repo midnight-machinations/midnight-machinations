@@ -281,7 +281,6 @@ function CrossedOutReasonInput(props: Readonly<{ role: Role, reason: string }>):
             if (reason !== props.reason) GAME_MANAGER.sendSetCrossedOutRolePacket(props.role, reason);
         }}
         placeholder={translate("menu.gameMode.overview.reasonPlaceholder")}
-        icon="edit"
         maxLength={MAX_CROSSED_OUT_REASON_LENGTH}
     />;
 }
