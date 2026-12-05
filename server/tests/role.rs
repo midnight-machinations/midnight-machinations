@@ -3143,6 +3143,7 @@ fn juggernaut_wardblock() {
     assert!(!Silenced::silenced(&game, villager.player_ref()));
     assert!(Tags::has_tag(&game, TagSetID::MorticianTag(juggernaut.player_ref()), bouncer.player_ref()))
 }
+
 #[test]
 fn nice_list_and_town_both_win_when_last_fiend_dies() {
     kit::scenario!(game in Night 1 where
@@ -3179,4 +3180,26 @@ fn nice_listed_townie_keeps_game_running_against_syndicate() {
 
     assert!(townie.alive());
     assert!(!game.game_is_over());
+}
+
+#[test]
+fn politician_countdown_starts_with_nice_listed_townie() {
+    kit::scenario!(game in Night 1 where
+        politician: Politician,
+        santa: SantaClaus,
+        townie: Villager,
+        villager: Villager,
+        godfather: Godfather
+    );
+    santa.send_ability_input_player_list_typical(townie);
+
+    game.skip_to(Obituary, 2);
+    assert_not_contains!(villager.get_messages(), ChatMessageVariant::PoliticianCountdownStarted);
+
+    // Only town (one of them nice-listed) and the politician are left, so town would win
+    godfather.player_ref().die(&mut game);
+
+    assert!(!game.game_is_over());
+    assert!(politician.alive());
+    assert_contains!(villager.get_messages(), ChatMessageVariant::PoliticianCountdownStarted);
 }
