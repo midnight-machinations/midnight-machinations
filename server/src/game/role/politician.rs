@@ -162,8 +162,10 @@ impl Politician {
         PlayerReference::all_players(game)
             .filter(|p|*p != actor_ref)
             .filter(|p|p.keeps_game_running(game))
+            // Every counted player whose win condition includes town (nice-listed townies too)
+            // would win with town, so town would win
             .all(|player| {
-                player.win_condition(game).is_loyalist_for(GameConclusion::Town)
+                player.win_condition(game).includes_conclusion(GameConclusion::Town)
             })
     }
 

@@ -77,6 +77,13 @@ impl WinCondition{
             WinCondition::RoleStateWon => true,
         }
     }
+    /// Unlike friends_with_conclusion, a RoleStateWon player doesn't include any conclusion.
+    pub fn includes_conclusion(&self, resolution_state: GameConclusion)->bool{
+        match self{
+            WinCondition::GameConclusionReached{win_if_any} => win_if_any.contains(&resolution_state),
+            WinCondition::RoleStateWon => false,
+        }
+    }
     pub fn is_loyalist_for(&self, resolution_state: GameConclusion)->bool{
         match self{
             WinCondition::GameConclusionReached{win_if_any} => win_if_any.count() == 1 && win_if_any.contains(&resolution_state),
@@ -108,9 +115,9 @@ impl WinCondition{
 }
 
 impl PlayerReference{
-    pub fn get_won_game(&self, game: &Game, conclusion: GameConclusion) -> bool {
+    pub fn get_won_game(&self, game: &Game, conclusions: &VecSet<GameConclusion>) -> bool {
         match self.win_condition(game){
-            WinCondition::GameConclusionReached { win_if_any } => win_if_any.contains(&conclusion),
+            WinCondition::GameConclusionReached { win_if_any } => win_if_any.intersection(conclusions).count() > 0,
             WinCondition::RoleStateWon => WinCondition::won_with_role_state(game, *self),
         }
     }

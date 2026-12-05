@@ -2872,7 +2872,7 @@ fn krampus_obeys_ability_order() {
 }
 
 #[test]
-fn nice_list_wins_over_team_when_only_nice_players_remain() {
+fn nice_list_and_syndicate_both_win_when_only_nice_syndicate_remain() {
     kit::scenario!(game in Night 1 where
         santa: SantaClaus,
         disguiser: Disguiser,
@@ -2893,10 +2893,38 @@ fn nice_list_wins_over_team_when_only_nice_players_remain() {
     game.skip_to(Dusk, 2);
 
     assert!(!employer.alive());
-    assert_eq!(GameConclusion::game_is_over_game(&game), Some(GameConclusion::NiceList));
+    assert_eq!(
+        GameConclusion::game_is_over_game(&game),
+        Some(vec_set![GameConclusion::NiceList, GameConclusion::Mafia])
+    );
     assert!(santa.get_won_game());
     assert!(disguiser.get_won_game());
     assert!(!employer.get_won_game());
+}
+
+#[test]
+fn single_conclusion_when_players_disagree_on_nice_list() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        disguiser: Disguiser,
+        godfather: Godfather,
+        villager: Villager
+    );
+    santa.send_ability_input_player_list_typical(disguiser);
+
+    game.skip_to(Obituary, 2);
+    assert!(!game.game_is_over());
+
+    // Kill the villager so only syndicate players remain, one of them not nice-listed
+    villager.player_ref().die(&mut game);
+
+    assert_eq!(
+        GameConclusion::game_is_over_game(&game),
+        Some(vec_set![GameConclusion::Mafia])
+    );
+    assert!(!santa.get_won_game());
+    assert!(disguiser.get_won_game());
+    assert!(godfather.get_won_game());
 }
 
 #[test]
@@ -3114,4 +3142,64 @@ fn juggernaut_wardblock() {
 
     assert!(!Silenced::silenced(&game, villager.player_ref()));
     assert!(Tags::has_tag(&game, TagSetID::MorticianTag(juggernaut.player_ref()), bouncer.player_ref()))
+}
+
+#[test]
+fn nice_list_and_town_both_win_when_last_fiend_dies() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        townie: Villager,
+        fiend: Krampus
+    );
+    santa.send_ability_input_player_list_typical(townie);
+
+    game.skip_to(Obituary, 2);
+    assert!(!game.game_is_over());
+
+    fiend.player_ref().die(&mut game);
+
+    assert_eq!(
+        GameConclusion::game_is_over_game(&game),
+        Some(vec_set![GameConclusion::NiceList, GameConclusion::Town])
+    );
+    assert!(santa.get_won_game());
+    assert!(townie.get_won_game());
+    assert!(!fiend.get_won_game());
+}
+
+#[test]
+fn nice_listed_townie_keeps_game_running_against_syndicate() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        townie: Villager,
+        _godfather: Godfather
+    );
+    santa.send_ability_input_player_list_typical(townie);
+
+    game.skip_to(Obituary, 2);
+
+    assert!(townie.alive());
+    assert!(!game.game_is_over());
+}
+
+#[test]
+fn politician_countdown_starts_with_nice_listed_townie() {
+    kit::scenario!(game in Night 1 where
+        politician: Politician,
+        santa: SantaClaus,
+        townie: Villager,
+        villager: Villager,
+        godfather: Godfather
+    );
+    santa.send_ability_input_player_list_typical(townie);
+
+    game.skip_to(Obituary, 2);
+    assert_not_contains!(villager.get_messages(), ChatMessageVariant::PoliticianCountdownStarted);
+
+    // Only town (one of them nice-listed) and the politician are left, so town would win
+    godfather.player_ref().die(&mut game);
+
+    assert!(!game.game_is_over());
+    assert!(politician.alive());
+    assert_contains!(villager.get_messages(), ChatMessageVariant::PoliticianCountdownStarted);
 }

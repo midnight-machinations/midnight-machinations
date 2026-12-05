@@ -86,9 +86,9 @@ impl Game {
             ToServerPacket::HostForceEndGame => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
 
-                let conclusion = GameConclusion::get_premature_conclusion(self);
+                let conclusions = GameConclusion::get_premature_conclusions(self);
 
-                OnGameEnding::new(conclusion).as_invokable().invoke(self);
+                OnGameEnding::new(conclusions).as_invokable().invoke(self);
             }
             ToServerPacket::HostForceSkipPhase { fast_forward } => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
