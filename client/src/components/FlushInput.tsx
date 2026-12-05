@@ -9,6 +9,11 @@ export default function FlushInput(props: Readonly<{
     className?: string;
     onlyEnterToConfirm?: boolean;
     dontHidePencil?: boolean;
+    /** Shown, and sized to, when the value is empty. */
+    placeholder?: string;
+    /** The button's icon. Defaults to a pencil. */
+    icon?: string;
+    maxLength?: number;
 }>) {
     const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -23,7 +28,7 @@ export default function FlushInput(props: Readonly<{
         temp.style.fontFamily = style.fontFamily;
         temp.style.fontWeight = style.fontWeight;
         temp.style.whiteSpace = "pre";  // Don't trim whitespace
-        temp.textContent = props.value;
+        temp.textContent = props.value === "" ? (props.placeholder ?? "") : props.value;
         document.body.appendChild(temp);
         const inputWidth = temp.getBoundingClientRect().width;
         temp.remove();
@@ -34,12 +39,14 @@ export default function FlushInput(props: Readonly<{
 
     useEffect(() => {
         setInputFieldWidth(calculateInputFieldWidth());
-    }, [props.value]);
+    }, [props.value, props.placeholder]);
     
     const [inputFocused, setInputFocused] = useState(false);
 
     return <div className="flush-input-container">
         <input className={`flush-input ${props.className ?? ''}`} type="text" value={props.value}
+            placeholder={props.placeholder}
+            maxLength={props.maxLength}
             onChange={(e)=>{props.setValue(e.target.value)}}
             onKeyUp={(e)=>{
                 if(e.key === 'Enter')
@@ -67,7 +74,7 @@ export default function FlushInput(props: Readonly<{
                 inputRef.current?.select();
             }}
         >
-            <Icon>edit</Icon>
+            <Icon>{props.icon ?? "edit"}</Icon>
         </button>}
     </div>
 }

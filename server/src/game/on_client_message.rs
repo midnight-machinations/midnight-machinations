@@ -160,6 +160,12 @@ impl Game {
             ToServerPacket::SaveCrossedOutOutlines { crossed_out_outlines } => {
                 sender_player_ref.set_crossed_out_outlines(self, crossed_out_outlines);
             },
+            ToServerPacket::SetCrossedOutRole { role, reason } => {
+                sender_player_ref.set_crossed_out_role(self, role, reason);
+            },
+            ToServerPacket::RestoreCrossedOutRoles => {
+                sender_player_ref.restore_crossed_out_roles(self);
+            },
             ToServerPacket::SaveCallingCard { calling_card } => {
                 sender_player_ref.set_calling_card(self, calling_card);
             },
