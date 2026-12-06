@@ -1686,7 +1686,7 @@
     "wiki.article.standard.sniff.title:var.2": "Sniffing",
     "wiki.article.standard.sniff.title:var.3": "Scent",
     "wiki.article.standard.sniff.title:var.4": "Scents",
-    "wiki.article.standard.sniff.text": "The werewolf sniffs a player by choosing them during the day, or by camping a player who isn't sniffed yet.\n- Sniffed players are told they are sniffed at the start of each night\n- Each night, the werewolf is told who each sniffed player visited\n- After night 1, if the werewolf camps a sniffed player, it rampages at them, and also attacks them if they visit anybody",
+    "wiki.article.standard.sniff.text": "The werewolf sniffs a player by choosing them during the day, or by camping a player who isn't sniffed yet.\n- Sniffed players are told they are sniffed at the start of each night\n- Each night, the werewolf is told who each sniffed player visited\n- After night 1, if the werewolf camps a sniffed player, it rampages them, and also attacks them if they visit anybody",
 
     "wiki.article.standard.disguise.title": "Disguise",
     "wiki.article.standard.disguise.title:var.0": "Disguised",
@@ -1800,7 +1800,7 @@
     "wiki.article.standard.grave.title:var.0":"Graves",
     "wiki.article.standard.grave.title:var.1":"Graveyard",
     "wiki.article.standard.grave.title:var.2":"Graveyards",
-    "wiki.article.standard.grave.text":"When players die, often this will cause a grave to appear. Graves may contain the player's last alibi, their role, and the cause of their death. Sometimes, they can contain a death note, and occasionally they will be obscured.",
+    "wiki.article.standard.grave.text":"When players die, often this will cause a grave to appear. Graves may contain the player's last alibi, their role, and the cause of their death. Sometimes, they can contain a calling card from the killer, and occasionally they will be obscured.",
     "wiki.article.standard.gameMode.title":"Gamemode",
     "wiki.article.standard.gameMode.title:var.0":"Game Mode",
     "wiki.article.standard.gameMode.title:var.1":"Game Modes",
