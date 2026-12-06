@@ -24,13 +24,11 @@ type StreakProgress = {
 
 type StreakWeek = {
     weekNumber: number,
-    current: boolean,
-    next: boolean
+    state: "complete" | "current" | "next" | "upcoming"
 }
 
 type StreakGoal = {
     target: number,
-    progressPercent: number,
     reachedGoal: number | null
 }
 
@@ -51,7 +49,7 @@ export default function GameResults(props: Readonly<{
 
     return <div className="game-results">
         <GameSummary {...props}/>
-        <StreakTracker progress={streakProgress}/>
+        <PersonalSummary conclusion={props.conclusion} won={props.playerSynopsis.won} progress={streakProgress}/>
     </div>
 }
 
@@ -100,20 +98,16 @@ function GameSummary(props: Readonly<{
         }))
     }, [props.roleList, playerNames, PLAYER_KEYWORD_DATA]);
 
+    const crumbs = props.playerSynopsis.crumbs;
+
     return <div className="game-summary">
-        <div className="game-summary-info">
-            <div className="conclusion">
-                <StyledText>{translate("menu.gameResults.conclusion", translateConclusion(props.conclusion))}</StyledText>
-                <StyledText>{props.playerSynopsis.won ? translate("menu.gameResults.youWon") : translate("menu.gameResults.youLost")}</StyledText>
-            </div>
-        </div>
-        <h2>
+        <h2 className="game-summary-heading">
             <StyledText>
                 {translate("menu.gameResults.story")}
             </StyledText>
         </h2>
-        <div className="story chat-menu-colors">
-            <div className="beat graveyard-menu-colors">
+        <ol className="story">
+            <Beat time={translate("menu.gameResults.story.start")} className="graveyard-menu-colors">
                 <StyledText>
                     {translate("menu.gameResults.story.beat.initial",
                         translateRoleOutline(props.roleList[props.playerSynopsis.outlineAssignment.roleOutlineIndex], playerNames),
@@ -122,20 +116,21 @@ function GameSummary(props: Readonly<{
                         translateInsiderGroups(props.playerSynopsis.outlineAssignment.insiderGroups, true)
                     )}
                 </StyledText>
-            </div>
-            {props.playerSynopsis.crumbs.map((crumb, i) => <Crumb
-                index={i}
+            </Beat>
+            {crumbs.map((crumb, i) => <Crumb
                 key={i}
                 crumb={crumb}
+                // Label only the first beat of each phase, so a busy night reads as one group
+                showTime={i === 0 || crumbs[i - 1].night !== crumb.night}
                 playerNames={props.playerNames}
                 roleList={props.roleList}
             />)}
-            <div className="beat">
+            <Beat time={translate("menu.gameResults.story.end")}>
                 <StyledText>
                     {translate("menu.gameResults.story.beat.won." + props.playerSynopsis.won)}
                 </StyledText>
-            </div>
-            <div className="beat will-menu-colors alibi">
+            </Beat>
+            <Beat time={null} className="will-menu-colors alibi">
                 {translate("menu.gameResults.yourAlibi")}
                 <ChatElement 
                     message={{ chatGroup: "all", variant: {
@@ -153,100 +148,122 @@ function GameSummary(props: Readonly<{
                     playerSenderKeywordData={PLAYER_SENDER_KEYWORD_DATA}
                     roleListKeywordData={ROLE_LIST_KEYWORD_DATA}
                 />
-            </div>
+            </Beat>
+        </ol>
+    </div>
+}
+
+function Beat(props: Readonly<{
+    time: string | null,
+    className?: string,
+    children: ReactNode
+}>): ReactElement {
+    return <li className="beat-row">
+        <span className="beat-time">{props.time}</span>
+        <span className="beat-rail" aria-hidden="true"/>
+        <div className={"beat " + (props.className ?? "")}>
+            {props.children}
         </div>
+    </li>
+}
+
+function PersonalSummary(props: Readonly<{
+    conclusion: Conclusion,
+    won: boolean,
+    progress: StreakProgress
+}>): ReactElement {
+    const mobile = useContext(MobileContext)!;
+
+    return <div className="personal-summary">
+        <section className={"game-outcome " + (props.won ? "won" : "lost")}>
+            <h2 className="game-outcome-title">{translate("menu.gameResults.title")}</h2>
+            <StyledText className="game-outcome-result">
+                {props.won ? translate("menu.gameResults.youWon") : translate("menu.gameResults.youLost")}
+            </StyledText>
+            <StyledText className="game-outcome-conclusion">
+                {translate("menu.gameResults.conclusion", translateConclusion(props.conclusion))}
+            </StyledText>
+        </section>
+        <StreakTracker progress={props.progress}/>
+        {mobile && <section className="summary-below-indicator">
+            <Icon>arrow_downward</Icon>{translate("menu.gameResults.gameResultsBelow")}
+        </section>}
     </div>
 }
 
 function StreakTracker(props: Readonly<{
     progress: StreakProgress
 }>): ReactElement {
-    const mobile = useContext(MobileContext)!;
-
     const streakGoal = useMemo<StreakGoal>(() => getStreakGoal(props.progress.length), [props.progress.length]);
 
-    const streakWeeks = useMemo<StreakWeek[]>(() => {
-        const completedWeeksToShow = Math.min(4, props.progress.length);
-        const firstCompletedWeek = props.progress.length - completedWeeksToShow + 1;
-        const completedWeeks = Array.from({ length: completedWeeksToShow }, (_, index) => {
-            const weekNumber = firstCompletedWeek + index;
-            return {
-                weekNumber,
-                current: weekNumber === props.progress.length,
-                next: false
-            };
-        });
+    const streakWeeks = useMemo<StreakWeek[]>(
+        () => getStreakWeeks(props.progress.length, streakGoal.target),
+        [props.progress.length, streakGoal.target]
+    );
 
-        return [
-            ...completedWeeks,
-            {
-                weekNumber: props.progress.length + 1,
-                current: false,
-                next: true
-            }
-        ];
-    }, [props.progress]);
-
-    return <div className="personal-summary">
-        <section className="streak-tracker">
-            <div className="streak-flame" aria-hidden="true">🔥</div>
+    return <section className="streak-tracker">
+        <div className="streak-headline">
+            <Icon className="streak-flame" aria-hidden="true">local_fire_department</Icon>
             <div className="streak-count">
                 <strong>{props.progress.length}</strong>
                 <span>{translate("menu.gameResults.streak.weeks")}</span>
             </div>
-            <div className="streak-status">
-                {props.progress.justDied
-                    ? translate("menu.gameResults.streak.justDied")
-                    : streakGoal.reachedGoal !== null
-                        ? translate("menu.gameResults.streak.goalReached", streakGoal.reachedGoal, streakGoal.target)
-                        : (
-                            props.progress.advanced
-                                ? translate("menu.gameResults.streak.advanced")
-                                : translate("menu.gameResults.streak.saved")
-                        )
-                }
-            </div>
-            <div className="streak-goal">
-                <div className="streak-goal-label">
-                    <span>{translate("menu.gameResults.streak.goal", streakGoal.target)}</span>
-                    <span className="streak-percentage">{translate("menu.gameResults.streak.goalProgress", streakGoal.progressPercent)}</span>
-                </div>
-                <div
-                    className="streak-goal-bar"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={streakGoal.target}
-                    aria-valuenow={props.progress.length}
-                >
-                    <div
-                        className="streak-goal-bar-fill"
-                        style={{ width: `${streakGoal.progressPercent}%` }}
-                    />
-                </div>
-            </div>
-            <ol className="streak-week-track" aria-label={translate("menu.gameResults.streak.weekLabel")}>
+        </div>
+        <p className="streak-status">
+            {props.progress.justDied
+                ? translate("menu.gameResults.streak.justDied")
+                : streakGoal.reachedGoal !== null
+                    ? translate("menu.gameResults.streak.goalReached", streakGoal.reachedGoal, streakGoal.target)
+                    : (
+                        props.progress.advanced
+                            ? translate("menu.gameResults.streak.advanced")
+                            : translate("menu.gameResults.streak.saved")
+                    )
+            }
+        </p>
+        <div className="streak-goal">
+            <span className="streak-goal-label">{translate("menu.gameResults.streak.goal", streakGoal.target)}</span>
+            <ol
+                className="streak-week-grid"
+                role="progressbar"
+                aria-label={translate("menu.gameResults.streak.weekLabel")}
+                aria-valuemin={0}
+                aria-valuemax={streakGoal.target}
+                aria-valuenow={props.progress.length}
+            >
                 {streakWeeks.map(week => <li
                     key={week.weekNumber}
-                    className={[
-                        "streak-week",
-                        week.current ? "current" : "",
-                        week.next ? "next" : "complete"
-                    ].join(" ")}
+                    className={"streak-week " + week.state}
+                    title={translate(
+                        week.state === "complete" || week.state === "current"
+                            ? "menu.gameResults.streak.weekNumber"
+                            : week.state === "next"
+                                ? "menu.gameResults.streak.nextWeek"
+                                : "menu.gameResults.streak.weekUpcoming",
+                        week.weekNumber
+                    )}
                 >
-                    <span className="streak-week-marker" />
-                    <span className="streak-week-label">
-                        {week.next
-                            ? translate("menu.gameResults.streak.nextWeek", week.weekNumber)
-                            : translate("menu.gameResults.streak.weekNumber", week.weekNumber)
-                        }
-                    </span>
+                    {week.weekNumber}
                 </li>)}
             </ol>
-        </section>
-        {mobile && <section className="summary-below-indicator">
-            <Icon>arrow_downward</Icon>{translate("menu.gameResults.gameResultsBelow")}
-        </section>}
-    </div>
+        </div>
+    </section>
+}
+
+/**
+ * The weeks shown in the progress grid: those between the previous milestone and the next one.
+ */
+function getStreakWeeks(length: number, target: number): StreakWeek[] {
+    const first = getPreviousStreakGoal(target) + 1;
+    return Array.from({ length: target - first + 1 }, (_, index) => {
+        const weekNumber = first + index;
+        let state: StreakWeek["state"];
+        if (weekNumber < length) state = "complete";
+        else if (weekNumber === length) state = "current";
+        else if (weekNumber === length + 1) state = "next";
+        else state = "upcoming";
+        return { weekNumber, state };
+    });
 }
 
 function getStreakGoal(length: number): StreakGoal {
@@ -255,7 +272,6 @@ function getStreakGoal(length: number): StreakGoal {
 
     return {
         target,
-        progressPercent: Math.min(100, (length / target) * 100),
         reachedGoal
     };
 }
@@ -272,6 +288,13 @@ function getNextStreakGoal(length: number): number {
     if (length < 10) return 10;
 
     return length + 10;
+}
+
+function getPreviousStreakGoal(target: number): number {
+    if (target <= 5) return 0;
+    if (target <= 10) return 5;
+
+    return target - 10;
 }
 
 function isStreakGoal(length: number): boolean {
@@ -322,7 +345,7 @@ function getWeekStart(time: number): number {
 }
 
 function Crumb(props: Readonly<{
-    index: number,
+    showTime: boolean,
     playerNames: string[],
     roleList: RoleList,
     crumb: SynopsisCrumb
@@ -371,7 +394,13 @@ function Crumb(props: Readonly<{
         }
     }, [crumb, props.playerNames, props.roleList])
 
-    return <div className={"beat " + className}>
+    const time = props.showTime
+        ? (crumb.night === null
+            ? translate("menu.gameResults.story.day")
+            : translate("menu.gameResults.story.night", crumb.night))
+        : "";
+
+    return <Beat time={time} className={className}>
         {inner}
-    </div>
+    </Beat>
 }
