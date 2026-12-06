@@ -71,8 +71,10 @@ selection_kinds! {
     TwoRoleOption: AvailableTwoRoleOptionSelection, TwoRoleOptionSelection;
 
     TwoRoleOutlineOption: AvailableTwoRoleOutlineOptionSelection, TwoRoleOutlineOptionSelection;
+    GraveDeathCauses: AvailableGraveDeathCausesSelection, GraveDeathCausesSelection;    
     String: AvailableStringSelection, StringSelection;
     Integer: AvailableIntegerSelection, IntegerSelection;
     Kira: AvailableKiraSelection, KiraSelection;
-    ChatMessage: AvailableChatMessageSelection, ChatMessageSelection
+    ChatMessage: AvailableChatMessageSelection, ChatMessageSelection;
+    ChatGroup: AvailableChatGroupSelection, ChatGroupSelection
 }

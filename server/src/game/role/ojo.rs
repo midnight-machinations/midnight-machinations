@@ -1,20 +1,7 @@
 use rand::seq::SliceRandom;
 use serde::Serialize;
-
-use crate::game::components::night_visits::{NightVisitsIterator, Visits};
-use crate::game::controllers::ControllerParametersMap;
-use crate::game::attack_power::AttackPower;
-use crate::game::chat::ChatMessageVariant;
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::event::on_whisper::{OnWhisper, WhisperFold, WhisperPriority};
-use crate::game::attack_power::DefensePower;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::{common_role, ControllerID, Role, RoleStateImpl};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*, role::informant::Informant};
+use super::common_role;
 
 
 #[derive(Debug, Clone, Serialize, Default)]
@@ -24,25 +11,19 @@ pub struct Ojo;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 
-impl RoleStateImpl for Ojo {
-    type ClientRoleState = Ojo;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Ojo {
+    type ClientAbilityState = Ojo;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match priority {
             OnMidnightPriority::Kill => {
                 if game.day_number() == 1 {return}
-                let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                if let Some(visit) = actor_visits.first(){
-                    let target_ref = visit.target;
-            
-                    target_ref.try_night_kill_single_attacker(
-                        actor_ref,
-                        game,
-                        midnight_variables,
-                        GraveKiller::Role(Role::Ojo),
-                        AttackPower::Basic,
-                        true
-                    );
-                }
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Ojo) else {return};
+        
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Ojo)
+                    .leave_calling_card()
+                    .attack(game, midnight_variables, target_ref);
             },
             OnMidnightPriority::Investigative => {
                 PlayerReference::all_players(game)
@@ -53,7 +34,7 @@ impl RoleStateImpl for Ojo {
                         .with_investigatable()
                         .map_target()
                         .collect();
-                    players.shuffle(&mut rand::rng());
+                    players.shuffle(&mut game.rng);
 
                     actor_ref.push_night_message(midnight_variables, 
                         ChatMessageVariant::WerewolfTrackingResult{
@@ -74,7 +55,7 @@ impl RoleStateImpl for Ojo {
             .add_grayed_out_condition(game.day_number() <= 1)
             .build_map()  
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -82,7 +63,8 @@ impl RoleStateImpl for Ojo {
             true
         )
     }
-    fn on_role_creation(self, game: &mut Game, actor_ref: PlayerReference) {
+    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+        if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Ojo) {return}
         PlayerReference::all_players(game).for_each(|p|actor_ref.reveal_players_role(game, p));
     }
     fn on_conceal_role(self, game: &mut Game, actor_ref: PlayerReference, player: PlayerReference, concealed_player: PlayerReference){
@@ -91,12 +73,6 @@ impl RoleStateImpl for Ojo {
         actor_ref.reveal_players_role(game, concealed_player);
     }
     fn on_whisper(self, game: &mut Game, actor_ref: PlayerReference, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority) {
-        if priority == WhisperPriority::Send && !fold.cancelled && event.receiver != actor_ref && event.sender != actor_ref {
-            actor_ref.add_private_chat_message(game, ChatMessageVariant::Whisper {
-                from_player_index: event.sender.into(),
-                to_player_index: event.receiver.into(),
-                text: event.message.clone()
-            });
-        }
+        Informant::read_whispers(game, actor_ref, event, fold, priority);
     }
 }

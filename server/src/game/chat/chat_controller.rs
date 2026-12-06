@@ -2,14 +2,9 @@
 
 use crate::{
     game::{
-        controllers::{
-            AvailableBooleanSelection,
-            AvailableStringSelection, AvailableUnitSelection, BooleanSelection,
-            ControllerID, ControllerParametersMap, PlayerListSelection, StringSelection
-        },
-        chat::{ChatComponent, ChatGroup, ChatMessageVariant, MessageSender},
-        event::{on_validated_ability_input_received::OnValidatedControllerInputReceived, on_whisper::OnWhisper, Event}, player::PlayerReference,
-        role::{Role, RoleState}, Game
+        abilities::role_abilities::RoleAbility, abilities_component::{ability::Ability, ability_id::AbilityID, Abilities}, chat::{ChatComponent, ChatGroup, ChatMessageVariant, MessageSender}, controllers::{
+            AvailableBooleanSelection, AvailableChatGroupSelection, AvailablePlayerListSelection, AvailableStringSelection, AvailableUnitSelection, BooleanSelection, ControllerID, ControllerParametersMap, PlayerListSelection, StringSelection
+        }, event::{on_validated_ability_input_received::OnValidatedControllerInputReceived, on_whisper::OnWhisper, AsInvokable as _, Invokable as _}, player::PlayerReference, role::{Role, RoleState}, Game
     },
     strings::TidyableString, vec_set::VecSet
 };
@@ -37,7 +32,7 @@ impl ChatComponent{
             return;
         }
         
-        for chat_group in sender_player.get_current_send_chat_groups(game){
+        if let Some(chat_group) = sender_player.selected_send_chat_group(game){
             let message_sender = match chat_group {
                 ChatGroup::Jail if sender_player.role(game) == Role::Jailor => {
                     Some(MessageSender::Jailor)
@@ -46,7 +41,7 @@ impl ChatComponent{
                     Some(MessageSender::Jailor)
                 },
                 ChatGroup::Dead if sender_player.alive(game) => {
-                    Some(MessageSender::LivingToDead{ player: sender_player.index() })
+                    Some(MessageSender::LivingToDead{ player: sender_player })
                 },
                 ChatGroup::Interview if sender_player.role(game) == Role::Reporter => {
                     Some(MessageSender::Reporter)
@@ -54,11 +49,11 @@ impl ChatComponent{
                 _ => {None}
             };
 
-            let message_sender = message_sender.unwrap_or(MessageSender::Player { player: sender_player.index() });
+            let message_sender = message_sender.unwrap_or(MessageSender::Player { player: sender_player });
 
 
             game.add_message_to_chat_group(
-                chat_group.clone(),
+                chat_group,
                 ChatMessageVariant::Normal{
                     message_sender,
                     text: text.trim_newline().trim_whitespace().truncate(600).truncate_lines(35), 
@@ -76,22 +71,29 @@ impl ChatComponent{
             return
         };
 
-        OnWhisper::new(sender_player, *whispered_to_player, text.clone()).invoke(game);
+        OnWhisper::new(sender_player, *whispered_to_player, text.clone()).as_invokable().invoke(game);
     }
 
-    pub fn controller_parameters_map(game: &Game)->ControllerParametersMap{
+    pub fn controller_parameters_map(game: &mut Game)->ControllerParametersMap{
         ControllerParametersMap::combine(
             PlayerReference::all_players(game)
                 .map(|player|Self::one_player_controller_paraemeters_map(game, player))
         )
     }
 
-    fn one_player_controller_paraemeters_map(game: &Game, player: PlayerReference)->ControllerParametersMap{
-        let mut allowed_players: VecSet<PlayerReference> = PlayerReference::all_players(game)
-            .filter(|p|
-                if let RoleState::Cerenovous(cerenovous) = p.role_state(game){
+    fn one_player_controller_paraemeters_map(game: &mut Game, player: PlayerReference)->ControllerParametersMap{
+        let mut allowed_players: VecSet<PlayerReference> = Abilities::ids(game)
+            .into_iter()
+            .filter_map(|id|
+                if 
+                    let Some(Ability::Role(RoleAbility(RoleState::Cerenovous(cerenovous)))) = id.get_ability(game) &&
+                    let AbilityID::Role{role: Role::Cerenovous, player: cerenovous_player} = id &&
                     cerenovous.currently_brained == Some(player)
-                }else{false}
+                {
+                    Some(cerenovous_player)
+                }else{
+                    None
+                }
             )
             .collect();
         if allowed_players.is_empty() {
@@ -112,10 +114,18 @@ impl ChatComponent{
             .allow_players(allowed_players.clone())
             .build_map();
 
+        let groups = player.get_current_send_chat_groups(game);
+        let no_chat_groups = groups.is_empty();
+        let chat_group = ControllerParametersMap::builder(game)
+            .id(ControllerID::ChatGroup { player })
+            .available_selection(AvailableChatGroupSelection { groups })
+            .add_grayed_out_condition(no_chat_groups)
+            .allow_players(allowed_players.clone())
+            .build_map();
         let send_chat = ControllerParametersMap::builder(game)
             .id(ControllerID::SendChat{ player })
             .available_selection(AvailableUnitSelection)
-            .add_grayed_out_condition(player.get_current_send_chat_groups(game).is_empty())
+            .add_grayed_out_condition(no_chat_groups)
             .allow_players(allowed_players.clone())
             .build_map();
 
@@ -128,7 +138,8 @@ impl ChatComponent{
 
         let whisper_to_player = ControllerParametersMap::builder(game)
             .id(ControllerID::WhisperToPlayer { player })
-            .single_player_selection_typical(player, false, true)
+            // .single_player_selection_typical(player, true, true) //you should be allowed to try, but then it shouldnt work
+            .available_selection(AvailablePlayerListSelection{available_players: PlayerReference::all_players(game).collect(), can_choose_duplicates: false, max_players: Some(1)})
             .allow_players(allowed_players.clone())
             .build_map();
 
@@ -138,6 +149,6 @@ impl ChatComponent{
             .allow_players(allowed_players)
             .build_map();
 
-        ControllerParametersMap::combine([chat, chat_is_block, send_chat, whisper, whisper_to_player, send_whisper])
+        ControllerParametersMap::combine([chat, chat_is_block, chat_group, send_chat, whisper, whisper_to_player, send_whisper])
     }
 }

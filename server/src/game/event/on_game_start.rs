@@ -1,22 +1,22 @@
 use crate::game::{
     components::{
-        cult::Cult, enfranchise::Enfranchise, forfeit_vote::ForfeitNominationVote, mafia::Mafia
-    },
-    modifiers::ModifierSettings, player::PlayerReference, Game
+        cult::Cult, enfranchise::EnfranchiseComponent, forfeit_vote::ForfeitNominationVote, mafia::Mafia
+    }, event::EventData, modifiers::ModifierSettings,
 };
 
 #[must_use = "Event must be invoked"]
 pub struct OnGameStart;
 impl OnGameStart{
-    pub fn invoke(game: &mut Game){
-        ModifierSettings::on_game_start(game);
-
-        for player in PlayerReference::all_players(game){
-            player.on_game_start(game);
-        }
-        Mafia::on_game_start(game);
-        Cult::on_game_start(game);
-        Enfranchise::on_game_start(game);
-        ForfeitNominationVote::on_game_start(game);
-    }
+    pub fn new()->(Self, ()){(Self, ())}
+}
+impl EventData for OnGameStart{
+    type FoldValue = ();
+    type Priority = ();
+    fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![
+        ModifierSettings::on_game_start,
+        Mafia::on_game_start,
+        Cult::on_game_start,
+        EnfranchiseComponent::on_game_start,
+        ForfeitNominationVote::on_game_start,
+    ]}
 }

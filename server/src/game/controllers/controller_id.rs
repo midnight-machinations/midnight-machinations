@@ -20,6 +20,7 @@ pub enum ControllerID{
     
     Chat{player: PlayerReference},
     ChatIsBlock{player: PlayerReference},
+    ChatGroup{player: PlayerReference},
     SendChat{player: PlayerReference},
 
     Whisper{player: PlayerReference},
@@ -41,13 +42,17 @@ pub enum ControllerID{
     ForwardMessage{player: PlayerReference},
 
 
-    SyndicateGunItemShoot,
-    SyndicateGunItemGive,
+    SyndicateGunShoot,
+    SyndicateGunGive,
     SyndicateChooseBackup,
     SyndicateBackupAttack,
 
-    WardenLiveOrDie{
+    WardenCooperate{
         warden: PlayerReference,
+        player: PlayerReference,
+    },
+    LichVote{
+        lich: PlayerReference,
         player: PlayerReference,
     }
 }
@@ -80,10 +85,10 @@ impl ControllerID{
         Self::PitchforkVote{player}
     }
     pub fn syndicate_gun_item_shoot()->Self{
-        Self::SyndicateGunItemShoot
+        Self::SyndicateGunShoot
     }
     pub fn syndicate_gun_item_give()->Self{
-        Self::SyndicateGunItemGive
+        Self::SyndicateGunGive
     }
     pub fn syndicate_choose_backup()->Self{
         Self::SyndicateChooseBackup
@@ -111,6 +116,7 @@ impl ControllerID{
                 ControllerID::Alibi { .. } |
                 ControllerID::Chat { .. } |
                 ControllerID::ChatIsBlock { .. } |
+                ControllerID::ChatGroup { .. } |
                 ControllerID::SendChat { .. } |
                 ControllerID::Whisper { .. } |
                 ControllerID::WhisperToPlayer { .. } |

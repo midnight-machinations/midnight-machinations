@@ -1,4 +1,6 @@
-import React, { ReactElement, useContext, useEffect, useMemo, useState } from "react";
+import LobbyVoicePrompt from "../../voice/LobbyVoicePrompt";
+import RoomVoiceSetting from "../../components/gameModeSettings/RoomVoiceSetting";
+import { ReactElement, useContext, useEffect, useMemo, useState } from "react";
 import GAME_MANAGER, { DEV_ENV } from "../../index";
 import LobbyPlayerList from "./LobbyPlayerList";
 import "./lobbyMenu.css";
@@ -23,6 +25,8 @@ import LobbyNamePane from "./LobbyNamePane";
 import { UnsafeString } from "../../game/gameState.d";
 import { encodeString } from "../../components/ChatMessage";
 import ListMap from "../../ListMap";
+import RandomSeedSelector from "../../components/gameModeSettings/RandomSeedSelector";
+import FlushInput from "../../components/FlushInput";
 
 export default function LobbyMenu(): ReactElement {
     const isSpectator = useLobbyState(
@@ -39,11 +43,12 @@ export default function LobbyMenu(): ReactElement {
     )!;
     const mobile = useContext(MobileContext)!;
 
-    const [advancedView, setAdvancedView] = useState<boolean>(isHost || mobile);
+    const [advancedView, setAdvancedView] = useState<boolean>(true);
 
     useEffect(() => {
-        setAdvancedView(isHost || mobile)
-    }, [mobile, isHost])
+        // Reset, since you don't get the button on mobile or when you're the host.
+        setAdvancedView(true);
+    }, [mobile, isHost]);
 
     useEffect(() => {
         const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -52,32 +57,34 @@ export default function LobbyMenu(): ReactElement {
 
         window.addEventListener("beforeunload", onBeforeUnload);
         return () => window.removeEventListener("beforeunload", onBeforeUnload);
-    }, [])
+    }, []);
 
     return <div className="lm">
-        <div>
+        <div className="graveyard-menu-colors">
             <LobbyMenuHeader isHost={isHost} advancedView={advancedView} setAdvancedView={setAdvancedView}/>
             {advancedView 
-                ? <main>
+                ? <main className="chat-menu-colors">
                     <div>
                         <LobbyNamePane />
                         <LobbyPlayerList />
-                        <LobbyChatMenu spectator={isSpectator}/>
                     </div>
+                    <div className="vertical-line-separator" />
                     <div>
                         <LobbyMenuSettings isHost={isHost}/>
                     </div>
                 </main>
-                : <main>
+                : <main className="chat-menu-colors">
                     <div>
                         <LobbyNamePane />
                         <LobbyPlayerList />
                     </div>
+                    <div className="vertical-line-separator" />
                     <div>
                         <LobbyChatMenu spectator={isSpectator}/>
                     </div>
                 </main>
             }
+            <LobbyChatMenu spectator={isSpectator}/>
         </div>
     </div>
 }
@@ -132,37 +139,44 @@ function LobbyMenuSettings(props: Readonly<{
     }, [enabledRoles, phaseTimes, roleList, modifierSettings]);
 
     return <GameModeContext.Provider value={context}>
-        {mobile && <h1>{translate("menu.lobby.settings")}</h1>}
-        {props.isHost === true && <GameModeSelector 
-            canModifySavedGameModes={false}
+        <GameModeSelector 
+            disabled={!props.isHost}
+            overviewButton={true}
             loadGameMode={gameMode => {
                 GAME_MANAGER.sendSetPhaseTimesPacket(gameMode.phaseTimes);
                 GAME_MANAGER.sendEnabledRolesPacket(gameMode.enabledRoles);
                 GAME_MANAGER.sendSetRoleListPacket(gameMode.roleList);
                 GAME_MANAGER.sendModifierSettingsPacket(new ListMap(gameMode.modifierSettings));
             }}
-        />}
-        <ModifiersSelector
-            disabled={!props.isHost}
-            setModifiers={modifiers => GAME_MANAGER.sendModifierSettingsPacket(new ListMap(modifiers))}
         />
-        <PhaseTimesSelector 
-            disabled={!props.isHost}
-            onChange={pts => GAME_MANAGER.sendSetPhaseTimesPacket(pts)}
-        />
-        <OutlineListSelector
-            disabled={!props.isHost}
-            onChangeRolePicker={(value, index) => GAME_MANAGER.sendSetRoleOutlinePacket(index, value)}
-            onAddNewOutline={undefined}
-            onRemoveOutline={undefined}
-            setRoleList={sendRoleList}
-        />
-        <EnabledRoleSelector
-            onEnableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket([...enabledRoles, ...roles])}
-            onDisableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket(enabledRoles.filter(role => !roles.includes(role)))}
-            onIncludeAll={() => GAME_MANAGER.sendEnabledRolesPacket(getAllRoles())}
-            disabled={!props.isHost}
-        />
+        <RoomVoiceSetting/>
+        <div className="lobby-settings">
+            <PhaseTimesSelector 
+                disabled={!props.isHost}
+                onChange={pts => GAME_MANAGER.sendSetPhaseTimesPacket(pts)}
+            />
+            <OutlineListSelector
+                disabled={!props.isHost}
+                onChangeRolePicker={(value, index) => GAME_MANAGER.sendSetRoleOutlinePacket(index, value)}
+                onAddNewOutline={undefined}
+                onRemoveOutline={undefined}
+                setRoleList={sendRoleList}
+            />
+            <EnabledRoleSelector
+                onEnableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket([...enabledRoles, ...roles])}
+                onDisableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket(enabledRoles.filter(role => !roles.includes(role)))}
+                onIncludeAll={() => GAME_MANAGER.sendEnabledRolesPacket(getAllRoles())}
+                disabled={!props.isHost}
+            />
+            <ModifiersSelector
+                disabled={!props.isHost}
+                setModifiers={modifiers => GAME_MANAGER.sendModifierSettingsPacket(new ListMap(modifiers))}
+            />
+            <RandomSeedSelector
+                disabled={!props.isHost}
+                onChange={randomSeed => GAME_MANAGER.sendSetRandomSeedPacket(randomSeed)}
+            />
+        </div>
     </GameModeContext.Provider>
 }
 
@@ -172,8 +186,7 @@ function LobbyMenuHeader(props: Readonly<{
     advancedView: boolean,
     setAdvancedView: (advancedView: boolean) => void
 }>): JSX.Element {
-    const [lobbyName, setLobbyName] = useState<UnsafeString>(GAME_MANAGER.state.stateType === "lobby" ? GAME_MANAGER.state.lobbyName : "Mafia Lobby");
-    const mobile = useContext(MobileContext)!;
+    const [lobbyName, setLobbyName] = useState<UnsafeString>(GAME_MANAGER.state.stateType === "lobby" ? GAME_MANAGER.state.lobbyName : "Midnight Machinations Lobby");
     const { setContent: setAnchorContent } = useContext(AnchorControllerContext)!;
 
     useEffect(() => {
@@ -192,7 +205,7 @@ function LobbyMenuHeader(props: Readonly<{
 
     return <header>
         <div>
-            <Button disabled={!props.isHost} className="start" onClick={async ()=>{
+            <Button disabled={!props.isHost} className="start brand" onClick={async ()=>{
                 setAnchorContent(<LoadingScreen type="default"/>);
                 if (!await GAME_MANAGER.sendStartGamePacket()) {
                     setAnchorContent(<LobbyMenu/>)
@@ -201,31 +214,16 @@ function LobbyMenuHeader(props: Readonly<{
                 <Icon>play_arrow</Icon>{translate("menu.lobby.button.start")}
             </Button>
             <RoomLinkButton/>
-            {mobile || props.isHost || <Button
-                onClick={() => props.setAdvancedView(!props.advancedView)}
-            >
-                <Icon>settings</Icon>{translate(`menu.lobby.button.advanced.${props.advancedView}`)}
-            </Button>}
+            <LobbyVoicePrompt/>
         </div>
         {props.isHost ? 
-            <input 
-                type="text" 
+            <FlushInput
+                className="lobby-name-field"
                 value={lobbyName as string}
-                onInput={e => {
-                    setLobbyName((e.target as HTMLInputElement).value);
-                }}
-                onKeyUp={(e)=>{
-                    if(e.key !== 'Enter') return;
-                    
-                    const newLobbyName = (e.target as HTMLInputElement).value;
-                    setLobbyName(newLobbyName);
-                    GAME_MANAGER.sendSetLobbyNamePacket(newLobbyName);
-                    
-                }}
-                onBlur={e => {
-                    const newLobbyName = (e.target as HTMLInputElement).value;
-                    setLobbyName(newLobbyName);
-                    GAME_MANAGER.sendSetLobbyNamePacket(newLobbyName);
+                setValue={setLobbyName}
+                onConfirm={(value) => {
+                    setLobbyName(value);
+                    GAME_MANAGER.sendSetLobbyNamePacket(value);
                 }}
             /> : 
             <h3>{encodeString(lobbyName)}</h3>

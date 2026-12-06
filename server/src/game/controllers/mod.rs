@@ -11,14 +11,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     game::{
-        chat::{ChatComponent, ChatMessageVariant},
-        components::{
-            alibi::Alibi, call_witness::CallWitness, forfeit_vote::ForfeitNominationVote, forward_messages::ForwardMessages, insider_group::InsiderGroupID, judgement_controller::JudgementController, mafia::Mafia, nomination_controller::NominationController, pitchfork::Pitchfork, syndicate_gun_item::SyndicateGunItem
-        }, 
-        event::{
-            on_controller_changed::OnControllerChanged, Event
-        }, 
-        player::PlayerReference, Game
+        abilities_component::Abilities, chat::{ChatComponent, ChatMessageVariant}, components::{
+            alibi::Alibi, call_witness::CallWitness, forfeit_vote::ForfeitNominationVote, forward_messages::ForwardMessages,
+            insider_group::InsiderGroupID, judgement_controller::JudgementController, mafia::Mafia,
+            nomination_controller::NominationController
+        }, event::{
+            on_controller_changed::OnControllerChanged, AsInvokable as _, Invokable as _,
+        }, player::PlayerReference, Game
     },
     vec_map::VecMap
 };
@@ -40,16 +39,11 @@ impl Controllers{
         let current_controller_parameters = &game.controllers.controller_parameters();
 
         let new_controller_parameters_map = ControllerParametersMap::combine([
-            ControllerParametersMap::combine(
-                PlayerReference::all_players(game)
-                    .map(|player| player.controller_parameters_map(game))
-            ),
             NominationController::controller_parameters_map(game),
             JudgementController::controller_parameters_map(game),
-            SyndicateGunItem::controller_parameters_map(game),
             Mafia::controller_parameters_map(game),
             ForfeitNominationVote::controller_parameters_map(game),
-            Pitchfork::controller_parameters_map(game),
+            Abilities::controller_parameters_map(game),
             ForwardMessages::controller_parameters_map(game),
             ChatComponent::controller_parameters_map(game),
             Alibi::controller_parameters_map(game),
@@ -68,7 +62,7 @@ impl Controllers{
         selection: ControllerSelection
     ){
         let chat_message = ChatMessageVariant::AbilityUsed{
-            player: player_ref.index(),
+            player: player_ref,
             ability_id: id,
             selection: selection.clone()
         };
@@ -95,7 +89,7 @@ impl Controllers{
         for id in controller_ids_to_remove{
             let old = game.controllers.controllers.remove(&id)
                 .map(|(_, c)|c); 
-            OnControllerChanged::new(id.clone(), old, None).invoke(game);
+            OnControllerChanged::new(id.clone(), old, None).as_invokable().invoke(game);
         }
 
         for (id, controller_parameters) in new_controller_parameters_map.controller_parameters().iter(){
@@ -119,7 +113,7 @@ impl Controllers{
 
             let new = Some(new);
             if old != new {
-                OnControllerChanged::new(id.clone(), old, new).invoke(game);
+                OnControllerChanged::new(id.clone(), old, new).as_invokable().invoke(game);
             }
         }
     }
@@ -149,7 +143,7 @@ impl Controllers{
             controller.selection = new_selection;
             let new = Some(controller.clone());
             if old != new {
-                OnControllerChanged::new(id, old, new).invoke(game);
+                OnControllerChanged::new(id, old, new).as_invokable().invoke(game);
             }
         }
 

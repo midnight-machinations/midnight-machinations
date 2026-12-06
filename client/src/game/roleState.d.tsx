@@ -3,9 +3,29 @@ import { RoleSet } from "./roleListState.d"
 import ROLES from "./../resources/roles.json";
 import { ChatMessageVariant } from "../components/ChatMessage";
 import { AuditorResult } from "../menu/game/gameScreenContent/AbilityMenu/RoleSpecificMenus/AuditorMenu";
-import { Doomsayer } from "../menu/game/gameScreenContent/AbilityMenu/RoleSpecificMenus/LargeDoomsayerMenu";
 import { TwoRoleOptionSelection } from "./controllerInput";
 import { Hypnotist } from "../menu/game/gameScreenContent/AbilityMenu/RoleSpecificMenus/HypnotistMenu";
+
+
+export type AbilityID = {
+    type: "role",
+    role: Role,
+    player: PlayerIndex
+}
+// | {
+//     type: "pitchfork"
+// } | {
+//     type: "syndicateGun"
+// } | {
+//     type: "pawnConvert"
+// }
+
+export function abilityIdToString(id: AbilityID): string {
+    switch(id.type){
+        case "role":
+            return `role/${id.role}/${id.player}`;
+    }
+}
 
 export type RoleState = {
     type: "jailor",
@@ -29,6 +49,8 @@ export type RoleState = {
 } | {
     type: "lookout"
 } | {
+    type: "spotter"
+} | {
     type: "spy"
 } | {
     type: "pyrolisk"
@@ -43,6 +65,8 @@ export type RoleState = {
 } | {
     type: "auditor",
     previouslyGivenResults: [number, AuditorResult][]
+} | {
+    type: "dreamwalker"
 } | {
     type: "snoop",
 } | {
@@ -71,7 +95,7 @@ export type RoleState = {
     previousRoleChosen: TwoRoleOptionSelection
 } | {
     type: "vigilante",
-    state: {type:"notLoaded"} | {type:"willSuicide"} | {type:"loaded",bullets:number} | {type:"suicided"}
+    state: {type:"notLoaded"} | {type:"killedTownie"} | {type:"loaded",bullets:number}
 } | {
     type: "veteran"
     alertsRemaining: number,
@@ -81,6 +105,8 @@ export type RoleState = {
 } | {
     type: "deputy"
 } | {
+    type: "slayer"
+} | {
     type: "rabblerouser"
 } | {
     type: "escort"
@@ -89,8 +115,6 @@ export type RoleState = {
     hauntsRemaining: number,
     seancedTarget: PlayerIndex | null
     hauntedTarget: PlayerIndex | null
-} | {
-    type: "retributionist"
 } | {
     type: "reporter",
     public: boolean,
@@ -122,6 +146,8 @@ export type RoleState = {
     type: "blackmailer",
     previous: PlayerIndex | null
 } | {
+    type: "pyrotechnician"
+} | {
     type: "cerenovous",
     previous: PlayerIndex | null,
     currentlyBrained: PlayerIndex | null,
@@ -146,6 +172,8 @@ export type RoleState = {
 } | {
     type: "framer"
 } | {
+    type: "propMaster"
+} | {
     type: "necromancer"
 } | {
     type: "mafiaSupportWildcard"
@@ -154,9 +182,7 @@ export type RoleState = {
     type: "jester"
 } | {
     type: "revolutionary"
-} | 
-Doomsayer 
-| {
+} | {
     type: "mercenary",
     roles: Role[],
     attacksRemaining: number,
@@ -165,7 +191,7 @@ Doomsayer
     type: "politician"
 } | {
     type: "santaClaus",
-    abilityUsedLastNight: "naughty" | "nice" | null
+    chargesRemaining: number
 } | {
     type: "krampus",
     lastUsedAbility: "doNothing" | "kill" | null,
@@ -191,7 +217,7 @@ Doomsayer
     state: {
         type: "won"
     } | {
-        type: "leftTown"
+        type: "ascension"
     } | {
         type: "stillPlaying",
         bullets: number
@@ -206,7 +232,8 @@ Doomsayer
     type: "puppeteer"
     marionettesRemaining: number
 } | {
-    type: "warden"
+    type: "warden",
+    charges: number
 } | {
     type: "yer",
     starPassesRemaining: number
@@ -232,8 +259,7 @@ export type SingleRoleJsonData = {
     armor: boolean,
     aura: null | "innocent" | "suspicious",
     maxCount: null | number,
-    canWriteDeathNote: boolean,
-    canBeConvertedTo: Role[],
+    canWriteCallingCard: boolean,
     chatMessages: ChatMessageVariant[] 
 }
 export type RoleJsonData = Record<Role, SingleRoleJsonData>

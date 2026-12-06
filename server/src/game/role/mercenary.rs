@@ -1,18 +1,6 @@
-use serde::Serialize;
-
-use crate::game::controllers::{AvailableIntegerSelection, IntegerSelection};
-use crate::game::chat::ChatMessageVariant;
-use crate::game::components::graves::grave::{Grave, GraveKiller};
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::attack_power::{AttackPower, DefensePower};
 use rand::seq::SliceRandom;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::{Visit, VisitTag};
-use crate::game::Game;
-use crate::vec_set::VecSet;
-
-use super::{ControllerID, ControllerParametersMap, Role, RoleStateImpl};
+use serde::Serialize;
+use crate::{game::{components::attack::night_attack::NightAttack, prelude::*}, vec_set::VecSet};
 
 
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
@@ -26,9 +14,9 @@ pub struct Mercenary{
     attacks_remaining: u8,
 }
 
-impl RoleStateImpl for Mercenary {
-    type ClientRoleState = Mercenary;
-    fn new_state(game: &Game) -> Self {
+impl RoleStateTrait for Mercenary {
+    type ClientAbilityState = Mercenary;
+    fn new_state(game: &mut Game) -> Self {
         let mut available_roles = PlayerReference::all_players(game)
             .map(|p|p.role(game))
             .filter(|r|*r != Role::Mercenary)
@@ -36,7 +24,7 @@ impl RoleStateImpl for Mercenary {
             .into_iter()
             .collect::<Vec<Role>>();
 
-        available_roles.shuffle(&mut rand::rng());
+        available_roles.shuffle(&mut game.rng);
         
         let attacks_remaining = crate::game::role::common_role::standard_charges(game);
         let mut roles = VecSet::new();
@@ -50,25 +38,22 @@ impl RoleStateImpl for Mercenary {
         
         Self { won: false, roles, attacks_remaining }
     }
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
-        
-        let visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-        let Some(visit) = visits.first() else {return};
+    fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Mercenary) else {return};
 
         match (priority, visit.tag) {
-            (OnMidnightPriority::Kill, VisitTag::Role { role: Role::Mercenary, id: 2 }) => {
-                if game.day_number() == 1 || self.attacks_remaining == 0 {return}
-                visit.target.try_night_kill_single_attacker(
-                    actor_ref,
-                    game,
-                    midnight_variables,
-                    GraveKiller::Role(Role::Mercenary),
-                    AttackPower::Basic,
-                    true
-                );
-                actor_ref.set_role_state(game, Self{attacks_remaining: self.attacks_remaining.saturating_sub(1), ..self});
+            (OnMidnightPriority::Kill, VisitTag::Ability { ability, id: 2 }) if ability == *id => {
+                if game.day_number() <= 1 || self.attacks_remaining == 0 {return}
+
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Mercenary)
+                    .leave_calling_card()
+                    .attack(game, midnight_variables, visit.target);
+
+                actor_ref.edit_role_ability_helper(game, Self{attacks_remaining: self.attacks_remaining.saturating_sub(1), ..self});
             },
-            (OnMidnightPriority::Investigative, VisitTag::Role { role: Role::Mercenary, id: 1 }) => {
+            (OnMidnightPriority::Investigative, VisitTag::Ability { ability, id: 1 }) if ability == *id => {
                 actor_ref.push_night_message(
                     midnight_variables,
                     ChatMessageVariant::MercenaryResult{hit: self.roles.contains(&visit.target.role(game))}
@@ -98,17 +83,18 @@ impl RoleStateImpl for Mercenary {
         );
         ctrl
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let controller_id = Self::controller_selection_controller_id(actor_ref, game);
         crate::game::role::common_role::convert_controller_selection_to_visits_visit_tag(
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Mercenary, controller_id),
             controller_id == 2,
-            VisitTag::Role{role: Role::Mercenary, id: controller_id}
+            VisitTag::Ability { ability: *id, id: controller_id }
         )
     }
-    fn on_role_creation(self, game: &mut Game, actor_ref: PlayerReference) {
+    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+        if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Mercenary) {return}
         for player in PlayerReference::all_players(game){
             if !self.roles.contains(&player.role(game)) {continue};
             player.add_private_chat_message(game, ChatMessageVariant::MercenaryYouAreAHit);
@@ -121,7 +107,7 @@ impl RoleStateImpl for Mercenary {
     fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference) {
         self.check_win(game, actor_ref);
     }
-    fn on_role_switch(self, game: &mut Game, actor_ref: PlayerReference, _player: PlayerReference, _new: super::RoleState, _old: super::RoleState) {   
+    fn on_role_switch(self, game: &mut Game, actor_ref: PlayerReference, _event: &OnRoleSwitch, _fold: &mut (), _priority: ()){   
         self.check_win(game, actor_ref);
     }
 }
@@ -149,8 +135,7 @@ impl Mercenary{
     }
     pub fn check_win(&self, game: &mut Game, actor: PlayerReference){
         if self.hits_dead(game) && actor.alive(game) && !self.won {
-            actor.set_role_state(game, Self{won: true, ..self.clone()});
-            actor.die_and_add_grave(game, Grave::from_player_leave_town(game, actor));
+            actor.edit_role_ability_helper(game, Self{won: true, ..self.clone()});
         }
     }
     pub fn won(&self)->bool{

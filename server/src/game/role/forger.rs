@@ -1,18 +1,5 @@
-
 use serde::Serialize;
-
-use crate::game::controllers::{AvailableRoleListSelection, AvailableStringSelection, RoleListSelection};
-use crate::game::attack_power::DefensePower;
-use crate::game::chat::ChatMessageVariant;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::{ControllerID, ControllerParametersMap, GetClientRoleState, Role};
-use super::{RoleState, RoleStateImpl};
-
+use crate::game::prelude::*;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -40,23 +27,20 @@ impl Default for Forger {
 pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Forger {
-    type ClientRoleState = ClientRoleState;
-    fn new_state(game: &Game) -> Self {
+impl RoleStateTrait for Forger {
+    type ClientAbilityState = ClientRoleState;
+    fn new_state(game: &mut Game) -> Self {
         Self{
             forges_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if self.forges_remaining == 0 {return}
 
         match priority {
             OnMidnightPriority::Deception=>{
-                let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                let Some(visit) = actor_visits.first() else{return};
-
-                let target_ref = visit.target;
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Forger) else {return};
 
                 let fake_role = ControllerID::role(actor_ref, Role::Forger, 1)
                     .get_role_list_selection(game)
@@ -72,7 +56,7 @@ impl RoleStateImpl for Forger {
 
                 target_ref.set_night_grave_will(midnight_variables, fake_alibi);
 
-                actor_ref.set_role_state(game, Forger { 
+                actor_ref.edit_role_ability_helper(game, Forger { 
                     forges_remaining: self.forges_remaining.saturating_sub(1), 
                     forged_ref: Some(target_ref),
                 });
@@ -94,7 +78,7 @@ impl RoleStateImpl for Forger {
             // Player
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Forger, 0))
-                .single_player_selection_typical(actor_ref, false, false)
+                .single_player_selection_typical(actor_ref, false, true)
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(self.forges_remaining == 0)
                 .build_map(),
@@ -106,7 +90,7 @@ impl RoleStateImpl for Forger {
                     can_choose_duplicates: false,
                     max_roles: Some(1)
                 })
-                .default_selection(RoleListSelection(vec!(Role::Forger)))
+                .default_selection(RoleListSelection(vec![Role::Forger]))
                 .add_grayed_out_condition(
                     self.forges_remaining == 0 ||
                     actor_ref.ability_deactivated_from_death(game)
@@ -125,7 +109,7 @@ impl RoleStateImpl for Forger {
                 .build_map()
         ])
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -134,7 +118,7 @@ impl RoleStateImpl for Forger {
         )
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
-        actor_ref.set_role_state(game, RoleState::Forger(Forger{
+        actor_ref.edit_role_ability_helper(game, RoleState::Forger(Forger{
             forged_ref: None,
             ..self
         }));
@@ -145,8 +129,8 @@ impl RoleStateImpl for Forger {
         ].into_iter().collect()
     }
 }
-impl GetClientRoleState<ClientRoleState> for Forger {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
+impl GetClientAbilityState<ClientRoleState> for Forger {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
         ClientRoleState {
             forges_remaining: self.forges_remaining,
         }

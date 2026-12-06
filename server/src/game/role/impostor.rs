@@ -1,35 +1,23 @@
 use serde::Serialize;
-
-use crate::game::controllers::*;
-use crate::game::attack_power::DefensePower;
-use crate::game::components::graves::grave::GraveInformation;
-use crate::game::components::graves::grave_reference::GraveReference;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::godfather::Godfather;
-use super::{Role, RoleStateImpl};
+use crate::game::{prelude::*, role::godfather::Godfather};
 
 
 #[derive(Debug, Default, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Impostor{
-    pub backup: Option<PlayerReference>
+    pub blocked: bool
 }
 
 
 pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Impostor {
-    type ClientRoleState = Impostor;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
-        Godfather::night_kill_ability(game, midnight_variables, actor_ref, priority);
+impl RoleStateTrait for Impostor {
+    type ClientAbilityState = Impostor;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        Godfather::night_kill_ability(game, midnight_variables, actor_ref, priority, Role::Impostor);
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -41,20 +29,21 @@ impl RoleStateImpl for Impostor {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Impostor, 0))
-                .single_player_selection_typical(actor_ref, false, false)
+                .single_player_selection_typical(actor_ref, false, true)
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(game.day_number() <= 1)
                 .build_map(),
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Impostor, 1))
                 .single_role_selection_typical(game, |_|true)
-                .default_selection(RoleListSelection(vec!(Role::Impostor)))
+                .default_selection(RoleListSelection(vec![Role::Impostor]))
                 .add_grayed_out_condition(actor_ref.ability_deactivated_from_death(game))
                 .allow_players([actor_ref])
                 .build_map()
         ])
     }
     fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference) {
+        if BlockedComponent::blocked(game, actor_ref) {return;}
         let Some(RoleListSelection(roles)) = ControllerID::role(actor_ref, Role::Impostor, 1)
             .get_role_list_selection(game).cloned() else {return};
         let Some(role) = roles.first().copied() else {return};
@@ -64,8 +53,8 @@ impl RoleStateImpl for Impostor {
             let grave = grave.deref_mut(game);
             grave.information = match grave.information.clone() {
                 GraveInformation::Obscured => GraveInformation::Obscured,
-                GraveInformation::Normal {will, death_cause, death_notes, .. } => {
-                    GraveInformation::Normal { role, will, death_cause, death_notes } 
+                GraveInformation::Normal {alibi: will, death_causes: death_cause, calling_cards, .. } => {
+                    GraveInformation::Normal { role, alibi: will, death_causes: death_cause, calling_cards } 
                 },
             };
         }
@@ -73,7 +62,7 @@ impl RoleStateImpl for Impostor {
     fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
         Godfather::pass_role_state_down(game, actor_ref, dead_player_ref, self);
     }
-     fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+    fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()

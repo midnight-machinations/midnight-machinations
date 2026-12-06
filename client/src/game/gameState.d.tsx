@@ -1,9 +1,9 @@
 import { Grave, GraveIndex } from "./graveState";
 import { ChatMessage, ChatMessageIndex } from "../components/ChatMessage";
-import { Role, RoleState } from "./roleState.d";
+import { AbilityID, Role, RoleState } from "./roleState.d";
 import { RoleList } from "./roleListState.d";
 import { LobbyPreviewData } from "./packet";
-import { ChatFilter } from "../menu/game/gameScreenContent/ChatMenu";
+import { ChatFilter } from "./chatFilter";
 import { ControllerID, SavedController } from "./controllerInput";
 import translate from "./lang";
 import ListMap, { ListMapData } from "../ListMap";
@@ -32,6 +32,7 @@ export type LobbyState = {
     myId: number | null,
 
     roleList: RoleList,
+    randomSeed: number | null,
     phaseTimes: PhaseTimes,
     enabledRoles: Role[],
     modifierSettings: ListMap<ModifierID, ModifierState>,
@@ -46,6 +47,7 @@ export type LobbyClient = {
 }
 export type ClientConnection = "connected" | "disconnected" | "couldReconnect";
 export type GameClient = {
+    name: UnsafeString,
     clientType: GameClientType,
     connection: ClientConnection,
     host: boolean,
@@ -58,7 +60,8 @@ export type GameClientType = {
     index: number,
 }
 export type LobbyClientType = {
-    type: "spectator"
+    type: "spectator",
+    name: UnsafeString,
 } | PlayerClientType;
 export type PlayerClientType = {
     type: "player",
@@ -87,6 +90,7 @@ type GameState = {
     fastForward: FastForwardSetting,
     
     roleList: RoleList,
+    randomSeed: number | null,
     enabledRoles: Role[],
     phaseTimes: PhaseTimes,
     modifierSettings: ListMap<ModifierID, ModifierState>,
@@ -95,6 +99,7 @@ type GameState = {
 
     clientState: PlayerGameState | {type: "spectator"},
     host: null | {
+        fastForward: FastForwardSetting,
         clients: ListMap<LobbyClientID, GameClient>
     },
 
@@ -107,11 +112,15 @@ export type PlayerGameState = {
 
     myIndex: PlayerIndex,
     
-    roleState: RoleState,
+    myRole: Role,
+    roleStates: ListMap<Role, RoleState>,
+    abilityStates: ListMap<AbilityID, RoleState>,
 
     notes: UnsafeString[],
     crossedOutOutlines: number[],
-    deathNote: UnsafeString,
+    /// Roles crossed out in the game mode overview, with the reason given for each.
+    crossedOutRoles: ListMapData<Role, UnsafeString>,
+    callingCard: UnsafeString,
 
     savedControllers: ListMapData<ControllerID, SavedController>,
 
@@ -129,9 +138,9 @@ export type LobbyClientID = number;
 export type Verdict = "innocent"|"guilty"|"abstain";
 export const PHASES = ["obituary", "discussion", "nomination", "adjournment", "testimony", "judgement", "finalWords", "briefing", "dusk", "night", "recess"] as const;
 export type PhaseType = (typeof PHASES)[number];
-export type PhaseState = {type: "briefing"} | {type: "dusk"} | {type: "night"} | {type: "obituary"} | {type: "adjournment"} | {type: "discussion"} | 
+export type PhaseState = {type: "briefing"} | {type: "dusk"} | {type: "night"} | {type: "obituary"} | {type: "discussion"} | 
 {
-    type: "nomination",
+    type: "nomination" | "adjournment",
     trialsLeft: number
 } | {
     type: "testimony",
@@ -175,10 +184,28 @@ export type Player = {
     toString(): UnsafeString
 }
 
+export type VisitTag = 
+    {type: "ability", ability: AbilityID, id: number} |
+    {type: "syndicateGun"} | 
+    {type: "syndicateBackupAttack"} |
+    {type: "appeared"}
+
+export function translateVisitTag(visitTag: VisitTag): string{
+    switch(visitTag.type){
+        case "ability":
+            return translate(`role.${visitTag.ability.role}.name`);
+        case "syndicateGun":
+        case "syndicateBackupAttack":
+            return translate("visitTag.syndicateGun.name");
+        case "appeared":
+            return translate("visitTag.appeared.name");
+    }
+}
+
 // Not actually unknown, but this prevents use without sanitization
 export type UnsafeString = string | (unknown & { __brand?: "UnsafeString" });
 
-export const CONCLUSIONS = ["town", "mafia", "cult", "fiends", "politician", "niceList", "naughtyList", "draw"] as const;
+export const CONCLUSIONS = ["town", "mafia", "cult", "fiends", "politician", "niceList", "draw"] as const;
 export type Conclusion = (typeof CONCLUSIONS)[number];
 
 export type WinCondition = {
@@ -208,7 +235,7 @@ export function translateWinCondition(winCondition: WinCondition): string {
         } else if (winCondition.winIfAny.length === 4 && 
             (["mafia", "fiends", "cult", "politician"] as const).every(team => winCondition.winIfAny.includes(team))
         ) {
-            return translate(`winCondition.evil`)
+            return translate(`winCondition.minion`)
         } else {
             return winCondition.winIfAny.map(conclusion => translateConclusion(conclusion)).join(` ${translate('union')} `)
         }

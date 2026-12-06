@@ -1,23 +1,5 @@
-use std::collections::HashSet;
-
 use serde::Serialize;
-
-use crate::game::controllers::{AvailableBooleanSelection, BooleanSelection};
-use crate::game::attack_power::{AttackPower, DefensePower};
-use crate::game::chat::{ChatGroup, ChatMessageVariant};
-use crate::game::components::detained::Detained;
-use crate::game::components::graves::grave::{Grave, GraveKiller};
-use crate::game::components::win_condition::WinCondition;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
-use crate::game::Game;
-
-use super::{
-    ControllerID,
-    ControllerParametersMap, Role,
-    RoleStateImpl
-};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
 
 #[derive(Serialize, Clone, Debug)]
@@ -39,32 +21,23 @@ impl Default for Kidnapper {
 pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Kidnapper {
-    type ClientRoleState = Kidnapper;
-    fn on_midnight(mut self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Kidnapper {
+    type ClientAbilityState = Kidnapper;
+    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority != OnMidnightPriority::Kill {return}
+        let Some(BooleanSelection(true)) = ControllerID::role(actor_ref, Role::Kidnapper, 1).get_boolean_selection(game) else {return};
+        let Some(target) = self.jailed_target_ref else {return};
+        if !Detained::is_detained(game, target){return}
 
+        NightAttack::new()
+            .attackers([actor_ref])
+            .grave_killer(Role::Jailor)
+            .power(AttackPower::ProtectionPiercing)
+            .attack(game, midnight_variables, target);
 
-        match priority {
-            OnMidnightPriority::Kill => {
-                let Some(BooleanSelection(true)) = ControllerID::role(actor_ref, Role::Kidnapper, 1).get_boolean_selection(game) else {return};
-                let Some(target) = self.jailed_target_ref else {return};
-                
-                if Detained::is_detained(game, target){
-                    target.try_night_kill_single_attacker(
-                        actor_ref, 
-                        game, 
-                        midnight_variables,
-                        GraveKiller::Role(Role::Jailor),
-                        AttackPower::ProtectionPiercing, 
-                        false
-                    );
-    
-                    self.executions_remaining = self.executions_remaining.saturating_sub(1);
-                    actor_ref.set_role_state(game, self);
-                }
-            },
-            _ => {}
-        }
+        self.executions_remaining = self.executions_remaining.saturating_sub(1);
+        actor_ref.edit_role_ability_helper(game, self);
+        
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::combine([
@@ -87,24 +60,34 @@ impl RoleStateImpl for Kidnapper {
                 .build_map()
         ])
     }
-    fn get_current_send_chat_groups(self, game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup> {
-        crate::game::role::common_role::get_current_send_chat_groups(game, actor_ref, 
-            if PlayerReference::all_players(game).any(|p|Detained::is_detained(game, p)) {
-                vec![ChatGroup::Kidnapped].into_iter().collect()
-            }else{
-                vec![]
-            }
-        )
-    }
-    fn get_current_receive_chat_groups(self, game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup> {
-        let mut out = crate::game::role::common_role::get_current_receive_chat_groups(game, actor_ref);
+    fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
+        let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
             !actor_ref.ability_deactivated_from_death(game) &&
-            PlayerReference::all_players(game).any(|p|Detained::is_detained(game, p))
+            self.jailed_target_ref.is_some()
         {
-            out.insert(ChatGroup::Kidnapped);
+            out.insert(actor_ref, ChatGroup::Kidnapped);
         }
+        if let Some(target) = self.jailed_target_ref && game.current_phase().phase() == PhaseType::Night {
+            out.insert(target, ChatGroup::Kidnapped);
+        }
+        
+        out
+    }
+    fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
+        let mut out = PlayerChatGroupMap::new();
+        if 
+            game.current_phase().phase() == PhaseType::Night &&
+            !actor_ref.ability_deactivated_from_death(game) &&
+            self.jailed_target_ref.is_some()
+        {
+            out.insert(actor_ref, ChatGroup::Kidnapped);
+        }
+        if let Some(target) = self.jailed_target_ref && game.current_phase().phase() == PhaseType::Night {
+            out.insert(target, ChatGroup::Kidnapped);
+        }
+        
         out
     }
     fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
@@ -120,31 +103,18 @@ impl RoleStateImpl for Kidnapper {
                 
                 self.jailed_target_ref = Some(target);
                 
-                actor_ref.set_role_state(game, self);
+                actor_ref.edit_role_ability_helper(game, self);
 
                 Detained::add_detain(game, target);
                 actor_ref.add_private_chat_message(game, 
-                    ChatMessageVariant::JailedTarget{ player_index: target.index() }
+                    ChatMessageVariant::JailedTarget{ player_index: target }
                 );
             },
             PhaseType::Obituary => {
                 self.jailed_target_ref = None;
-                actor_ref.set_role_state(game, self);
+                actor_ref.edit_role_ability_helper(game, self);
             },
             _ => {}
-        }
-
-        if
-            actor_ref.alive(game) &&
-            PlayerReference::all_players(game)
-                .filter(|p|p.alive(game))
-                .filter(|p|p.keeps_game_running(game))
-                .all(|p|
-                    WinCondition::are_friends(p.win_condition(game), actor_ref.win_condition(game))
-                )
-
-        {
-            actor_ref.die_and_add_grave(game, Grave::from_player_leave_town(game, actor_ref));
         }
     }
 }

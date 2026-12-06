@@ -1,18 +1,5 @@
 use serde::Serialize;
-
-use crate::game::controllers::AvailableUnitSelection;
-use crate::game::attack_power::DefensePower;
-use crate::game::chat::{ChatGroup, ChatMessageVariant};
-use crate::game::components::graves::grave::Grave;
-use crate::game::event::on_whisper::{OnWhisper, WhisperFold, WhisperPriority};
-use crate::game::components::enfranchise::Enfranchise;
-use crate::game::game_conclusion::GameConclusion;
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
-use crate::game::components::win_condition::WinCondition;
-use crate::game::Game;
-
-use super::{ControllerID, ControllerParametersMap, GetClientRoleState, Role, RoleState, RoleStateImpl};
+use crate::game::prelude::*;
 
 
 #[derive(Debug, Clone, Default)]
@@ -56,15 +43,15 @@ pub struct ClientRoleState;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 
-impl RoleStateImpl for Politician {
-    type ClientRoleState = ClientRoleState;
+impl RoleStateTrait for Politician {
+    type ClientAbilityState = ClientRoleState;
     fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
         if actor_ref != input_player {return;}
         if ability_input.id() != ControllerID::role(actor_ref, Role::Politician, 0) {
             return;
         }
         
-        Enfranchise::enfranchise(game, actor_ref);
+        EnfranchiseComponent::enfranchise(game, actor_ref, 3);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -72,7 +59,7 @@ impl RoleStateImpl for Politician {
             .available_selection(AvailableUnitSelection)
             .add_grayed_out_condition(
                 actor_ref.ability_deactivated_from_death(game) ||
-                Enfranchise::enfranchised(game, actor_ref) || 
+                EnfranchiseComponent::enfranchised(game, actor_ref) || 
                 PhaseType::Night == game.current_phase().phase() ||
                 PhaseType::Briefing == game.current_phase().phase()
             )
@@ -80,12 +67,12 @@ impl RoleStateImpl for Politician {
             .allow_players([actor_ref])
             .build_map()
     }
-    fn before_role_switch(self, game: &mut Game, actor_ref: PlayerReference, player: PlayerReference, _new: super::RoleState, _old: super::RoleState) {
-        if actor_ref != player {return;}
-        Enfranchise::unenfranchise(game, actor_ref);
+    fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
+        if !event.id.is_players_role(actor_ref, Role::Politician) || priority != OnAbilityDeletionPriority::BeforeSideEffect {return;}
+        EnfranchiseComponent::unenfranchise(game, actor_ref);
     }
     fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
-        Self::check_and_leave_town(&self, game, actor_ref);
+        Self::check_for_lose_leave_town(&self, game, actor_ref);
 
         if self.state.countdown_started() && actor_ref.alive(game) {
             //for skipping phases
@@ -102,12 +89,10 @@ impl RoleStateImpl for Politician {
             match phase {
                 PhaseType::Nomination => {
                     self.state = PoliticianState::FinalNomination;
-                    actor_ref.set_role_state(game, self);
+                    actor_ref.edit_role_ability_helper(game, self);
                 },
-                PhaseType::Dusk => {
-                    if self.state == PoliticianState::FinalNomination {
-                        Politician::kill_all(game);
-                    }
+                PhaseType::Dusk if self.state == PoliticianState::FinalNomination => {
+                    Politician::kill_all(game);
                 },
                 _ => {}
             }
@@ -116,11 +101,12 @@ impl RoleStateImpl for Politician {
     }
     
     fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference){
-        self.check_and_start_countdown(game, actor_ref);
+        self.check_for_and_start_countdown(game, actor_ref);
     }
 
-    fn on_role_creation(self, game: &mut Game, actor_ref: PlayerReference) {
-        self.check_and_start_countdown(game, actor_ref);
+    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+        if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Politician) {return}
+        self.check_for_and_start_countdown(game, actor_ref);
     }
 
     fn default_win_condition(self) -> WinCondition where RoleState: From<Self> {
@@ -131,37 +117,34 @@ impl RoleStateImpl for Politician {
         if priority == WhisperPriority::Cancel && (
             event.sender == actor_ref || 
             event.receiver == actor_ref
-        ) && Enfranchise::enfranchised(game, actor_ref) {
+        ) && EnfranchiseComponent::enfranchised(game, actor_ref) {
             fold.cancelled = true;
             fold.hide_broadcast = true;
         }
     }
 }
 
-impl GetClientRoleState<ClientRoleState> for Politician {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
+impl GetClientAbilityState<ClientRoleState> for Politician {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
         ClientRoleState
     }
 }
 
 impl Politician {
-    fn check_and_leave_town(&self, game: &mut Game, actor_ref: PlayerReference){
+    fn check_for_lose_leave_town(&self, game: &mut Game, actor_ref: PlayerReference){
         if
             !self.state.countdown_started() &&
             actor_ref.alive(game) &&
             PlayerReference::all_players(game)
-                .filter(|p|p.alive(game))
                 .filter(|p|p.keeps_game_running(game))
-                .all(|p|
-                    !p.win_condition(game).is_loyalist_for(GameConclusion::Town)
-                )
+                .all(|p|!p.win_condition(game).is_loyalist_for(GameConclusion::Town))
 
         {
-            actor_ref.die_and_add_grave(game, Grave::from_player_leave_town(game, actor_ref));
+            actor_ref.die_and_add_grave(game, Grave::from_player_suicide(game, actor_ref));
         }
     }
 
-    fn check_and_start_countdown(mut self, game: &mut Game, actor_ref: PlayerReference){
+    fn check_for_and_start_countdown(mut self, game: &mut Game, actor_ref: PlayerReference){
         if !actor_ref.alive(game) || self.state.countdown_started() {
             return; 
         }
@@ -170,17 +153,15 @@ impl Politician {
             Politician::start_countdown(&mut self, game);
         }
 
-        actor_ref.set_role_state(game, self);
+        actor_ref.edit_role_ability_helper(game, self);
     }
-
 
     fn should_start_countdown(&self, game: &Game, actor_ref: PlayerReference)->bool{
         !self.state.countdown_started() &&
         actor_ref.alive(game) &&
-            PlayerReference::all_players(game)
+        PlayerReference::all_players(game)
             .filter(|p|*p != actor_ref)
             .filter(|p|p.keeps_game_running(game))
-            .filter(|p|p.alive(game))
             .all(|player| {
                 player.win_condition(game).is_loyalist_for(GameConclusion::Town)
             })
@@ -198,9 +179,14 @@ impl Politician {
 
     fn kill_all(game: &mut Game){
         for player in PlayerReference::all_players(game){
-            if player.alive(game) && !player.win_condition(game).is_loyalist_for(GameConclusion::Politician) {
-                player.die_and_add_grave(game, Grave::from_player_leave_town(game, player));
+            if !player.alive(game) || player.win_condition(game).is_loyalist_for(GameConclusion::Politician) {continue}
+            
+            let mut grave = Grave::from_player_lynch(game, player);
+            if let GraveInformation::Normal{death_causes, ..} = &mut grave.information {
+                *death_causes = vec![GraveDeathCause::Role(Role::Politician)];
             }
+            player.die_and_add_grave(game, grave);
+            
         }
     }
 }

@@ -6,7 +6,7 @@ import { deleteReconnectData, loadReconnectData } from "./game/localStorage";
 import GAME_MANAGER from ".";
 import StartMenu from "./menu/main/StartMenu";
 import GameModesEditor from "./components/gameModeSettings/GameModesEditor";
-import parseFromJson from "./components/gameModeSettings/gameMode/dataFixer";
+import parseFromJson from "./components/gameModeSettings/gameMode/migrations";
 import { isFailure } from "./components/gameModeSettings/gameMode/parse";
 
 function uriAsFileURI(path: string): string {
@@ -88,7 +88,7 @@ async function routeGameMode(anchorController: AnchorController, gameModeString:
 
 async function route404(anchorController: AnchorController, path: string) {
     anchorController.setContent(
-        <div className="hero" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem" }}>
+        <div style={{ height: "100vh", display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem" }}>
             <h1>404</h1>
             <p>The requested path ({path}) could not be found</p>
         </div>

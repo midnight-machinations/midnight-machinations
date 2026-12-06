@@ -1,24 +1,10 @@
-.disabled-role-selector-area {
-    display: flex;
-    flex-direction: row;
-    background-color: var(--secondary-color);
-    border: .13rem solid var(--primary-border-color);
-    border-top-color: var(--primary-border-shadow-color);
-    border-left-color: var(--primary-border-shadow-color);
-    border-radius: .5rem;
-    margin: .13rem 0;
-}
-.disabled-role-selector-area > select {
-    flex-grow: 1;
-    width: 5rem;
-}
 .placard {
     display: inline-block;
     background-color: var(--primary-color);
     border: .13rem solid var(--primary-border-color);
     padding: .13rem .25rem;
     margin: .13rem;
-    border-radius: .25rem;
+    border-radius: 0;
     white-space: pre;
 }
 .placard.disabled {
@@ -33,7 +19,7 @@
 .modifier-config-popover {
     background-color: var(--background-color);
     border: .13rem solid var(--primary-border-color);
-    border-radius: .25rem;
+    border-radius: 0;
     padding: .13rem;
     min-width: fit-content;
 }
@@ -50,4 +36,16 @@
 }
 .custom-role-limit-selection > input {
     width: 3rem;
+}
+
+.enabled-roles-button-panel {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin: 0 0.5rem 0.5rem 0.5rem;
+    border: .13rem solid var(--primary-border-color);
+    border-top-color: var(--primary-border-shadow-color);
+    border-left-color: var(--primary-border-shadow-color);
+    background-color: var(--background-color);
+    border-radius: 0;
 }

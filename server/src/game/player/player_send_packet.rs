@@ -1,17 +1,11 @@
-use std::time::Duration;
-
 use crate::{
-    client_connection::ClientConnection, 
-    game::{
-        chat::{ChatComponent, ChatMessageVariant},
-        components::{
-            graves::grave_reference::GraveReference, insider_group::InsiderGroups,
-            tags::Tags
-        },
-        Game, GameOverReason
-    },
-    packet::ToClientPacket, websocket_connections::connection::ClientSender
+    client_connection::ClientConnection, game::{
+        Game, GameOverReason, chat::{ChatComponent, ChatMessageVariant}, components::{
+            graves::grave_reference::GraveReference, insider_group::InsiderGroups, role::RoleComponent, tags::Tags
+        }
+    }, packet::ToClientPacket, websocket_connections::connection::ClientSender
 };
+use crate::game::prelude::*;
 
 use super::PlayerReference;
 
@@ -21,14 +15,14 @@ impl PlayerReference{
         self.send_join_game_data(game);
     }
     pub fn lose_connection(&self, game: &mut Game){
-        self.deref_mut(game).connection = ClientConnection::CouldReconnect { disconnect_timer: Duration::from_secs(Game::DISCONNECT_TIMER_SECS as u64) };
+        self.deref_mut(game).connection = ClientConnection::CouldReconnect { disconnect_timer: None };
     }
     pub fn quit(&self, game: &mut Game) {
         self.deref_mut(game).connection = ClientConnection::Disconnected;
         if self.alive(game) {
             game.add_message_to_chat_group(
                 crate::game::chat::ChatGroup::All, 
-                ChatMessageVariant::PlayerQuit{player_index: self.index(), game_over: game.game_is_over()}
+                ChatMessageVariant::PlayerQuit{player_index: *self, game_over: game.game_is_over()}
             );
         }
     }
@@ -58,6 +52,7 @@ impl PlayerReference{
         self.send_chat_messages(game);
     }
     pub fn send_join_game_data(&self, game: &mut Game){
+        self.send_packet(game, ToClientPacket::VoiceEnabled { enabled: game.settings.voice_enabled });
         // General
         self.send_packets(game, vec![
             ToClientPacket::GamePlayers{ 
@@ -92,19 +87,22 @@ impl PlayerReference{
         InsiderGroups::send_player_insider_groups_packet(game, *self);
         InsiderGroups::send_fellow_insiders_packets(game, *self);
         Tags::send_to_client(game, *self);
+        let send_chat_groups = self.get_current_send_chat_groups(game);
+        
+        for id in AbilityID::current_used_ids(game) {
+            RoleComponent::send_ability_state(game, id);
+        }
 
         self.send_packets(game, vec![
-            ToClientPacket::YourSendChatGroups {
-                send_chat_groups: self.get_current_send_chat_groups(game).into_iter().collect()
-            },
+            ToClientPacket::YourSendChatGroups {send_chat_groups},
             ToClientPacket::YourPlayerIndex { 
                 player_index: self.index() 
             },
-            ToClientPacket::YourRoleState {
-                role_state: self.role_state(game).clone().get_client_role_state(game, *self)
+            ToClientPacket::YourRole {
+                role: self.role(game)
             },
             ToClientPacket::YourRoleLabels { 
-                role_labels: PlayerReference::ref_vec_map_to_index(self.revealed_players_map(game)) 
+                role_labels: self.revealed_players_map(game) 
             },
             ToClientPacket::YourAllowedControllers { 
                 save: game.controllers.controllers_allowed_to_player(*self).all_controllers().clone(),
@@ -114,6 +112,9 @@ impl PlayerReference{
             },
             ToClientPacket::YourCrossedOutOutlines{
                 crossed_out_outlines: self.crossed_out_outlines(game).clone()
+            },
+            ToClientPacket::YourCrossedOutRoles{
+                crossed_out_roles: self.crossed_out_roles(game).clone()
             },
             ToClientPacket::Phase { 
                 phase: game.current_phase().clone(),

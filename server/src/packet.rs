@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use vec1::Vec1;
 
-use crate::{client_connection::ClientConnection, game::{chat::{ChatGroup, ChatMessage, ChatMessageIndex}, components::{fast_forward::FastForwardSetting, graves::{grave::Grave, grave_reference::GraveReference}, insider_group::InsiderGroupID, tags::Tag}, controllers::{Controller, ControllerID, ControllerInput}, game_client::GameClientLocation, modifiers::ModifierSettings, phase::{PhaseState, PhaseType}, player::{PlayerIndex, PlayerReference}, role::{doomsayer::DoomsayerGuess, ClientRoleStateEnum, Role}, role_list::{RoleList, RoleOutline}, settings::PhaseTimeSettings, GameOverReason, RejectStartReason}, lobby::lobby_client::LobbyClient, room::RoomClientID, vec_map::VecMap, vec_set::VecSet, websocket_listener::RoomCode};
+use crate::{client_connection::ClientConnection, game::{GameOverReason, RejectStartReason, abilities_component::ability_id::AbilityID, chat::{ChatGroup, ChatMessage, ChatMessageIndex}, components::{fast_forward::FastForwardSetting, graves::{grave::Grave, grave_reference::GraveReference}, insider_group::InsiderGroupID, tags::Tag}, controllers::{Controller, ControllerID, ControllerInput}, game_client::GameClientLocation, modifiers::ModifierSettings, phase::{PhaseState, PhaseType}, player::{PlayerIndex, PlayerReference}, role::{ClientRoleStateEnum, Role}, role_list::{RoleList, RoleOutline}, settings::PhaseTimeSettings}, lobby::lobby_client::LobbyClient, room::RoomClientID, vec_map::VecMap, vec_set::VecSet, websocket_listener::RoomCode};
 
 
 #[derive(Serialize, Debug, Clone)]
@@ -35,6 +35,7 @@ pub struct RoomPreviewData {
 #[derive(Serialize, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct HostDataPacketGameClient {
+    pub name: String,
     pub client_type: GameClientLocation,
     pub connection: ClientConnection,
     pub host: bool,
@@ -44,6 +45,8 @@ pub struct HostDataPacketGameClient {
 #[serde(rename_all = "camelCase")]
 #[serde(tag = "type")]
 pub enum ToClientPacket{
+    VoiceEnabled { enabled: bool },
+    VoiceSession { session: Option<crate::voice::VoiceSession> },
     Pong,
     
     #[serde(rename_all = "camelCase")]
@@ -82,6 +85,8 @@ pub enum ToClientPacket{
     #[serde(rename_all = "camelCase")]
     RoleList{role_list: RoleList},
     #[serde(rename_all = "camelCase")]
+    RandomSeed{random_seed: Option<u64>},
+    #[serde(rename_all = "camelCase")]
     RoleOutline{index: u8, role_outline: RoleOutline},
     #[serde(rename_all = "camelCase")]
     PhaseTime{phase: PhaseType, time: u16},
@@ -93,7 +98,8 @@ pub enum ToClientPacket{
     ModifierSettings{modifier_settings: ModifierSettings},
 
     // Host
-    HostData { clients: VecMap<RoomClientID, HostDataPacketGameClient> },
+    #[serde(rename_all = "camelCase")]
+    HostData { clients: VecMap<RoomClientID, HostDataPacketGameClient>, fast_forward: FastForwardSetting },
 
     // Game
     GamePlayers{players: Vec<String>},
@@ -102,7 +108,7 @@ pub enum ToClientPacket{
     #[serde(rename_all = "camelCase")]
     YourPlayerIndex{player_index: PlayerIndex},
     #[serde(rename_all = "camelCase")]
-    YourFellowInsiders{fellow_insiders: VecSet<PlayerIndex>},
+    YourFellowInsiders{fellow_insiders: VecSet<PlayerReference>},
     #[serde(rename_all = "camelCase")]
     Phase{phase: PhaseState, day_number: u8},
     #[serde(rename_all = "camelCase")]
@@ -113,7 +119,7 @@ pub enum ToClientPacket{
     PlayerVotes{votes_for_player: VecMap<PlayerReference, u8>},
 
     #[serde(rename_all = "camelCase")]
-    YourSendChatGroups{send_chat_groups: Vec<ChatGroup>},
+    YourSendChatGroups{send_chat_groups: VecSet<ChatGroup>},
     #[serde(rename_all = "camelCase")]
     YourInsiderGroups{insider_groups: VecSet<InsiderGroupID>},
 
@@ -124,16 +130,22 @@ pub enum ToClientPacket{
     YourAllowedController{id: ControllerID, controller: Option<Controller>},
 
     #[serde(rename_all = "camelCase")]
-    YourRoleLabels{role_labels: VecMap<PlayerIndex, Role>},
+    YourRoleLabels{role_labels: VecMap<PlayerReference, Role>},
     #[serde(rename_all = "camelCase")]
     YourPlayerTags{player_tags: VecMap<PlayerReference, Vec1<Tag>>},
     YourNotes{notes: Vec<String>},
     #[serde(rename_all = "camelCase")]
     YourCrossedOutOutlines{crossed_out_outlines: Vec<u8>},
     #[serde(rename_all = "camelCase")]
-    YourDeathNote{death_note: Option<String>},
+    YourCrossedOutRoles{crossed_out_roles: VecMap<Role, String>},
     #[serde(rename_all = "camelCase")]
-    YourRoleState{role_state: ClientRoleStateEnum},
+    YourCallingCard{calling_card: Option<String>},
+    #[serde(rename_all = "camelCase")]
+    YourRole{role: Role},
+
+    #[serde(rename_all = "camelCase")]
+    AbilityState{ability_id: AbilityID, ability_state: Option<ClientRoleStateEnum>},
+    
     #[serde(rename_all = "camelCase")]
     YourVoteFastForwardPhase{fast_forward: FastForwardSetting},
 
@@ -163,6 +175,7 @@ pub enum RejectJoinReason {
 #[derive(Deserialize, Debug, Clone)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum ToServerPacket{
+    SetVoiceEnabled { enabled: bool },
     Ping,
     // Pre Lobby
     #[serde(rename = "lobbyListRequest")]
@@ -192,6 +205,8 @@ pub enum ToServerPacket{
     #[serde(rename_all = "camelCase")]
     SetRoleList{role_list: RoleList},
     #[serde(rename_all = "camelCase")]
+    SetRandomSeed{random_seed: Option<u64>},
+    #[serde(rename_all = "camelCase")]
     SetRoleOutline{index: u8, role_outline: RoleOutline},
     #[serde(rename_all = "camelCase")]
     SimplifyRoleList,
@@ -208,22 +223,24 @@ pub enum ToServerPacket{
     HostDataRequest,
     HostForceBackToLobby,
     HostForceEndGame,
-    HostForceSkipPhase,
+    #[serde(rename_all = "camelCase")]
+    HostForceSkipPhase { fast_forward: FastForwardSetting },
     HostForceSetPlayerName { id: RoomClientID, name: String },
 
     // Game
     SaveNotes{notes: Vec<String>},
     #[serde(rename_all = "camelCase")]
     SaveCrossedOutOutlines{crossed_out_outlines: Vec<u8>},
+    /// Crosses out a role in the game mode overview, or restores it if `reason` is null.
+    SetCrossedOutRole{role: Role, reason: Option<String>},
+    RestoreCrossedOutRoles,
     #[serde(rename_all = "camelCase")]
-    SaveDeathNote{death_note: Option<String>},
+    SaveCallingCard{calling_card: Option<String>},
 
     // ControllerInput
     #[serde(rename_all = "camelCase")]
     ControllerInput{controller_input: ControllerInput},
     // Role-specific
-    #[serde(rename_all = "camelCase")]
-    SetDoomsayerGuess{ guesses: [(PlayerReference, DoomsayerGuess); 3] },
     #[serde(rename_all = "camelCase")]
     SetConsortOptions{
         roleblock: bool,

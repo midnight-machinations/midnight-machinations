@@ -17,40 +17,46 @@ pub mod hidden_nomination_votes;
 pub mod hidden_verdict_votes;
 pub mod forfeit_vote;
 pub mod random_player_names;
+pub mod no_majority;
+pub mod less_feedback;
 
-use crate::{game::{components::graves::grave_reference::GraveReference, event::on_phase_start::OnPhaseStart}, vec_map::VecMap};
+use crate::{
+    game::event::{
+            before_phase_end::BeforePhaseEnd, on_any_death::OnAnyDeath, on_game_start::OnGameStart, on_grave_added::OnGraveAdded, on_phase_start::OnPhaseStart
+        },
+    vec_map::VecMap
+};
 
 use serde::{Serialize, Deserialize};
 
-use super::{controllers::ControllerInput,
+use super::{
     event::{
-        on_midnight::{MidnightVariables, OnMidnight, OnMidnightPriority},
+        on_midnight::{OnMidnightFold, OnMidnight, OnMidnightPriority},
         on_whisper::{OnWhisper, WhisperFold, WhisperPriority}
     },
     player::PlayerReference, Game
 };
 
 pub trait ModifierStateImpl where Self: Clone + Sized + Default + Serialize + for<'de> Deserialize<'de>{
-    fn on_ability_input_received(self, _game: &mut Game, _actor_ref: PlayerReference, _input: ControllerInput) {}
     fn on_midnight(self, _game: &mut Game, _priority: OnMidnightPriority) {}
     fn before_phase_end(self, _game: &mut Game, _phase: super::phase::PhaseType) {}
     fn on_phase_start(self, _game: &mut Game, _event: &OnPhaseStart, _fold: &mut (), _priority: ()) {}
-    fn on_grave_added(self, _game: &mut Game, _event: GraveReference) {}
-    fn on_game_start(self, _game: &mut Game) {}
+    fn on_grave_added(self, _game: &mut Game, _event: &OnGraveAdded, _fold: &mut (), _priority: ()) {}
+    fn on_game_start(self, _game: &mut Game, _event: &OnGameStart, _fold: &mut (), _priority: ()) {}
     fn on_any_death(self, _game: &mut Game, _player: PlayerReference) {}
-    fn before_initial_role_creation(self, _game: &mut Game) {}
     fn on_whisper(self, _game: &mut Game, _event: &OnWhisper, _fold: &mut WhisperFold, _priority: WhisperPriority) {}
 }
 
 macros::modifiers! {
     obscured_graves: ObscuredGraves,
-    skip_day_1: SkipDay1,
+    skip_day_1: SkipToDay2,
     dead_can_chat: DeadCanChat,
     abstaining: Abstaining,
     no_death_cause: NoDeathCause,
     role_set_grave_killers: RoleSetGraveKillers,
     no_due_process: AutoGuilty,
     two_thirds_majority: TwoThirdsMajority,
+    no_majority: NoMajority,
     no_trial: NoTrialPhases,
     no_whispers: NoWhispers,
     no_night_chat: NoNightChat,
@@ -61,7 +67,8 @@ macros::modifiers! {
     hidden_verdict_votes: HiddenVerdictVotes,
     forfeit_vote: ForfeitNominationVote,
     random_player_names: RandomPlayerNames,
-    custom_role_limits: CustomRoleLimits
+    custom_role_limits: CustomRoleLimits,
+    less_feedback: LessFeedback
 }
 
 
@@ -93,29 +100,24 @@ impl ModifierSettings{
             state
         );
     }
-    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, _fold: &mut MidnightVariables, priority: OnMidnightPriority){
+    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, _fold: &mut OnMidnightFold, priority: OnMidnightPriority){
         for modifier in game.modifier_settings().modifiers.clone(){
             modifier.1.on_midnight(game, priority);
         }
     }
-    pub fn on_ability_input_received(game: &mut Game, actor_ref: crate::game::player::PlayerReference, input: crate::game::controllers::ControllerInput){
+    pub fn on_grave_added(game: &mut Game, event: &OnGraveAdded, fold: &mut (), priority: ()){
         for modifier in game.modifier_settings().modifiers.clone(){
-            modifier.1.on_ability_input_received(game, actor_ref, input.clone());
+            modifier.1.on_grave_added(game, event, fold, priority);
         }
     }
-    pub fn on_grave_added(game: &mut Game, event: GraveReference){
+    pub fn on_game_start(game: &mut Game, event: &OnGameStart, fold: &mut (), priority: ()){
         for modifier in game.modifier_settings().modifiers.clone(){
-            modifier.1.on_grave_added(game, event);
+            modifier.1.on_game_start(game, event, fold, priority);
         }
     }
-    pub fn on_game_start(game: &mut Game){
+    pub fn before_phase_end(game: &mut Game, event: &BeforePhaseEnd, _fold: &mut (), _priority: ()){
         for modifier in game.modifier_settings().modifiers.clone(){
-            modifier.1.on_game_start(game);
-        }
-    }
-    pub fn before_phase_end(game: &mut Game, phase: super::phase::PhaseType){
-        for modifier in game.modifier_settings().modifiers.clone(){
-            modifier.1.before_phase_end(game, phase);
+            modifier.1.before_phase_end(game, event.phase);
         }
     }
     pub fn on_phase_start(game: &mut Game, event: &OnPhaseStart, _fold: &mut (), _priority: ()){
@@ -123,14 +125,9 @@ impl ModifierSettings{
             modifier.1.on_phase_start(game, event, _fold, _priority);
         }
     }
-    pub fn on_any_death(game: &mut Game, player: crate::game::player::PlayerReference){
+    pub fn on_any_death(game: &mut Game, event: &OnAnyDeath, _fold: &mut (), _priority: ()){
         for modifier in game.modifier_settings().modifiers.clone(){
-            modifier.1.on_any_death(game, player);
-        }
-    }
-    pub fn before_initial_role_creation(game: &mut Game){
-        for modifier in game.modifier_settings().modifiers.clone(){
-            modifier.1.before_initial_role_creation(game);
+            modifier.1.on_any_death(game, event.dead_player);
         }
     }
     pub fn on_whisper(game: &mut Game, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority) {
@@ -180,13 +177,6 @@ mod macros {
             }
 
             impl ModifierState {
-                fn on_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input: ControllerInput) {
-                    match self {
-                        $(
-                            ModifierState::$name(s) => s.on_ability_input_received(game, actor_ref, input),
-                        )*
-                    }
-                }
                 fn on_midnight(self, game: &mut Game, priority: OnMidnightPriority) {
                     match self {
                         $(
@@ -208,17 +198,17 @@ mod macros {
                         )*
                     }
                 }
-                fn on_grave_added(self, game: &mut Game, event: GraveReference) {
+                fn on_grave_added(self, game: &mut Game, event: &OnGraveAdded, fold: &mut (), priority: ()) {
                     match self {
                         $(
-                            ModifierState::$name(s) => s.on_grave_added(game, event),
+                            ModifierState::$name(s) => s.on_grave_added(game, event, fold, priority),
                         )*
                     }
                 }
-                fn on_game_start(self, game: &mut Game) {
+                fn on_game_start(self, game: &mut Game, event: &OnGameStart, fold: &mut (), priority: ()) {
                     match self {
                         $(
-                            ModifierState::$name(s) => s.on_game_start(game),
+                            ModifierState::$name(s) => s.on_game_start(game, event, fold, priority),
                         )*
                     }
                 }
@@ -226,13 +216,6 @@ mod macros {
                     match self {
                         $(
                             ModifierState::$name(s) => s.on_any_death(game, player),
-                        )*
-                    }
-                }
-                fn before_initial_role_creation(self, game: &mut Game) {
-                    match self {
-                        $(
-                            ModifierState::$name(s) => s.before_initial_role_creation(game),
                         )*
                     }
                 }

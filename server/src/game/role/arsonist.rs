@@ -1,18 +1,7 @@
 use serde::Serialize;
-
-use crate::game::controllers::AvailableBooleanSelection;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::attack_power::AttackPower;
-use crate::game::components::tags::{TagSetID, Tags};
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::attack_power::DefensePower;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
+use crate::game::components::attack::night_attack::NightAttack;
+use crate::game::prelude::*;
 use crate::game::Game;
-use super::{ControllerID, ControllerParametersMap, Role, RoleStateImpl};
-
 
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Arsonist;
@@ -21,15 +10,13 @@ pub struct Arsonist;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 
-impl RoleStateImpl for Arsonist {
-    type ClientRoleState = Arsonist;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Arsonist {
+    type ClientAbilityState = Arsonist;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match priority {
             OnMidnightPriority::Deception => {
                 //douse target
-                let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                if let Some(visit) = actor_visits.first(){
-                    let target_ref = visit.target;
+                if let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Arsonist){
                     Self::douse(game, target_ref);
                 }
                 
@@ -76,7 +63,7 @@ impl RoleStateImpl for Arsonist {
                 }
             )
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -84,43 +71,42 @@ impl RoleStateImpl for Arsonist {
             false
         )
     }
-    fn on_role_creation(self, game: &mut Game, actor_ref: PlayerReference){
+    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority){
+        if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Arsonist) {return}
         Tags::remove_tag(game, TagSetID::ArsonistDoused, actor_ref);
         Tags::add_viewer(game, TagSetID::ArsonistDoused, actor_ref);
     }
-    fn before_role_switch(self, game: &mut Game, actor_ref: PlayerReference, player: PlayerReference, _new: super::RoleState, _old: super::RoleState) {
-        if actor_ref == player {
-            Tags::remove_viewer(game, TagSetID::ArsonistDoused, actor_ref); 
-        }
+    fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
+        if !event.id.is_players_role(actor_ref, Role::Arsonist) || priority != OnAbilityDeletionPriority::BeforeSideEffect {return;}
+        Tags::remove_viewer(game, TagSetID::ArsonistDoused, actor_ref); 
     }
 }
 impl Arsonist{
     fn douse(game: &mut Game, player: PlayerReference){
-        if player.role(game) == Role::Arsonist {
+        if (AbilityID::Role { role: Role::Arsonist, player }).exists(game) {
             return
         }
 
         Tags::add_tag(game, TagSetID::ArsonistDoused, player);
     }
-    pub fn ignite(game: &mut Game, igniter: PlayerReference, midnight_variables: &mut MidnightVariables) {
+    pub fn ignite(game: &mut Game, igniter: PlayerReference, midnight_variables: &mut OnMidnightFold) {
         for player in Tags::tagged(game, TagSetID::ArsonistDoused) {
-            if player.role(game) == Role::Arsonist {continue;}
+            if (AbilityID::Role { role: Role::Arsonist, player }).exists(game) {continue;}
             if !player.alive(game) {continue;}
-            player.try_night_kill_single_attacker(
-                igniter,
-                game,
-                midnight_variables,
-                GraveKiller::Role(Role::Arsonist),
-                AttackPower::ProtectionPiercing,
-                true
-            );
+
+            NightAttack::new()
+                .attackers([igniter])
+                .grave_killer(Role::Arsonist)
+                .power(AttackPower::ProtectionPiercing)
+                .leave_calling_card()
+                .attack(game, midnight_variables, player);
         }
     }
     pub fn has_suspicious_aura_douse(game: &Game, player: PlayerReference) -> bool {
         Tags::has_tag(game, TagSetID::ArsonistDoused, player) &&
         PlayerReference::all_players(game).any(|player_ref|
             !player_ref.ability_deactivated_from_death(game) &&
-            player_ref.role(game) == Role::Arsonist
+            AbilityID::Role { role: Role::Arsonist, player: player_ref }.exists(game)
         )
     }
     fn chose_to_ignite(game: &Game, actor: PlayerReference)->bool{

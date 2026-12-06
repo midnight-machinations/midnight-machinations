@@ -1,18 +1,7 @@
 use serde::Serialize;
-
-use crate::game::controllers::AvailableTwoPlayerOptionSelection;
-use crate::game::components::aura::Aura;
-use crate::game::components::confused::Confused;
-use crate::game::components::win_condition::WinCondition;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::{attack_power::DefensePower, chat::ChatMessageVariant};
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-use crate::game::Game;
+use crate::game::prelude::*;
 use crate::vec_set;
-
-use super::{common_role, ControllerID, ControllerParametersMap, Role, RoleStateImpl};
+use super::common_role;
 
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Philosopher;
@@ -21,14 +10,14 @@ pub struct Philosopher;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Philosopher {
-    type ClientRoleState = Philosopher;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Philosopher {
+    type ClientAbilityState = Philosopher;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Investigative {return;}
 
-        let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-        let Some(first_visit) = actor_visits.get(0) else {return;};
-        let Some(second_visit) = actor_visits.get(1) else {return;};
+        let mut actor_visits = Visits::into_iter(midnight_variables).default_role_visits(actor_ref, Role::Philosopher);
+        let Some(first_visit) = actor_visits.next() else {return;};
+        let Some(second_visit) = actor_visits.next() else {return;};
 
         let enemies = if Confused::is_confused(game, actor_ref) {
             false
@@ -57,7 +46,7 @@ impl RoleStateImpl for Philosopher {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -67,10 +56,10 @@ impl RoleStateImpl for Philosopher {
     }
 }
 impl Philosopher{
-    pub fn players_are_enemies_night(game: &Game, midnight_variables: &MidnightVariables, a: PlayerReference, b: PlayerReference) -> bool {
+    pub fn players_are_enemies_night(game: &Game, midnight_variables: &OnMidnightFold, a: PlayerReference, b: PlayerReference) -> bool {
         if Aura::suspicious(game, midnight_variables, a) || Aura::suspicious(game, midnight_variables, b){
             true
-        }else if Aura::innocent(game, a) || Aura::innocent(game, b){
+        }else if Aura::innocent(game, midnight_variables, a) || Aura::innocent(game, midnight_variables, b){
             false
         }else{
             !WinCondition::are_friends(a.win_condition(game), b.win_condition(game))

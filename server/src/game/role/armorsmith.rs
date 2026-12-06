@@ -1,18 +1,7 @@
 use rand::seq::IndexedRandom;
 use serde::Serialize;
-
-use crate::game::components::night_visits::Visits;
-use crate::game::controllers::ControllerParametersMap;
-use crate::game::components::fragile_vest::FragileVests;
-use crate::game::components::player_component::PlayerComponent;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::attack_power::DefensePower;
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
-
-use crate::game::Game;
+use crate::game::prelude::*;
 use crate::vec_set;
-use super::{common_role, ControllerID, GetClientRoleState, Role, RoleStateImpl};
 
 #[derive(Clone, Debug)]
 pub struct Armorsmith {
@@ -39,11 +28,11 @@ impl Default for Armorsmith {
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Armorsmith {
-    type ClientRoleState = ClientRoleState;
-    fn on_midnight(mut self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Armorsmith {
+    type ClientAbilityState = ClientRoleState;
+    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Heal {return;}
-        let Some(target) = Visits::default_target(game, midnight_variables, actor_ref) else {return};
+        let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Armorsmith) else {return};
         if self.open_shops_remaining == 0 {return}
 
         self.night_open_shop = true;
@@ -56,9 +45,9 @@ impl RoleStateImpl for Armorsmith {
         if let Some(player) = if visitors.contains(&target){
             Some(target)
         }else { 
-            visitors.choose(&mut rand::rng()).copied() 
+            visitors.choose(&mut game.rng).copied() 
         }{
-            PlayerComponent::<FragileVests>::add_defense_item_midnight(
+            FragileVestsComponent::add_defense_item_midnight(
                 game,
                 midnight_variables,
                 player,
@@ -72,7 +61,7 @@ impl RoleStateImpl for Armorsmith {
         }
         
 
-        actor_ref.set_role_state(game, self);
+        actor_ref.edit_role_ability_helper(game, self);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -82,7 +71,7 @@ impl RoleStateImpl for Armorsmith {
             .add_grayed_out_condition(self.open_shops_remaining == 0)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<crate::game::visit::Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -91,21 +80,21 @@ impl RoleStateImpl for Armorsmith {
         )
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
-        actor_ref.set_role_state(game, 
+        actor_ref.edit_role_ability_helper(game, 
             Armorsmith{
                 night_open_shop: false,
                 ..self
             });
     }
-    fn new_state(game: &Game) -> Self {
+    fn new_state(game: &mut Game) -> Self {
         Self{
             open_shops_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
 }
-impl GetClientRoleState<ClientRoleState> for Armorsmith {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
+impl GetClientAbilityState<ClientRoleState> for Armorsmith {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
         ClientRoleState {
             open_shops_remaining: self.open_shops_remaining
         }

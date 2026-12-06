@@ -1,19 +1,22 @@
 import { ListMapData } from "../ListMap";
 import { KiraGuess } from "../menu/game/gameScreenContent/AbilityMenu/ControllerSelectionTypes/KiraSelectionMenu";
-import { PhaseType, PlayerIndex, UnsafeString } from "./gameState.d";
+import { ChatGroup, PhaseType, PlayerIndex, UnsafeString } from "./gameState.d";
 import translate, { translateChecked } from "./lang";
 import { Role } from "./roleState.d";
 import abilitiesJson from "../resources/abilityId.json";
-import { ChatMessage } from "../components/ChatMessage";
+import { ChatMessageIndex } from "../components/ChatMessage";
+import { GraveDeathCause } from "./graveState";
 
 export type AbilityJsonData = Partial<Record<ControllerIDLink, SingleAbilityJsonData>>;
 export type SingleAbilityJsonData = {
     midnight?: boolean,
     visible?: boolean,
+    instant?: boolean,
+    visit?: "normal"|"abnormal",
 }
 
 export function allAbilitiesJsonData(): AbilityJsonData {
-    return abilitiesJson;
+    return abilitiesJson as AbilityJsonData;
 }
 export function singleAbilityJsonData(link: ControllerIDLink): SingleAbilityJsonData | null {
     return allAbilitiesJsonData()[link]??null;
@@ -54,10 +57,16 @@ export type ControllerID = {
     type: "nominate",
     player: PlayerIndex,
 } | {
+    type: "callWitness",
+    player: PlayerIndex,
+} | {
     type: "judge",
     player: PlayerIndex,
 } | {
     type: "chat",
+    player: PlayerIndex,
+} | {
+    type: "chatGroup",
     player: PlayerIndex,
 } | {
     type: "chatIsBlock",
@@ -84,9 +93,9 @@ export type ControllerID = {
     type: "forwardMessage",
     player: PlayerIndex,
 } | {
-    type: "syndicateGunItemShoot",
+    type: "syndicateGunShoot",
 } | {
-    type: "syndicateGunItemGive",
+    type: "syndicateGunGive",
 } | {
     type: "syndicateChooseBackup"
 } | {
@@ -105,9 +114,9 @@ export type ControllerIDLink = (
 export function controllerIdToLinkWithPlayer(id: ControllerID): string {
     let out: string = `${id.type}`;
     if(
-        id.type!=="syndicateGunItemShoot" &&
+        id.type!=="syndicateGunShoot" &&
         id.type!=="syndicateBackupAttack" &&
-        id.type!=="syndicateGunItemGive" &&
+        id.type!=="syndicateGunGive" &&
         id.type!=="syndicateChooseBackup"
     ){
         out+=`/${id.player}`;
@@ -155,8 +164,8 @@ export function sortControllerIdCompare(
     // Define priority order for each type
     const typePriority: Record<string, number> = {
         role: 1,
-        syndicateGunItemShoot: 2,
-        syndicateGunItemGive: 3,
+        syndicateGunShoot: 2,
+        syndicateGunGive: 3,
         syndicateChooseBackup: 4,
         syndicateBackupAttack: 5,
         forfeitNominationVote: 6,
@@ -200,6 +209,9 @@ export function sortControllerIdCompare(
 }
 
 export type ControllerSelection = {
+    type: "chatGroup",
+    selection: ChatGroup | null
+} | {
     type: "unit",
     selection: UnitSelection
 } | {
@@ -217,6 +229,9 @@ export type ControllerSelection = {
 } | {
     type: "twoRoleOption"
     selection: TwoRoleOptionSelection
+} | {
+    type: "graveDeathCauses",
+    selection: GraveDeathCausesSelection
 } | {
     type: "twoRoleOutlineOption"
     selection: TwoRoleOutlineOptionSelection
@@ -236,6 +251,8 @@ export type ControllerSelection = {
 
 export function defaultControllerSelection(available: AvailableControllerSelection): ControllerSelection {
     switch (available.type) {
+        case "chatGroup":
+            return { type: "chatGroup", selection: available.selection.groups.includes("all") ? "all" : available.selection.groups[0] ?? null };
         case "unit":
             return {type: "unit", selection: null};
         case "boolean":
@@ -250,6 +267,8 @@ export function defaultControllerSelection(available: AvailableControllerSelecti
             return {type: "twoRoleOption", selection: [null, null]};
         case "twoRoleOutlineOption":
             return {type: "twoRoleOutlineOption", selection: [null, null]};
+        case "graveDeathCauses":
+            return {type: "graveDeathCauses", selection: []};
         case "string":
             return {type: "string", selection: ""};
         case "integer":
@@ -263,6 +282,9 @@ export function defaultControllerSelection(available: AvailableControllerSelecti
 
 
 export type AvailableControllerSelection = {
+    type: "chatGroup",
+    selection: { groups: ChatGroup[] }
+} | {
     type: "unit",
 } | {
     type: "boolean",
@@ -281,6 +303,8 @@ export type AvailableControllerSelection = {
 } | {
     type: "twoRoleOutlineOption"
     selection: AvailableTwoRoleOutlineOptionSelection,
+} | {
+    type: "graveDeathCauses"
 } | {
     type: "string"
 } | {
@@ -326,6 +350,8 @@ export type AvailableTwoRoleOptionSelection = {
     canChooseDuplicates: boolean
 };
 
+export type GraveDeathCausesSelection = GraveDeathCause[];
+
 export type TwoRoleOutlineOptionSelection = [PlayerIndex | null, PlayerIndex | null];
 export type AvailableTwoRoleOutlineOptionSelection = (number | null)[];
 
@@ -342,4 +368,4 @@ export type AvailableKiraSelection = {
     countMustGuess: number
 };
 
-export type ChatMessageSelection = ChatMessage | null;
+export type ChatMessageSelection = ChatMessageIndex | null;

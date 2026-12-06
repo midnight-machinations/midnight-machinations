@@ -1,24 +1,7 @@
 
 use serde::Serialize;
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*, role::godfather::Godfather, role_list_generation::*};
 
-use crate::game::controllers::AvailableIntegerSelection;
-use crate::game::attack_power::{AttackPower, DefensePower};
-use crate::game::components::mafia_recruits::MafiaRecruits;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::player::PlayerReference;
-use crate::game::role_list::RoleSet;
-use crate::game::role_list_generation::criteria::{GenerationCriterion, GenerationCriterionResult};
-use crate::game::role_list_generation::PartialOutlineListAssignmentNode;
-use crate::game::settings::Settings;
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::godfather::Godfather;
-use super::{
-    ControllerID,
-    ControllerParametersMap, IntegerSelection, Role, RoleStateImpl
-};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,14 +22,14 @@ impl Default for Recruiter {
 pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Recruiter {
-    type ClientRoleState = Recruiter;
-    fn new_state(game: &Game) -> Self {
+impl RoleStateTrait for Recruiter {
+    type ClientAbilityState = Recruiter;
+    fn new_state(game: &mut Game) -> Self {
         Self{
             recruits_remaining: crate::game::role::common_role::standard_charges(game),
         }
     }
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         let choose_attack = Self::choose_attack(game, actor_ref);
 
@@ -54,18 +37,16 @@ impl RoleStateImpl for Recruiter {
             if game.day_number() <= 1 {return}
         } else if self.recruits_remaining == 0 {return}
 
-        match priority {
-            OnMidnightPriority::Kill => {
-                let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                if let Some(visit) = actor_visits.first() && Recruiter::night_ability(self.clone(), game, midnight_variables, actor_ref, visit.target) {
-                    if choose_attack {
-                        actor_ref.set_role_state(game, Recruiter{recruits_remaining: self.recruits_remaining.saturating_add(1)})
-                    }else{
-                        actor_ref.set_role_state(game, Recruiter{recruits_remaining: self.recruits_remaining.saturating_sub(1)});
-                    }
-                }
-            },
-            _ => {}
+        if 
+            priority == OnMidnightPriority::Kill &&
+            let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Recruiter) &&
+            Recruiter::night_ability(self.clone(), game, midnight_variables, actor_ref, target_ref)
+        {
+            if choose_attack {
+                actor_ref.edit_role_ability_helper(game, Recruiter{recruits_remaining: self.recruits_remaining.saturating_add(1)})
+            }else{
+                actor_ref.edit_role_ability_helper(game, Recruiter{recruits_remaining: self.recruits_remaining.saturating_sub(1)});
+            }
         }
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
@@ -94,7 +75,7 @@ impl RoleStateImpl for Recruiter {
                 .build_map()
         ])
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -118,18 +99,14 @@ impl RoleStateImpl for Recruiter {
 impl Recruiter {
     /// returns true if target_ref is killed when trying to kill
     /// returns true if target_ref is recruited when trying to recruit
-    pub fn night_ability(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, target_ref: PlayerReference) -> bool {
+    pub fn night_ability(self, game: &mut Game, midnight_variables: &mut OnMidnightFold, actor_ref: PlayerReference, target_ref: PlayerReference) -> bool {
         let choose_attack = Self::choose_attack(game, actor_ref);
 
         if choose_attack {
-            target_ref.try_night_kill_single_attacker(
-                actor_ref,
-                game,
-                midnight_variables,
-                GraveKiller::RoleSet(RoleSet::Mafia),
-                AttackPower::Basic,
-                false
-            )
+            NightAttack::new()
+                .attackers([actor_ref])
+                .grave_killer(RoleSet::Mafia)
+                .attack(game, midnight_variables, target_ref)
         }else if AttackPower::Basic.can_pierce(target_ref.night_defense(game, midnight_variables)) {
             MafiaRecruits::recruit(game, midnight_variables, target_ref)
         }else{
@@ -186,7 +163,7 @@ pub const ENSURE_ONE_FEWER_SYNDICATE_PER_RECRUITER: GenerationCriterion = Genera
             .count();
 
         // For each recruiter, we should have one fewer syndicate member.
-        if actual_syndicate_members + number_of_recruiters <= expected_syndicate_members {
+        if actual_syndicate_members.saturating_add(number_of_recruiters) <= expected_syndicate_members {
             GenerationCriterionResult::Met
         } else {
             let mut new_neighbors = Vec::new();

@@ -1,6 +1,6 @@
 use std::collections::HashSet;
 
-use crate::game::{chat::ChatMessageVariant, event::{on_midnight::{MidnightVariables, OnMidnight, OnMidnightPriority}, on_phase_start::OnPhaseStart}, phase::PhaseType, player::PlayerReference, Game};
+use crate::game::{chat::ChatMessageVariant, event::{on_midnight::{OnMidnightFold, OnMidnight, OnMidnightPriority}, on_phase_start::OnPhaseStart}, phase::PhaseType, player::PlayerReference, Game};
 
 use super::insider_group::InsiderGroupID;
 
@@ -15,7 +15,7 @@ impl Detained{
             Detained::clear_detain(game);
         }
     }
-    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut MidnightVariables, priority: OnMidnightPriority){
+    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
         for player in PlayerReference::all_players(game){
             if Self::is_detained(game, player){
                 player.ward_night_action(game, midnight_variables, priority);
@@ -35,7 +35,7 @@ impl Detained{
         InsiderGroupID::send_message_in_available_insider_chat_or_private(
             game,
             player,
-            ChatMessageVariant::JailedSomeone { player_index: player.index() },
+            ChatMessageVariant::JailedSomeone { player_index: player },
             true
         );
         game.detained.players.insert(player);

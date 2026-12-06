@@ -1,17 +1,10 @@
 use std::iter::once;
-use serde::{Deserialize, Serialize};
-use crate::game::components::confused::Confused;
+use crate::game::prelude::*;
 use crate::game::role_outline_reference::RoleOutlineReference;
-use crate::game::controllers::*;
-use crate::game::{attack_power::DefensePower, chat::ChatMessageVariant};
-use crate::game::player::PlayerReference;
-use crate::game::visit::Visit;
-use crate::game::Game;
 use crate::vec_map::VecMap;
 use crate::vec_set::VecSet;
 use rand::prelude::SliceRandom;
-use super::{common_role, Role, RoleStateImpl};
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
+use serde::{Deserialize, Serialize};
 
 
 #[derive(Clone, Debug, Serialize, Default)]
@@ -27,9 +20,9 @@ pub struct AuditorResult(pub VecSet<Role>);
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Auditor {
-    type ClientRoleState = Auditor;
-    fn on_midnight(mut self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Auditor {
+    type ClientAbilityState = Auditor;
+    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         if priority != OnMidnightPriority::Investigative {return;}
         if actor_ref.night_blocked(midnight_variables) {return;}
@@ -56,7 +49,7 @@ impl RoleStateImpl for Auditor {
             self.previously_given_results.insert(chosen_outline, result);
         }
 
-        actor_ref.set_role_state(game, self);
+        actor_ref.edit_role_ability_helper(game, self);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -72,7 +65,7 @@ impl RoleStateImpl for Auditor {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let mut out = common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -89,7 +82,7 @@ impl RoleStateImpl for Auditor {
 
 impl Auditor{
     const MAX_RESULT_COUNT: usize = 4;
-    pub fn get_result(game: &Game, chosen_outline: RoleOutlineReference, confused: bool) -> AuditorResult {
+    pub fn get_result(game: &mut Game, chosen_outline: RoleOutlineReference, confused: bool) -> AuditorResult {
         let outline = chosen_outline.deref(game);
 
         let mut all_possible_fake_roles = outline
@@ -97,7 +90,7 @@ impl Auditor{
             .into_iter()
             .filter(|x|game.settings.enabled_roles.contains(x))
             .collect::<Vec<Role>>();
-        all_possible_fake_roles.shuffle(&mut rand::rng());
+        all_possible_fake_roles.shuffle(&mut game.rng);
 
         let role = chosen_outline.deref_as_role_and_player_originally_generated(game).0;
         let mut out = VecSet::new();
@@ -112,7 +105,7 @@ impl Auditor{
             if out.count() >= Auditor::MAX_RESULT_COUNT || out.count() >= all_possible_fake_roles.len().saturating_sub(1) {break}
             out.insert(*role);
         }
-        out.shuffle(&mut rand::rng());
+        out.shuffle(&mut game.rng);
 
         AuditorResult(out)
     }

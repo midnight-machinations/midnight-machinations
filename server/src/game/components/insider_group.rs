@@ -1,6 +1,16 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{game::{chat::{ChatGroup, ChatMessageVariant}, event::{on_add_insider::OnAddInsider, on_remove_insider::OnRemoveInsider, Event}, player::PlayerReference, Assignments, Game}, packet::ToClientPacket, vec_set::VecSet};
+use crate::{
+    game::{
+        chat::{ChatGroup, ChatMessageVariant, PlayerChatGroupMap},
+        components::detained::Detained, event::{
+            on_add_insider::OnAddInsider, on_conceal_role::OnConcealRole,
+            on_remove_insider::OnRemoveInsider, AsInvokable as _, Invokable as _
+        },
+        modifiers::ModifierID, phase::PhaseType, player::PlayerReference, Assignments, Game
+    },
+    packet::ToClientPacket, vec_set::VecSet
+};
 
 #[derive(Debug)]
 pub struct InsiderGroups{
@@ -9,15 +19,6 @@ pub struct InsiderGroups{
     puppeteer: InsiderGroup
 }
 impl InsiderGroups{
-
-    pub fn broken_new()->Self{
-        Self{
-            mafia: InsiderGroup::default(),
-            cult: InsiderGroup::default(),
-            puppeteer: InsiderGroup::default(),
-        }
-    }
-
     /// # Safety
     /// player_count is correct
     /// assignments contains all players
@@ -41,9 +42,32 @@ impl InsiderGroups{
         out
     }
 
+    pub fn send_player_chat_group_map(game: &Game)->PlayerChatGroupMap{
+        let mut out = PlayerChatGroupMap::new();
+        if game.modifier_settings().is_enabled(ModifierID::NoNightChat) {return out;}
+        if !matches!(game.current_phase().phase(), PhaseType::Night | PhaseType::Obituary) {return out;}
+        for group in InsiderGroupID::all(){
+            for player in group.players(game).iter() {
+                if Detained::is_detained(game, *player) {continue}
+                out.insert(*player, group.get_insider_chat_group());
+            }
+        }
+        out
+    }
+    pub fn receive_player_chat_group_map(game: &Game)->PlayerChatGroupMap{
+        let mut out = PlayerChatGroupMap::new();
+        for group in InsiderGroupID::all(){
+            for player in group.players(game).iter() {
+                out.insert(*player, group.get_insider_chat_group());
+            }
+        }
+        out
+    }
+
 
     
-    pub fn on_conceal_role(game: &mut Game, player: PlayerReference, concealed_player: PlayerReference){
+    pub fn on_conceal_role(game: &mut Game, event: &OnConcealRole, _fold: &mut (), _priority: ()){
+        let &OnConcealRole{player, concealed_player} = event;
         InsiderGroupID::Mafia.on_conceal_role(game, player, concealed_player);
         InsiderGroupID::Cult.on_conceal_role(game, player, concealed_player);
         InsiderGroupID::Puppeteer.on_conceal_role(game, player, concealed_player);
@@ -52,7 +76,6 @@ impl InsiderGroups{
     pub fn send_fellow_insiders_packets(game: &Game, player: PlayerReference){
         let fellow_insiders = PlayerReference::all_players(game)
             .filter(|p| InsiderGroupID::in_same_group(game, *p, player))
-            .map(|p| p.index())
             .collect();
 
         player.send_packet(game, ToClientPacket::YourFellowInsiders{fellow_insiders});
@@ -145,20 +168,20 @@ impl InsiderGroupID{
     /// This function will not alert the other players of the addition of this new player
     pub unsafe fn add_player_to_revealed_group_unchecked(&self, game: &mut Game, player: PlayerReference){
         self.players_mut(game).insert(player);
-        OnAddInsider::new(player, *self).invoke(game);
+        OnAddInsider::new(player, *self).as_invokable().invoke(game);
     }
     pub fn add_player_to_revealed_group(&self, game: &mut Game, player: PlayerReference){
         if self.players_mut(game).insert(player).is_none() {
             self.reveal_group_players(game);
         }
-        OnAddInsider::new(player, *self).invoke(game);
+        OnAddInsider::new(player, *self).as_invokable().invoke(game);
         InsiderGroups::send_player_insider_groups_packet(game, player);
     }
     pub fn remove_player_from_insider_group(&self, game: &mut Game, player: PlayerReference){
         if self.players_mut(game).remove(&player).is_some() {
             self.reveal_group_players(game);
         }
-        OnRemoveInsider::new(player, *self).invoke(game);
+        OnRemoveInsider::new(player, *self).as_invokable().invoke(game);
         InsiderGroups::send_player_insider_groups_packet(game, player);
     }
     pub fn set_player_insider_groups(set: VecSet<InsiderGroupID>, game: &mut Game, player: PlayerReference){

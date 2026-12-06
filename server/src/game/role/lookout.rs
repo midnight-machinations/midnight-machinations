@@ -1,15 +1,6 @@
 use rand::prelude::SliceRandom;
 use serde::Serialize;
-
-use crate::game::components::night_visits::Visits;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::{attack_power::DefensePower, chat::ChatMessageVariant};
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-use crate::game::Game;
-
-use super::{ControllerID, ControllerParametersMap, Role, RoleStateImpl};
+use crate::game::prelude::*;
 
 #[derive(Clone, Serialize, Debug, Default)]
 pub struct Lookout;
@@ -18,14 +9,14 @@ pub struct Lookout;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Lookout {
-    type ClientRoleState = Lookout;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Lookout {
+    type ClientAbilityState = Lookout;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Investigative {return;}
-        let Some(visit) = Visits::default_visit(game, midnight_variables, actor_ref) else {return};
+        let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Lookout) else {return};
             
         let mut players: Vec<PlayerReference> = visit.target.lookout_seen_players(midnight_variables, visit).collect();
-        players.shuffle(&mut rand::rng());
+        players.shuffle(&mut game.rng);
         
         actor_ref.push_night_message(midnight_variables, ChatMessageVariant::LookoutResult { players });
     }
@@ -36,7 +27,7 @@ impl RoleStateImpl for Lookout {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

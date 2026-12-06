@@ -1,17 +1,6 @@
 use serde::Serialize;
-
-use crate::game::attack_power::DefensePower;
-use crate::game::components::aura::Aura;
-use crate::game::components::confused::Confused;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::{chat::ChatMessageVariant, components::verdicts_today::VerdictsToday};
-use crate::game::game_conclusion::GameConclusion;
-use crate::game::player::PlayerReference;
-
-use crate::game::Game;
-
-use super::RoleStateImpl;
-
+use crate::game::prelude::*;
+use crate::game::role::detective::Detective;
 
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
@@ -20,52 +9,80 @@ pub(super) const DEFENSE: DefensePower = DefensePower::None;
 pub struct TallyClerk;
 
 
-impl RoleStateImpl for TallyClerk {
-    type ClientRoleState = TallyClerk;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
-        if actor_ref.night_blocked(midnight_variables) {return}
-        if actor_ref.ability_deactivated_from_death(game) {return}
+impl RoleStateTrait for TallyClerk {
+    type ClientAbilityState = TallyClerk;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Investigative {return;}
 
+        if Visits::into_iter(midnight_variables)
+            .default_role_visits(actor_ref, Role::TallyClerk)
+            .count() == 0
+        {
+            return;
+        }
+
+        let targets = Visits::into_iter(midnight_variables)
+            .default_role_visits(actor_ref, Role::TallyClerk)
+            .map_target()
+            .flat_map(|my_target|
+                Visits::into_iter(midnight_variables)
+                    .with_visitor(my_target)
+                    .with_appeared(midnight_variables)
+                    .map_target()
+            )
+            .collect::<Box<[PlayerReference]>>();
+
         let evil_count = if Confused::is_confused(game, actor_ref){
-            Self::confused_result(game, midnight_variables)
+            Self::confused_result(game, midnight_variables, &targets)
         }else{
-            Self::result(game, midnight_variables)
+            Self::result(game, midnight_variables, &targets)
         };
         
         let message = ChatMessageVariant::TallyClerkResult{ evil_count };
         actor_ref.push_night_message(midnight_variables, message);
     }
+    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+        ControllerParametersMap::builder(game)
+            .id(ControllerID::role(actor_ref, Role::TallyClerk, 0))
+            .player_list_selection_typical(
+                actor_ref,
+                false,
+                true,
+                false,
+                false,
+                true,
+                None
+            )
+            .night_typical(actor_ref)
+            .build_map()
+    }
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+        crate::game::role::common_role::convert_controller_selection_to_visits(
+            game,
+            actor_ref,
+            ControllerID::role(actor_ref, Role::TallyClerk, 0),
+            false
+        )
+    }
 }
 
 impl TallyClerk {
-    fn result(game: &Game, midnight_variables: &MidnightVariables)->u8{
-        let mut out: u8 = 0;
-        for player in PlayerReference::all_players(game)
-            .filter(|player|player.alive(game))
-            .filter(|player|VerdictsToday::player_guiltied_today(game, player))
-        {
-            if TallyClerk::player_is_suspicious(game, midnight_variables, player){
-                out = out.saturating_add(1);
-            }
-        }
-        out
+    fn result(game: &Game, midnight_variables: &OnMidnightFold, targets: &[PlayerReference])->u8{
+        targets
+            .iter()
+            .filter(|player|TallyClerk::player_is_suspicious(game, midnight_variables, **player))
+            .count()
+            .try_into()
+            .unwrap_or(u8::MAX)
     }
-    fn confused_result(game: &Game, midnight_variables: &MidnightVariables)->u8{
-        let total_guilties = VerdictsToday::guilties(game).len();
+    fn confused_result(game: &Game, midnight_variables: &OnMidnightFold, targets: &[PlayerReference])->u8{
+        let total_players = targets.len();
 
-        let evil_count = Self::result(game, midnight_variables).saturating_add_signed(rand::random_range(0..=1));
+        let evil_count = Self::result(game, midnight_variables, targets).saturating_add_signed(rand::random_range(0..=1));
         
-        evil_count.min(total_guilties.try_into().unwrap_or(u8::MAX))
+        evil_count.min(total_players.try_into().unwrap_or(u8::MAX))
     }
-    fn player_is_suspicious(game: &Game, midnight_variables: &MidnightVariables, player_ref: PlayerReference) -> bool {
-
-        if Aura::suspicious(game, midnight_variables, player_ref){
-            true
-        }else if Aura::innocent(game, player_ref){
-            false
-        }else{
-            !player_ref.win_condition(game).is_loyalist_for(GameConclusion::Town)
-        }
+    fn player_is_suspicious(game: &Game, midnight_variables: &OnMidnightFold, target: PlayerReference) -> bool {
+        Detective::player_is_suspicious(game, midnight_variables, target)
     }
 }

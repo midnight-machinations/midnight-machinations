@@ -1,24 +1,6 @@
-
 use rand::seq::IndexedRandom;
 use serde::Serialize;
-
-use crate::game::attack_power::AttackPower;
-use crate::game::attack_power::DefensePower;
-use crate::game::components::night_visits::Visits;
-use crate::game::components::night_visits::NightVisitsIterator;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::game_conclusion::GameConclusion;
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::{
-    ControllerID, ControllerParametersMap,
-    Role, RoleStateImpl
-};
-
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
 
 #[derive(Clone, Debug, Default, Serialize)]
@@ -27,19 +9,19 @@ pub struct Cop;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Cop {
-    type ClientRoleState = Self;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Cop {
+    type ClientAbilityState = Self;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() <= 1 {return}
 
         match priority {
             OnMidnightPriority::Heal => {
-                let Some(target_ref) = Visits::default_target(game, midnight_variables, actor_ref) else {return};
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Cop) else {return};
 
                 actor_ref.guard_player(game, midnight_variables, target_ref);
             }
             OnMidnightPriority::Kill => {
-                let Some(ambush_visit) = Visits::default_visit(game, midnight_variables, actor_ref) else {return};
+                let Some(ambush_visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Cop) else {return};
 
                 if let Some(player_to_attack) = Visits::into_iter(midnight_variables)
                     .without_visit(ambush_visit)
@@ -49,7 +31,7 @@ impl RoleStateImpl for Cop {
                     .with_direct()
                     .map_visitor()
                     .collect::<Box<[PlayerReference]>>()
-                    .choose(&mut rand::rng())
+                    .choose(&mut game.rng)
                     .copied()
                     .or_else(||Visits::into_iter(midnight_variables)
                         .without_visit(ambush_visit)
@@ -58,18 +40,14 @@ impl RoleStateImpl for Cop {
                         .with_direct()
                         .map_visitor()
                         .collect::<Box<[PlayerReference]>>()
-                        .choose(&mut rand::rng())
+                        .choose(&mut game.rng)
                         .copied()
                     )
                 {
-                    player_to_attack.try_night_kill_single_attacker(
-                        actor_ref,
-                        game,
-                        midnight_variables,
-                        GraveKiller::Role(Role::Cop),
-                        AttackPower::Basic,
-                        false
-                    );
+                    NightAttack::new()
+                        .attackers([actor_ref])
+                        .grave_killer(Role::Cop)
+                        .attack(game, midnight_variables, player_to_attack);
                 }
             }
             _ => {}
@@ -83,7 +61,7 @@ impl RoleStateImpl for Cop {
             .add_grayed_out_condition(game.day_number() <= 1)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

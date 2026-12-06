@@ -1,8 +1,10 @@
 use crate::game::{
+    abilities_component::Abilities,
     components::{
-        call_witness::CallWitness, cult::Cult, detained::Detained, fast_forward::FastForwardComponent, forfeit_vote::ForfeitNominationVote, silenced::Silenced, verdicts_today::VerdictsToday
+        ascend::Ascend, blocked::BlockedComponent, call_witness::CallWitness, detained::Detained, fast_forward::FastForwardComponent, forfeit_vote::ForfeitNominationVote, silenced::Silenced, verdicts_today::VerdictsToday
     },
-    controllers::Controllers, event::Event, modifiers::ModifierSettings, phase::PhaseState, player::PlayerReference, Game
+    controllers::Controllers, event::EventData, modifiers::ModifierSettings, phase::PhaseState,
+    Game
 };
 
 
@@ -11,27 +13,26 @@ pub struct OnPhaseStart{
     pub phase: PhaseState
 }
 impl OnPhaseStart{
-    pub fn new(phase: PhaseState) -> Self{
-        Self{ phase }
+    pub fn new(phase: PhaseState) -> (Self, ()){
+        (Self{ phase }, ())
     }
 }
-impl Event for OnPhaseStart{
+impl EventData for OnPhaseStart{
     type FoldValue = ();
     type Priority = ();
 
     fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![
-        PlayerReference::on_phase_start,
+        BlockedComponent::on_phase_start,
+        Abilities::on_phase_start,
         ForfeitNominationVote::on_phase_start,
         Detained::on_phase_start,
         VerdictsToday::on_phase_start,
-        Cult::on_phase_start,
         Controllers::on_phase_start,
         ModifierSettings::on_phase_start,
-        FastForwardComponent::on_phase_start,
         Silenced::on_phase_start,   //silenced needs to go before call witness, I could do priority but erm
         CallWitness::on_phase_start,    //must go after silenced
-        Game::on_phase_start
+        Game::on_phase_start,
+        FastForwardComponent::on_phase_start,
+        Ascend::on_phase_start,
     ]}
-
-    fn initial_fold_value(&self, _game: &Game) -> Self::FoldValue {}
 }

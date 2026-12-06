@@ -1,17 +1,5 @@
 use serde::Serialize;
-
-use crate::game::attack_power::AttackPower;
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::components::night_visits::Visits;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::attack_power::DefensePower;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::{Role, RoleStateImpl};
-use crate::game::controllers::*;
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct SerialKiller;
@@ -19,25 +7,23 @@ pub struct SerialKiller;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 
-impl RoleStateImpl for SerialKiller {
-    type ClientRoleState = SerialKiller;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for SerialKiller {
+    type ClientAbilityState = SerialKiller;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Kill {return}
         if game.day_number() == 1 {return}
 
 
-        if let Some(visit) = Visits::default_visit(game, midnight_variables, actor_ref) {
+        if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::SerialKiller) {
 
             let target_ref = visit.target;
             
-            target_ref.try_night_kill_single_attacker(
-                actor_ref,
-                game,
-                midnight_variables,
-                GraveKiller::Role(Role::SerialKiller),
-                AttackPower::ArmorPiercing,
-                true
-            );
+            NightAttack::new()
+                .attackers([actor_ref])
+                .grave_killer(Role::SerialKiller)
+                .power(AttackPower::ArmorPiercing)
+                .leave_calling_card()
+                .attack(game, midnight_variables, target_ref);
         }
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
@@ -48,7 +34,7 @@ impl RoleStateImpl for SerialKiller {
             .add_grayed_out_condition(game.day_number() <= 1)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

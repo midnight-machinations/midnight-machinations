@@ -1,7 +1,18 @@
 
-use crate::{game::{chat::{ChatMessage, ChatMessageVariant, ChatPlayerComponent}, components::player_component::PlayerComponent, controllers::{ControllerID, IntegerSelection}, event::on_conceal_role::OnConcealRole, modifiers::ModifierID, role::{Role, RoleState}, verdict::Verdict, Game}, packet::ToClientPacket, vec_set::VecSet};
+use crate::{
+    game::{
+        chat::{ChatMessage, ChatMessageVariant, ChatPlayerComponent},
+        components::player_component::PlayerComponent, controllers::{ControllerID, IntegerSelection},
+        modifiers::ModifierID, role::Role, verdict::Verdict, Game
+    },
+    packet::ToClientPacket,
+    vec_map::VecMap,
+};
 
 use super::PlayerReference;
+
+/// The longest reason, in characters, a player can give for crossing out a role.
+const MAX_CROSSED_OUT_ROLE_REASON_LENGTH: usize = 100;
 
 
 impl PlayerReference{
@@ -13,19 +24,6 @@ impl PlayerReference{
 
         game.send_packet_to_all(ToClientPacket::GamePlayers { 
             players: PlayerReference::all_players(game).map(|p| p.name(game)).cloned().collect()
-        });
-    }
-    
-    pub fn role(&self, game: &Game) -> Role {
-        self.deref(game).role_state.role()
-    }
-    pub fn role_state<'a>(&self, game: &'a Game) -> &'a RoleState {
-        &self.deref(game).role_state
-    }
-    pub fn set_role_state(&self, game: &mut Game, new_role_data: impl Into<RoleState>){
-        self.deref_mut(game).role_state = new_role_data.into();
-        self.send_packet(game, ToClientPacket::YourRoleState {
-            role_state: self.deref(game).role_state.clone().get_client_role_state(game, *self)
         });
     }
 
@@ -61,41 +59,38 @@ impl PlayerReference{
         self.send_packet(game, ToClientPacket::YourCrossedOutOutlines { crossed_out_outlines: self.deref(game).crossed_out_outlines.clone() });
     }
     
-    pub fn death_note<'a>(&self, game: &'a Game) -> &'a Option<String> {
-        &self.deref(game).death_note
+    pub fn crossed_out_roles<'a>(&self, game: &'a Game) -> &'a VecMap<Role, String> {
+        &self.deref(game).crossed_out_roles
     }
-    pub fn set_death_note(&self, game: &mut Game, death_note: Option<String>){
-        self.deref_mut(game).death_note = death_note;
-        self.send_packet(game, ToClientPacket::YourDeathNote { death_note: self.deref(game).death_note.clone() })
-    }
-    
-    pub fn revealed_players<'a>(&self, game: &'a Game) -> &'a VecSet<PlayerReference>{
-        &self.deref(game).role_labels
-    }  
-    pub fn reveal_players_role(&self, game: &mut Game, revealed_player: PlayerReference){
-        if
-            revealed_player != *self &&
-            revealed_player.alive(game) &&
-            self.deref_mut(game).role_labels.insert(revealed_player).is_none()
-        {
-            self.add_private_chat_message(game, ChatMessageVariant::PlayersRoleRevealed { player: revealed_player.index(), role: revealed_player.role(game) })
+    /// Crosses out `role` with `reason`, or restores it if `reason` is `None`.
+    /// Roles that aren't enabled can't be crossed out.
+    pub fn set_crossed_out_role(&self, game: &mut Game, role: Role, reason: Option<String>){
+        match reason {
+            Some(reason) if game.settings.enabled_roles.contains(&role) => {
+                let reason: String = reason.chars().take(MAX_CROSSED_OUT_ROLE_REASON_LENGTH).collect();
+                self.deref_mut(game).crossed_out_roles.insert(role, reason);
+            }
+            Some(_) => {}
+            None => {
+                self.deref_mut(game).crossed_out_roles.remove(&role);
+            }
         }
-
-
-        self.send_packet(game, ToClientPacket::YourRoleLabels{
-            role_labels: PlayerReference::ref_vec_map_to_index(self.revealed_players_map(game)) 
-        });
+        self.send_crossed_out_roles(game);
     }
-    pub fn conceal_players_role(&self, game: &mut Game, concealed_player: PlayerReference){
-        if self.deref_mut(game).role_labels.remove(&concealed_player).is_some() {
-            self.add_private_chat_message(game, ChatMessageVariant::PlayersRoleConcealed { player: concealed_player.index() })
-        }
+    pub fn restore_crossed_out_roles(&self, game: &mut Game){
+        self.deref_mut(game).crossed_out_roles.clear();
+        self.send_crossed_out_roles(game);
+    }
+    fn send_crossed_out_roles(&self, game: &Game){
+        self.send_packet(game, ToClientPacket::YourCrossedOutRoles { crossed_out_roles: self.deref(game).crossed_out_roles.clone() });
+    }
 
-        self.send_packet(game, ToClientPacket::YourRoleLabels{
-            role_labels: PlayerReference::ref_vec_map_to_index(self.revealed_players_map(game)) 
-        });
-
-        OnConcealRole::new(*self, concealed_player).invoke(game);
+    pub fn calling_card<'a>(&self, game: &'a Game) -> &'a Option<String> {
+        &self.deref(game).calling_card
+    }
+    pub fn set_calling_card(&self, game: &mut Game, calling_card: Option<String>){
+        self.deref_mut(game).calling_card = calling_card;
+        self.send_packet(game, ToClientPacket::YourCallingCard { calling_card: self.deref(game).calling_card.clone() })
     }
 
     pub fn add_private_chat_message(&self, game: &mut Game, message: ChatMessageVariant) {

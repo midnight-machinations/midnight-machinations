@@ -1,18 +1,7 @@
+use rand::seq::SliceRandom as _;
 use serde::{Deserialize, Serialize};
-
-use crate::game::controllers::AvailableBooleanSelection;
-use crate::game::attack_power::AttackPower;
-use crate::game::components::night_visits::Visits;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::{attack_power::DefensePower, chat::ChatMessageVariant};
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::{common_role, BooleanSelection, ControllerID, ControllerParametersMap, GetClientRoleState, Role, RoleState, RoleStateImpl};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
+use super::common_role;
 
 #[derive(Default, Clone, Debug)]
 pub struct Engineer {
@@ -71,9 +60,9 @@ pub enum TrapState {
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Engineer {
-    type ClientRoleState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Engineer {
+    type ClientAbilityState = ClientRoleState;
+    fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match priority {
             OnMidnightPriority::Heal => {
                 //upgrade state
@@ -81,16 +70,16 @@ impl RoleStateImpl for Engineer {
                 if !actor_ref.night_blocked(midnight_variables) {
                     match self.trap {
                         Trap::Dismantled => {
-                            actor_ref.set_role_state(game, Engineer {trap: Trap::Ready});
+                            actor_ref.edit_role_ability_helper(game, Engineer {trap: Trap::Ready});
                         },
                         Trap::Ready => {
-                            if let Some(visit) = actor_ref.untagged_night_visits_cloned(midnight_variables).first(){
-                                actor_ref.set_role_state(game, Engineer {trap: Trap::Set{target: visit.target}});
+                            if let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Engineer) {
+                                actor_ref.edit_role_ability_helper(game, Engineer {trap: Trap::Set{target}});
                             }
                         },
                         Trap::Set { .. } => {
                             if let Some(BooleanSelection(true)) = ControllerID::role(actor_ref, Role::Engineer, 1).get_boolean_selection(game){
-                                actor_ref.set_role_state(game, Engineer {trap: Trap::Ready});
+                                actor_ref.edit_role_ability_helper(game, Engineer {trap: Trap::Ready});
                             }
                         }
                     }
@@ -109,32 +98,40 @@ impl RoleStateImpl for Engineer {
                             visit.visitor != actor_ref &&
                             !visit.indirect
                         {
-                            visit.visitor.try_night_kill_single_attacker(actor_ref, game, midnight_variables, GraveKiller::Role(Role::Engineer), AttackPower::ArmorPiercing, false);
+                            NightAttack::new()
+                                .attackers([actor_ref])
+                                .grave_killer(Role::Engineer)
+                                .power(AttackPower::ArmorPiercing)
+                                .attack(game, midnight_variables, visit.visitor);
                         }
                     }
                 }
             }
             OnMidnightPriority::Investigative => {
-                if let Trap::Set { target, .. } = self.trap {
+                if
+                    let Trap::Set { target, .. } = self.trap &&
+                    (
+                        target.night_attacked(midnight_variables) ||
+                        Visits::into_iter(midnight_variables)
+                            .with_target(target)
+                            .with_direct()
+                            .filter(|v|v.tag != VisitTag::Ability { ability: *id, id: 0 } || v.visitor != actor_ref)
+                            .count() > 0
+                    )
+                {
+                    actor_ref.edit_role_ability_helper(game, RoleState::Engineer(Engineer {trap: Trap::Dismantled}));
+                    let mut visit_tags: Vec<VisitTag> = Visits::into_iter(midnight_variables)
+                        .with_appeared(midnight_variables)
+                        .with_target(target)
+                        .filter(|v|v.tag != VisitTag::Ability { ability: *id, id: 0 } || v.visitor != actor_ref)
+                        .filter(|v|!v.visitor.win_condition(game).friends_with_conclusion(GameConclusion::Town))
+                        .map_tag()
+                        .collect();
+                    visit_tags.shuffle(&mut game.rng);
 
-                    let mut should_dismantle = false;
-
-                    if target.night_attacked(midnight_variables){
-                        should_dismantle = true;
-                    }
-
-                    for visitor in target.all_direct_night_visitors_cloned(midnight_variables) {
-                        if visitor != actor_ref{
-                            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::EngineerVisitorsRole { role: visitor.role(game) });
-                            should_dismantle = true;
-                        }
-                    }
-
-                    if should_dismantle {
-                        actor_ref.set_role_state(game, RoleState::Engineer(Engineer {trap: Trap::Dismantled}));
-                    }
+                    actor_ref.push_night_message(midnight_variables, ChatMessageVariant::SpyBug { visit_tags } );
                 }
-
+                
                 if let RoleState::Engineer(Engineer { trap }) = actor_ref.role_state(game){
                     actor_ref.push_night_message(midnight_variables, ChatMessageVariant::TrapStateEndOfNight { state: trap.state() });
                 }
@@ -149,7 +146,7 @@ impl RoleStateImpl for Engineer {
                     .id(ControllerID::role(actor_ref, Role::Engineer, 0))
                     .single_player_selection_typical(actor_ref, false, true)
                     .night_typical(actor_ref)
-                    .add_grayed_out_condition(false)
+                    
                     .build_map()
             },
             Trap::Set { .. } => {
@@ -157,7 +154,7 @@ impl RoleStateImpl for Engineer {
                     .id(ControllerID::role(actor_ref, Role::Engineer, 1))
                     .available_selection(AvailableBooleanSelection)
                     .night_typical(actor_ref)
-                    .add_grayed_out_condition(false)
+                    
                     .build_map()
             }
             _ => {
@@ -165,7 +162,7 @@ impl RoleStateImpl for Engineer {
             }
         }
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref, 
@@ -174,17 +171,14 @@ impl RoleStateImpl for Engineer {
         )
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
-        match phase {
-            PhaseType::Night => {
-                actor_ref.add_private_chat_message(game, ChatMessageVariant::TrapState { state: self.trap.state() });
-            }
-            _ => {}
+        if phase == PhaseType::Night {
+            actor_ref.add_private_chat_message(game, ChatMessageVariant::TrapState { state: self.trap.state() });
         }
     }
 
 }
-impl GetClientRoleState<ClientRoleState> for Engineer {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
+impl GetClientAbilityState<ClientRoleState> for Engineer {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
         ClientRoleState {
             trap: match self.trap {
                 Trap::Dismantled => ClientTrapState::Dismantled,
