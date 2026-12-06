@@ -1321,7 +1321,6 @@
     "wiki.category.categories": "Category pages",
     "wiki.category.categories.text": "These are the category pages used to help organize the midnight manual.",
     "wiki.category.town": "Town",
-    "wiki.category.town:var.0": "Town",
     "wiki.category.town.text": "These are the roles in the Town role set. By default, most people with these roles are town loyalists, and not insiders.",
     "wiki.category.mafia": "Syndicate",
     "wiki.category.mafia.text": "These are the roles in the Syndicate role set. By default, most people with these roles are syndicate loyalists, syndicate insiders, and are part of the Syndicate hierarchy.",
