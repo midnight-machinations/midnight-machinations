@@ -121,7 +121,7 @@ function GameSummary(props: Readonly<{
                     {translate("menu.gameResults.story.beat.won." + props.playerSynopsis.won)}
                 </StyledText>
             </Beat>
-            <Beat time={null} className="will-menu-colors alibi">
+            {props.playerSynopsis.latestAlibi !== "" && <Beat time={null} className="will-menu-colors alibi">
                 {translate("menu.gameResults.yourAlibi")}
                 <ChatElement 
                     message={{ chatGroup: "all", variant: {
@@ -139,7 +139,7 @@ function GameSummary(props: Readonly<{
                     playerSenderKeywordData={PLAYER_SENDER_KEYWORD_DATA}
                     roleListKeywordData={ROLE_LIST_KEYWORD_DATA}
                 />
-            </Beat>
+            </Beat>}
         </ol>
     </div>
 }
