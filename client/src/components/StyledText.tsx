@@ -17,6 +17,7 @@ import DUMMY_ROLE_LIST from "../resources/dummyRoleList.json";
 import KEYWORD_DATA_JSON_IMPORT from "../resources/keywords.json" with { type: "json" };
 import { dropdownPlacementFunction } from "./Select";
 import WikiArticleTooltip from "./WikiArticleTooltip";
+import { keywordTextForms } from "./keywordTextForms";
 
 const KEYWORD_DATA_JSON = KEYWORD_DATA_JSON_IMPORT as { [key: string]: TokenData };
 
@@ -166,14 +167,20 @@ export function computeKeywordData() {
         delete KEYWORD_DATA[key];
     }
 
+    function setKeywordData(text: string, data: KeywordData) {
+        for (const form of keywordTextForms(text)) {
+            KEYWORD_DATA[form] = data;
+        }
+    }
+
     function addTranslatableKeywordData(langKey: string, data: KeywordData) {
-        KEYWORD_DATA[translate(langKey)] = data;
+        setKeywordData(translate(langKey), data);
         for (let i = 0, variant; (variant = translateChecked(`${langKey}:var.${i}`)) !== null; i++) {
             const variantData = data.map(datum => ({
                 ...datum,
                 replacement: datum.replacement === translate(langKey) ? translate(`${langKey}:var.${i}`) : datum.replacement
             }));
-            KEYWORD_DATA[variant] = variantData;
+            setKeywordData(variant, variantData);
         }
     }
 
