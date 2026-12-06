@@ -1,8 +1,7 @@
-/* Game results popup, styled after the terminal theme: square edges, phosphor glow, theme variables only */
+/* Game results popup, styled after the terminal theme: square edges, theme variables only */
 
 .game-results {
     --results-accent: var(--focus-outline-color);
-    --results-glow: rgb(from var(--results-accent) r g b / 0.45);
     --results-dim: rgb(from var(--text-color) r g b / 0.6);
 
     width: 60rem;
@@ -97,7 +96,6 @@
     width: .7rem;
     height: .7rem;
     background: var(--results-accent);
-    box-shadow: 0 0 .5rem var(--results-glow);
 }
 
 .game-results .story .beat {
@@ -111,7 +109,6 @@
     border-bottom-color: var(--primary-border-shadow-color);
     border-radius: 0;
     background: var(--secondary-color);
-    box-shadow: 0 0 .6rem rgb(from var(--primary-border-color) r g b / 0.25);
     text-align: left;
 }
 
@@ -175,7 +172,6 @@
 
 .game-outcome.won .game-outcome-result {
     color: var(--results-accent);
-    text-shadow: 0 0 .6rem var(--results-glow);
 }
 
 .game-outcome.lost .game-outcome-result {
@@ -202,7 +198,6 @@
 .streak-tracker .streak-flame {
     font-size: 5.5rem;
     color: var(--results-accent);
-    text-shadow: 0 0 .75rem var(--results-glow);
     font-variation-settings: "FILL" 1;
 }
 
@@ -216,7 +211,6 @@
     font-size: 5.5rem;
     font-weight: normal;
     color: var(--results-accent);
-    text-shadow: 0 0 .75rem var(--results-glow);
 }
 
 .streak-count span {
@@ -265,14 +259,13 @@
 .streak-week.complete,
 .streak-week.current {
     border-color: var(--results-accent);
-    background: rgb(from var(--results-accent) r g b / 0.35);
+    background: rgb(from var(--results-accent) r g b / 0.2);
     color: var(--text-color);
 }
 
 .streak-week.current {
     background: var(--results-accent);
     color: var(--background-color);
-    box-shadow: 0 0 .6rem var(--results-glow);
 }
 
 .streak-week.next {
