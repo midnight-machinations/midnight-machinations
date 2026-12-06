@@ -80,9 +80,9 @@
     "conclusion.loyalist.draw": { "style": "keyword-info", "link": "standard/loyalist"},
     "conclusion.loyalist.niceList": { "style": "keyword-christmas", "link": "standard/loyalist"},
 
-    "insiderGroup.mafia.name": { "style": "keyword-evil", "link": "standard/insiderGroup" },
-    "insiderGroup.cult.name": { "style": "keyword-cult", "link": "standard/insiderGroup" },
-    "insiderGroup.puppeteer.name": { "style": "keyword-fiends", "link": "standard/insiderGroup" },
+    "insiderGroup.mafia.name": { "style": "keyword-evil", "link": "standard/insider" },
+    "insiderGroup.cult.name": { "style": "keyword-cult", "link": "standard/insider" },
+    "insiderGroup.puppeteer.name": { "style": "keyword-fiends", "link": "standard/insider" },
 
     "wiki.article.standard.spiral.title": { "style": "keyword-fiends", "link": "standard/spiral" },
     "wiki.article.standard.douse.title": { "style": "keyword-fiends", "link": "standard/douse" },
