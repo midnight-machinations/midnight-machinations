@@ -44,7 +44,7 @@ export function applyMigrations<T extends keyof ConverterMap>(
 
         if (!migration) {
             // No more migrations to apply - check if we're at the current format
-            if (typeof currentJson === "object" && 
+            if (typeof currentJson === "object" && currentJson !== null &&
                 !Array.isArray(currentJson) && 
                 currentJson.format === getLatestMigrationId(type)) {
                 return Success(currentJson as ConverterMap[T]);
