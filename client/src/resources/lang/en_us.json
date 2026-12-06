@@ -1692,7 +1692,7 @@
     "wiki.article.standard.sniff.title:var.2": "Sniffing",
     "wiki.article.standard.sniff.title:var.3": "Scent",
     "wiki.article.standard.sniff.title:var.4": "Scents",
-    "wiki.article.standard.sniff.text": "The werewolf has the ability to sniff players, which affects who they can safely visit.",
+    "wiki.article.standard.sniff.text": "The werewolf sniffs a player by choosing them during the day, or by camping a player who isn't sniffed yet.\n- Sniffed players are told they are sniffed at the start of each night\n- Each night, the werewolf is told who each sniffed player visited\n- After night 1, if the werewolf camps a sniffed player, it rampages at them, and also attacks them if they visit anybody",
 
     "wiki.article.standard.disguise.title": "Disguise",
     "wiki.article.standard.disguise.title:var.0": "Disguised",
