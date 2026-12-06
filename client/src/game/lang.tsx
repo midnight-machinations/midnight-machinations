@@ -67,7 +67,7 @@ export function translateChecked(langKey: string, ...valuesList: (string | numbe
 }
 
 // `{\N|form:text|form:text...}`: a plural block that picks a form using value N.
-const PLURAL_BLOCK = /\{\\(\d+)((?:\|[^|{}]*)+)\}/g;
+export const PLURAL_BLOCK = /\{\\(\d+)((?:\|[^|{}]*)+)\}/g;
 // `\N`: the Nth value.
 const PLACEHOLDER = /\\(\d+)/g;
 

@@ -66,11 +66,19 @@ test('a malformed block is left as written', () => {
     assert.equal(format('{\\0|bullet|bullets}', [1]), '{1|bullet|bullets}');
 });
 
-test('every plural block in every lang file has an other form', () => {
+test('every plural block in every lang file is well formed and has an other form', () => {
+    // Anchored copy of the parser's own regex, so a block it can't parse fails here instead of showing raw.
+    const block = new RegExp(lang.PLURAL_BLOCK.source, 'y');
+    const formName = /^(zero|one|two|few|many|other|=\d+)$/;
     for (const file of fs.readdirSync(langDir)) {
         for (const [key, value] of Object.entries(langJson(file))) {
-            for (const [block] of value.matchAll(/\{\\\d+((?:\|[^|{}]*)+)\}/g)) {
-                assert.match(block, /\|other:/, `${file} ${key}: ${block}`);
+            for (const start of value.matchAll(/\{\\\d/g)) {
+                block.lastIndex = start.index;
+                const match = block.exec(value);
+                assert.ok(match, `${file} ${key}: malformed plural block at ${value.slice(start.index, start.index + 30)}`);
+                const names = match[2].slice(1).split('|').map(form => form.slice(0, form.indexOf(':')));
+                for (const name of names) assert.match(name, formName, `${file} ${key}: unknown plural form "${name}"`);
+                assert.ok(names.includes('other'), `${file} ${key}: plural block has no other form`);
             }
         }
     }
