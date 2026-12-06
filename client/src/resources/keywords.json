@@ -22,7 +22,6 @@
     "any": { "style": "keyword-info"},
     "none": { "style": "keyword-info"},
     "nonTown": { "style": "keyword-info"},
-    "defense.none": { "style": "keyword-info", "link": "standard/defense"},
     "defense.armored": { "style": "keyword-info", "link": "standard/defense"},
     "defense.protected": { "style": "keyword-info", "link": "standard/defense"},
     "defense.invincible": { "style": "keyword-info", "link": "standard/defense"},
@@ -96,5 +95,5 @@
     "mark": { "style": "keyword-info" },
     "camp": { "style": "keyword-info" },
     "track": { "style": "keyword-info" },
-    "player": { "style": "keyword-info", "link": "standard/howToPlay" }
+    "player": { "style": "keyword-info", "link": "standard/playerList" }
 }
