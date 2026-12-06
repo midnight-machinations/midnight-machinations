@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{game::{Game, chat::{ChatGroup, ChatMessage, ChatMessageVariant, MessageSender}, components::{graves::grave::Grave, insider_group::InsiderGroupID}, event::{on_any_death::OnAnyDeath, on_convert::OnConvert, on_grave_added::OnGraveAdded, on_role_switch::OnRoleSwitch}, game_conclusion::GameConclusion, phase::PhaseType, player::PlayerReference, role::Role, role_list_generation::OutlineAssignment}, vec_set::VecSet};
+use crate::{game::{Game, chat::{ChatGroup, ChatMessage, ChatMessageVariant, MessageSender}, components::{graves::grave::Grave, insider_group::InsiderGroupID}, event::{on_add_insider::OnAddInsider, on_any_death::OnAnyDeath, on_convert::OnConvert, on_remove_insider::OnRemoveInsider, on_grave_added::OnGraveAdded, on_role_switch::OnRoleSwitch}, game_conclusion::GameConclusion, phase::PhaseType, player::PlayerReference, role::Role, role_list_generation::OutlineAssignment}, vec_set::VecSet};
 
 use super::win_condition::WinCondition;
 
@@ -43,6 +43,9 @@ impl SynopsisTracker {
     }
 
     pub fn on_role_switch(game: &mut Game, event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
+        if event.old.role() == event.new.role() {
+            return
+        }
         SynopsisTracker::add_crumb_to_player(game, event.player, SynopsisCrumbDatum::RoleChange(event.new.role()));
     }
 
@@ -53,12 +56,28 @@ impl SynopsisTracker {
         SynopsisTracker::add_crumb_to_player(game, event.player, SynopsisCrumbDatum::WinConditionChange(event.new.clone()));
     }
 
-    pub fn on_add_insider(game: &mut Game, player: PlayerReference, _: InsiderGroupID) {
-        SynopsisTracker::add_crumb_to_player(game, player, SynopsisCrumbDatum::InsiderGroupChange(InsiderGroupID::all_groups_with_player(game, player)));
+    pub fn on_add_insider(game: &mut Game, event: &OnAddInsider, _fold: &mut (), _priority: ()) {
+        SynopsisTracker::on_insider_groups_event(game, event.player);
     }
 
-    pub fn on_remove_insider(game: &mut Game, player: PlayerReference, _: InsiderGroupID) {
-        SynopsisTracker::add_crumb_to_player(game, player, SynopsisCrumbDatum::InsiderGroupChange(InsiderGroupID::all_groups_with_player(game, player)));
+    pub fn on_remove_insider(game: &mut Game, event: &OnRemoveInsider, _fold: &mut (), _priority: ()) {
+        SynopsisTracker::on_insider_groups_event(game, event.player);
+    }
+
+    /// Insider events also fire when membership doesn't change (game setup, re-adding, `set_player_insider_groups`),
+    /// so only record a crumb when the player's groups differ from the last ones recorded.
+    fn on_insider_groups_event(game: &mut Game, player: PlayerReference) {
+        let groups = InsiderGroupID::all_groups_with_player(game, player);
+        let last_recorded = game.synopsis_tracker.player_synopses.get(player.index() as usize)
+            .and_then(|synopsis| synopsis.crumbs.iter().rev().find_map(|crumb| match &crumb.datum {
+                SynopsisCrumbDatum::InsiderGroupChange(groups) => Some(groups),
+                _ => None
+            }))
+            .or_else(|| game.assignments.get(&player).map(|assignment| &assignment.insider_groups));
+        if last_recorded == Some(&groups) {
+            return
+        }
+        SynopsisTracker::add_crumb_to_player(game, player, SynopsisCrumbDatum::InsiderGroupChange(groups));
     }
 
     pub fn on_any_death(game: &mut Game, event: &OnAnyDeath, _fold: &mut (), _priority: ()) {
