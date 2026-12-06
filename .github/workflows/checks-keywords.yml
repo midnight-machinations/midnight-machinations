@@ -11,7 +11,7 @@ on:
       - 'client/src/resources/**'
       - 'client/src/components/Wiki.tsx'
       - 'client/src/components/WikiArticleLink.tsx'
-      - 'client/tests/keywords.test.cjs'
+      - 'client/tests/keywords.test.ts'
   pull_request:
     branches:
       - 'main'
@@ -20,7 +20,7 @@ on:
       - 'client/src/resources/**'
       - 'client/src/components/Wiki.tsx'
       - 'client/src/components/WikiArticleLink.tsx'
-      - 'client/tests/keywords.test.cjs'
+      - 'client/tests/keywords.test.ts'
 
 jobs:
   check_keywords:
@@ -38,4 +38,4 @@ jobs:
           node-version: 26.x
       # The test only uses Node built-ins, so no dependency install is needed.
       - name: Test keywords
-        run: node --test tests/keywords.test.cjs
+        run: node --test tests/keywords.test.ts
