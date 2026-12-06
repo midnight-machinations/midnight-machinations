@@ -96,6 +96,5 @@
     "mark": { "style": "keyword-info" },
     "camp": { "style": "keyword-info" },
     "track": { "style": "keyword-info" },
-    "suicide": { "style": "keyword-info", "link": "standard/dead" },
     "player": { "style": "keyword-info", "link": "standard/howToPlay" }
 }
