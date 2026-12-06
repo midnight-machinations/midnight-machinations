@@ -7,20 +7,11 @@ import { Conclusion, translateConclusion, translateWinCondition } from "../../ga
 import { RoleList, translateInsiderGroups, translateRoleOutline } from "../../game/roleListState.d";
 import StyledText, { getStyledHtmlFromString, KeywordDataMap, TokenData } from "../../components/StyledText";
 import GraveComponent from "../../components/grave";
-import { loadStreakParsed, saveStreak, Streak } from "../../game/localStorage";
+import { loadStreakParsed, saveStreak } from "../../game/localStorage";
+import { getStreakProgress, StreakProgress } from "./streak";
 import { createPlayer } from "../../game/gameState";
 import { MobileContext } from "../Anchor";
 import Icon from "../../components/Icon";
-
-const DAY_IN_MS = 86_400_000;
-const WEEK_IN_MS = DAY_IN_MS * 7;
-
-type StreakProgress = {
-    length: number,
-    advanced: boolean,
-    lastPlayed: number,
-    justDied: boolean
-}
 
 type StreakWeek = {
     weekNumber: number,
@@ -299,49 +290,6 @@ function getPreviousStreakGoal(target: number): number {
 
 function isStreakGoal(length: number): boolean {
     return length === 5 || length === 10 || (length > 10 && length % 10 === 0);
-}
-
-function getStreakProgress(streak: Streak): StreakProgress {
-    const now = Date.now();
-    const thisWeekStart = getWeekStart(now);
-    const lastPlayedWeekStart = streak.lastPlayed === null ? null : getWeekStart(streak.lastPlayed);
-
-    let length = streak.length;
-    let advanced = false;
-    let justDied = false;
-
-    if (lastPlayedWeekStart === null) {
-        length = 1;
-        advanced = true;
-    } else if (lastPlayedWeekStart === thisWeekStart) {
-        length = Math.max(1, streak.length);
-    } else if (lastPlayedWeekStart === thisWeekStart - WEEK_IN_MS) {
-        length = Math.max(1, streak.length) + 1;
-        advanced = true;
-    } else {
-        length = 1;
-        justDied = true;
-        advanced = true;
-    }
-
-    return {
-        length,
-        advanced,
-        lastPlayed: now,
-        justDied
-    }
-}
-
-function getDayStart(time: number): number {
-    const date = new Date(time);
-    date.setHours(0, 0, 0, 0);
-    return date.getTime();
-}
-
-function getWeekStart(time: number): number {
-    const date = new Date(getDayStart(time));
-    date.setDate(date.getDate() - date.getDay());
-    return date.getTime();
 }
 
 function Crumb(props: Readonly<{
