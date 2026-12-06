@@ -87,7 +87,7 @@
     "wiki.article.standard.spiral.title": { "style": "keyword-fiends", "link": "standard/spiral" },
     "wiki.article.standard.douse.title": { "style": "keyword-fiends", "link": "standard/douse" },
     "wiki.article.standard.frame.title": { "style": "keyword-evil", "link": "standard/frame" },
-    "wiki.article.standard.syndicateGunItem.title": { "style": "keyword-evil", "link": "standard/syndicateGunItem" },
+    "wiki.article.standard.syndicateGun.title": { "style": "keyword-evil", "link": "standard/syndicateGun" },
     "wiki.article.standard.forged.title": { "style": "keyword-evil", "link": "standard/forged" },
     "wiki.article.standard.sniff.title": { "style": "keyword-fiends", "link": "standard/sniff" },
     "wiki.article.standard.hypnotize.title": { "style": "keyword-evil", "link": "standard/hypnotize" },
