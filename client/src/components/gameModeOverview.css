@@ -1,0 +1,139 @@
+.game-mode-overview {
+    width: 70rem;
+    max-width: 100%;
+    overflow-y: auto;
+    padding: 1rem 1.5rem;
+    box-sizing: border-box;
+    text-align: left;
+}
+
+.game-mode-overview > header {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    /* Leave room for the cover card's close button */
+    padding-right: 2rem;
+}
+
+.game-mode-overview > header > h1 {
+    margin: 0;
+}
+
+.game-mode-overview-header-buttons {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: .25rem;
+}
+
+.game-mode-overview-header-buttons > button {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+}
+
+.game-mode-overview-section {
+    margin-top: 1.25rem;
+}
+
+.game-mode-overview-section > h2 {
+    margin: 0 0 .5rem 0;
+    padding-bottom: .25rem;
+    border-bottom: .13rem solid var(--primary-border-color);
+}
+
+/* index.css centers every element with `* { text-align: center }`,
+   so the text has to be left-aligned on each element, not just the container. */
+.game-mode-overview-entry,
+.game-mode-overview-entry * {
+    text-align: left;
+}
+
+/* Masonry wraps each entry in a flex row; fill it so the buttons line up on the right edge. */
+.game-mode-overview-entry {
+    flex: 1;
+    min-width: 0;
+}
+
+.game-mode-overview-entry-name {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .25rem;
+    font-weight: bold;
+}
+
+.game-mode-overview-entry-title {
+    flex: 0 1 auto;
+}
+
+/* The reason field and buttons, kept together on the right. They take whatever space the
+   name leaves, and only wrap onto their own line when the reason field would get too narrow. */
+.game-mode-overview-entry-controls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .25rem;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* Crossed-out entries: the name is struck through, and grayed out by .keyword-disabled. */
+.game-mode-overview-entry.crossed-out .game-mode-overview-entry-title {
+    text-decoration: line-through;
+}
+
+.game-mode-overview-entry-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+}
+
+.game-mode-overview-entry-toggle > .icon-small {
+    line-height: 1;
+}
+
+.game-mode-overview-entry-controls > .flush-input-container {
+    min-width: 0;
+}
+
+.game-mode-overview-entry-reason {
+    max-width: 100%;
+    font-weight: normal;
+    text-align: right;
+}
+
+.game-mode-overview-entry-text p {
+    margin: 0;
+}
+
+.game-mode-overview-entry-details {
+    margin-top: .5rem;
+    padding-left: .5rem;
+    border-left: .13rem solid var(--primary-border-color);
+}
+
+.game-mode-overview-entry-details p,
+.game-mode-overview-entry-details ul {
+    margin: 0;
+}
+
+.game-mode-overview-entry-details ul {
+    padding-left: 1.25rem;
+}
+
+@media only screen and (max-width: 600px) {
+    .game-mode-overview {
+        padding: 1rem .5rem;
+    }
+}

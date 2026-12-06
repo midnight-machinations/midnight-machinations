@@ -1,3 +1,5 @@
+import { ChatFilter } from "./chatFilter";
+import { VOICE } from "../voice/voiceManager";
 import { ANCHOR_CONTROLLER } from "./../menu/Anchor";
 import StartMenu from "./../menu/main/StartMenu";
 import GAME_MANAGER from "./../index";
@@ -81,6 +83,7 @@ export function createGameManager(): GameManager {
                 GAME_MANAGER.state.enabledRoles = lobbyState.enabledRoles;
                 if (lobbyState.players.get(lobbyState.myId!)?.ready === "host") {
                     GAME_MANAGER.state.host = {
+                        fastForward: { type: "none" },
                         clients: new ListMap()
                     };
                 }
@@ -116,12 +119,9 @@ export function createGameManager(): GameManager {
             stateType: "disconnected"
         },
 
-        updateChatFilter(filter: PlayerIndex | null) {
+        updateChatFilter(filter: ChatFilter) {
             if(GAME_MANAGER.state.stateType === "game"){
-                GAME_MANAGER.state.chatFilter = filter===null?null:{
-                    type: "playerNameInMessage",
-                    player: filter
-                };
+                GAME_MANAGER.state.chatFilter = filter;
                 GAME_MANAGER.invokeStateListeners("filterUpdate");
             }
         },
@@ -422,10 +422,22 @@ export function createGameManager(): GameManager {
                 crossedOutOutlines: crossedOutOutlines
             });
         },
-        sendSaveDeathNotePacket(notes) {
+        sendSetCrossedOutRolePacket(role, reason) {
             this.server.sendPacket({
-                type: "saveDeathNote",
-                deathNote: notes.trim().length === 0 ? null : notes
+                type: "setCrossedOutRole",
+                role,
+                reason
+            });
+        },
+        sendRestoreCrossedOutRolesPacket() {
+            this.server.sendPacket({
+                type: "restoreCrossedOutRoles"
+            });
+        },
+        sendSaveCallingCardPacket(notes) {
+            this.server.sendPacket({
+                type: "saveCallingCard",
+                callingCard: notes.trim().length === 0 ? null : notes
             });
         },
         sendSendChatMessagePacket(text, block, controllingPlayer) {
@@ -572,9 +584,10 @@ export function createGameManager(): GameManager {
                 type: "hostForceEndGame"
             })
         },
-        sendHostSkipPhase() {
+        sendHostSkipPhase(fastForward) {
             this.server.sendPacket({
-                type: "hostForceSkipPhase"
+                type: "hostForceSkipPhase",
+                fastForward
             })
         },
         sendHostSetPlayerNamePacket(playerId, name) {
@@ -639,6 +652,7 @@ function createServer(){
                 console.log("Connected to server.");
             };
             Server.ws.onclose = (event: CloseEvent)=>{
+                VOICE.clearSession();
                 console.log("Disconnected from server.");
                 completePromise(false);
                 GAME_MANAGER.invokeStateListeners("connectionClosed");
@@ -677,6 +691,7 @@ function createServer(){
         },
 
         close : ()=>{
+            VOICE.clearSession();
             if(Server.ws === null) return;
             
             Server.ws.close();

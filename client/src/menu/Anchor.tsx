@@ -18,6 +18,7 @@ import HostMenu from "./HostMenu";
 import SettingsMenu from "./Settings";
 import NightMessagePopup from "../components/NightMessagePopup";
 import GameResults from "./lobby/GameResults";
+import GameModeOverview from "../components/GameModeOverview";
 import Popover from "../components/Popover";
 import { useLobbyOrGameState } from "../components/useHooks";
 
@@ -53,8 +54,6 @@ const TooltipContext = createContext<TooltipController | undefined>(undefined);
 
 export { MobileContext, CtrlPressedContext, AnchorControllerContext, TooltipContext };
 
-const MIN_SWIPE_DISTANCE_X = 60;
-const MAX_SWIPE_DISTANCE_Y = 60;
 const MOBILE_MAX_WIDTH_PX = 600;
 
 /**
@@ -174,8 +173,6 @@ export default function Anchor(props: Readonly<{
     const [globalMenuOpen, setGlobalMenuOpen] = useState<boolean>(false);
 
 
-    const [touchStart, setTouchStart] = useState<[number, number] | null>(null);
-    const [touchCurrent, setTouchCurrent] = useState<[number, number] | null>(null);
     const setFontSize = (n: number) => {
         document.documentElement.style.fontSize = `${n}em`;
     }
@@ -185,13 +182,16 @@ export default function Anchor(props: Readonly<{
 
         const iconFactor = enabled ? '1.2' : '1';
 
-        document.documentElement.style.setProperty('--game-font', getFont('game-base-font', enabled));
+        document.documentElement.style.setProperty('--game-font', getFont('computer-font', enabled));
         document.documentElement.style.setProperty('--kira-font', getFont('game-kira-font', enabled));
         document.documentElement.style.setProperty('--spiral-font', getFont('game-spiral-font', enabled));
         document.documentElement.style.setProperty('--title-font', getFont('game-title-font', enabled));
         document.documentElement.style.setProperty('--computer-font', getFont('computer-font', enabled));
         document.documentElement.style.setProperty('--legible-computer-font', getFont('legible-computer-font', enabled));
         document.documentElement.style.setProperty('--icon-factor', iconFactor);
+    }
+    const setScanlineIntensity = (intensity: number) => {
+        document.documentElement.style.setProperty('--scanline-opacity', `${intensity / 100 * 0.2}`);
     }
 
     // Load settings
@@ -201,6 +201,7 @@ export default function Anchor(props: Readonly<{
         AudioController.setVolume(settings.volume);
         setFontSize(settings.fontSize);
         setAccessibilityFontEnabled(settings.accessibilityFont);
+        setScanlineIntensity(settings.scanlineIntensity);
         switchLanguage(settings.language)
         computeKeywordData()
     }, [])
@@ -243,7 +244,7 @@ export default function Anchor(props: Readonly<{
             if (coverCard.type === GameModesEditor || coverCard.type === NightMessagePopup) {
                 coverCardTheme = "chat-menu-colors"
             }
-            if (coverCard.type === HostMenu || coverCard.type === SettingsMenu) {
+            if (coverCard.type === HostMenu || coverCard.type === SettingsMenu || coverCard.type === GameModeOverview) {
                 coverCardTheme = "graveyard-menu-colors"
             }
             if (coverCard.type === GameResults) {
@@ -296,36 +297,7 @@ export default function Anchor(props: Readonly<{
     return <MobileContext.Provider value={mobile} >
         <AnchorControllerContext.Provider value={anchorController}>
             <TooltipContext.Provider value={toolTipContext}>
-                <div
-                    className="anchor"
-                    onTouchStart={(e) => {
-                        setTouchStart([e.targetTouches[0].clientX,e.targetTouches[0].clientY])
-                        setTouchCurrent([e.targetTouches[0].clientX,e.targetTouches[0].clientY])
-                    }}
-                    onTouchMove={(e) => {
-                        setTouchCurrent([e.targetTouches[0].clientX,e.targetTouches[0].clientY])
-                    }}
-                    onTouchEnd={(e) => {
-                        if(touchStart !== null && touchCurrent !== null){
-
-                            if(touchStart[1] - touchCurrent[1] > MAX_SWIPE_DISTANCE_Y) {
-                                return;
-                            }
-                            if(touchStart[0] - touchCurrent[0] > MIN_SWIPE_DISTANCE_X) {
-                                for(let listener of swipeEventListeners) {
-                                    listener(false);
-                                }
-                            } else if (touchStart[0] - touchCurrent[0] < -MIN_SWIPE_DISTANCE_X) {
-                                for(let listener of swipeEventListeners) {
-                                    listener(true);
-                                }
-                            }
-                        }
-
-                        setTouchStart(null)
-                        setTouchCurrent(null)
-                    }}
-                >
+                <div className="anchor">
                     <Button className={"global-menu-button " + (stateType === "game" ? "" : "flush")}
                         onClick={() => {
                             if (!globalMenuOpen) {
@@ -360,15 +332,6 @@ export default function Anchor(props: Readonly<{
             </TooltipContext.Provider>
         </AnchorControllerContext.Provider>
     </MobileContext.Provider>
-}
-
-let swipeEventListeners: ((right: boolean) => void)[] = [];
-
-export function addSwipeEventListener(listener: (right: boolean) => void) {
-    swipeEventListeners = [...swipeEventListeners, listener];
-}
-export function removeSwipeEventListener(listener: (right: boolean) => void) {
-    swipeEventListeners = swipeEventListeners.filter((l) => l !== listener);
 }
 
 function CoverCard(props: Readonly<{
@@ -430,7 +393,7 @@ function ErrorCard(props: Readonly<{
     error: ErrorData,
     onClose: () => void
 }>) {
-    return <div className="error-card" onClick={() => props.onClose()}>
+    return <div className="error-card role-specific-colors" onClick={() => props.onClose()}>
         <header>
             {props.error.title}
             <button className="close flush">✕</button>
@@ -442,6 +405,8 @@ function ErrorCard(props: Readonly<{
 
 export type AudioFile = 
     "church_bell.mp3" | 
+    "night_bell.mp3" |
+    "gavel.mp3" | 
     "alarm.mp3" | 
     "vine_boom.mp3" | 
     "sniper_shot.mp3" | 
@@ -467,6 +432,13 @@ export function chatMessageToAudio(msg: ChatMessage): AudioFilePath | null {
             break;
         case "deputyKilled": 
             file = "sniper_shot.mp3";
+            break;
+        case "phaseChange":
+            if(msg.variant.phase.type === "testimony"){
+                file = "gavel.mp3"
+            }else if(msg.variant.phase.type === "night") {
+                file = "night_bell.mp3"
+            }
             break;
     }
 

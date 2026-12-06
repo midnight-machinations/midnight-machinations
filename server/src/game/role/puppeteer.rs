@@ -48,7 +48,7 @@ impl RoleStateTrait for Puppeteer {
                     .attackers([actor_ref])
                     .grave_killer(Role::Puppeteer)
                     .power(AttackPower::ArmorPiercing)
-                    .leave_death_note()
+                    .leave_calling_card()
                     .attack(game, midnight_variables, target);
             }
         }
@@ -85,7 +85,7 @@ impl RoleStateTrait for Puppeteer {
                 .build_map()
         ])
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

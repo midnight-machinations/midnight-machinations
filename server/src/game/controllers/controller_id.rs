@@ -20,6 +20,7 @@ pub enum ControllerID{
     
     Chat{player: PlayerReference},
     ChatIsBlock{player: PlayerReference},
+    ChatGroup{player: PlayerReference},
     SendChat{player: PlayerReference},
 
     Whisper{player: PlayerReference},
@@ -48,6 +49,10 @@ pub enum ControllerID{
 
     WardenCooperate{
         warden: PlayerReference,
+        player: PlayerReference,
+    },
+    LichVote{
+        lich: PlayerReference,
         player: PlayerReference,
     }
 }
@@ -111,6 +116,7 @@ impl ControllerID{
                 ControllerID::Alibi { .. } |
                 ControllerID::Chat { .. } |
                 ControllerID::ChatIsBlock { .. } |
+                ControllerID::ChatGroup { .. } |
                 ControllerID::SendChat { .. } |
                 ControllerID::Whisper { .. } |
                 ControllerID::WhisperToPlayer { .. } |

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use crate::{game::{components::synopsis::Synopsis, prelude::*, role::{auditor::AuditorResult, engineer::TrapState, kira::KiraResult, krampus::KrampusAbility, santa_claus::SantaListKind}, role_outline_reference::OutlineIndex, verdict::Verdict}, vec_set::VecSet};
+use crate::{game::{components::synopsis::Synopsis, prelude::*, role::{auditor::AuditorResult, engineer::TrapState, kira::KiraResult, krampus::KrampusAbility}, role_outline_reference::OutlineIndex, verdict::Verdict}, vec_set::VecSet};
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
@@ -122,6 +122,7 @@ pub enum ChatMessageVariant {
     MediumHauntStarted{medium: PlayerReference, player: PlayerReference},
     MediumSeance{medium: PlayerReference, player: PlayerReference},
     MediumExists,
+    VotesHidden{value: bool},
     #[serde(rename_all = "camelCase")]
     DeputyKilled{shot: PlayerReference},
     #[serde(rename_all = "camelCase")]
@@ -135,11 +136,7 @@ pub enum ChatMessageVariant {
 
     YourConvertFailed,
 
-    NextSantaAbility { ability: SantaListKind },
-    AddedToNiceList,
     NextKrampusAbility { ability: KrampusAbility },
-    AddedToNaughtyList,
-    SantaAddedPlayerToNaughtyList { player: PlayerReference },
 
     SomeoneSurvivedYourAttack,
     YouSurvivedAttack,
@@ -152,7 +149,7 @@ pub enum ChatMessageVariant {
     YouArePoisoned,
 
     /*
-    Night Information
+        Night Information
     */
     RoleBlocked,
     Wardblocked,
@@ -169,6 +166,9 @@ pub enum ChatMessageVariant {
     PsychicFailed,
     #[serde(rename_all = "camelCase")]
     AuditorResult{outline_index: OutlineIndex, result: AuditorResult},
+    #[serde(rename_all = "camelCase")]
+    DreamwalkerResult{result: VecSet<Role>},
+    DreamwalkerTarget{target: PlayerReference},
     SnoopResult{townie: bool},
     PolymathSnoopResult{inno: bool},
     GossipResult{enemies: bool},
@@ -219,7 +219,7 @@ pub enum ChatMessageVariant {
     MercenaryYouAreAHit,
     MercenaryResult{hit: bool},
     MercenaryHits{roles: VecSet<Role>},
-    PawnRole{role: Role},
+    PawnVisitedYou,
     KiraResult{result: KiraResult},
     MartyrRevealed { martyr: PlayerReference },
     MartyrWon,

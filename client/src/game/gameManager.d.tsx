@@ -1,3 +1,4 @@
+import { ChatFilter } from "./chatFilter";
 import { WikiArticleLink } from "../components/WikiArticleLink";
 import ListMap from "../ListMap";
 import { ControllerInput } from "./controllerInput";
@@ -28,7 +29,7 @@ export type GameManager = {
     
 
     state: State,
-    updateChatFilter(filter: PlayerIndex | null): void,
+    updateChatFilter(filter: ChatFilter): void,
 
     server: Server,
     listeners: StateListener[],
@@ -84,7 +85,10 @@ export type GameManager = {
     sendSaveWillPacket(will: string): void;
     sendSaveNotesPacket(notes: string[]): void;
     sendSaveCrossedOutOutlinesPacket(crossedOutOutlines: number[]): void;
-    sendSaveDeathNotePacket(notes: string): void;
+    /** Crosses out `role` in the game mode overview, or restores it if `reason` is null. */
+    sendSetCrossedOutRolePacket(role: Role, reason: string | null): void;
+    sendRestoreCrossedOutRolesPacket(): void;
+    sendSaveCallingCardPacket(notes: string): void;
     sendSendChatMessagePacket(text: string, block: boolean, controllingPlayer?: PlayerIndex): void;
     sendSendWhisperPacket(playerIndex: number, text: string, controllingPlayer?: PlayerIndex): void;
     sendEnabledRolesPacket(roles: Role[]): void;
@@ -104,7 +108,7 @@ export type GameManager = {
     sendVoteFastForwardPhase(fastForward: FastForwardSetting): void;
     sendHostDataRequest(): void;
     sendHostEndGamePacket(): void;
-    sendHostSkipPhase(): void;
+    sendHostSkipPhase(fastForward: FastForwardSetting): void;
     sendHostSetPlayerNamePacket(player_id: number, name: string): void;
 
     messageListener(serverMessage: ToClientPacket): void;

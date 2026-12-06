@@ -32,7 +32,7 @@ impl RoleStateTrait for Pyrolisk {
                 .attackers([actor_ref])
                 .grave_killer(Role::Pyrolisk)
                 .power(AttackPower::ArmorPiercing)
-                .leave_death_note()
+                .leave_calling_card()
                 .attack(game, midnight_variables, other_player_ref)
             {
                 tagged_for_obscure.insert(other_player_ref);
@@ -47,7 +47,7 @@ impl RoleStateTrait for Pyrolisk {
                 .attackers([actor_ref])
                 .grave_killer(Role::Pyrolisk)
                 .power(AttackPower::ArmorPiercing)
-                .leave_death_note()
+                .leave_calling_card()
                 .attack(game, midnight_variables, target_ref)
         {
             tagged_for_obscure.insert(target_ref);
@@ -64,7 +64,7 @@ impl RoleStateTrait for Pyrolisk {
             .add_grayed_out_condition(game.day_number() <= 1)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

@@ -69,6 +69,7 @@ impl Lobby {
 
     /// Catches the sender up with the current lobby settings
     fn send_settings(&self, send: &ClientSender) {
+        send.send(ToClientPacket::VoiceEnabled { enabled: self.settings.voice_enabled });
         send.send(ToClientPacket::RoomName { name: self.name.clone() });
         send.send(ToClientPacket::PhaseTimes { phase_time_settings: self.settings.phase_times.clone() });
         send.send(ToClientPacket::RandomSeed { random_seed: self.settings.random_seed });
@@ -81,23 +82,14 @@ impl Lobby {
         let mut other_players = self.clients.clone();
         other_players.remove(&room_client_id);
 
-        let other_player_names = {
-            other_players.values().filter_map(|p| {
-                if let LobbyClientType::Player { name } = p.client_type.clone() {
-                    Some(name)
-                } else {
-                    None
-                }
-            }).collect::<Vec<_>>()
-        };
+        let other_player_names = other_players.values().map(|p| p.name().clone()).collect::<Vec<_>>();
         
         let new_name: String = name_validation::sanitize_name(name, &other_player_names);
 
-        if 
-            let Some(player) = self.clients.get_mut(&room_client_id) &&
-            let LobbyClientType::Player { name } = &mut player.client_type
-        {
-            *name = new_name;
+        if let Some(client) = self.clients.get_mut(&room_client_id) {
+            match &mut client.client_type {
+                LobbyClientType::Player { name } | LobbyClientType::Spectator { name } => *name = new_name,
+            }
         }
 
         self.send_players();
@@ -149,13 +141,7 @@ impl RoomState for Lobby {
     }
 
     fn join_client(&mut self, send: &ClientSender) -> Result<JoinRoomClientResult, RejectJoinReason> {
-        let player_names = self.clients.values().filter_map(|p| {
-            if let LobbyClientType::Player { name } = p.client_type.clone() {
-                Some(name)
-            } else {
-                None
-            }
-        }).collect::<Vec<_>>();
+        let player_names = self.clients.values().map(|p| p.name().clone()).collect::<Vec<_>>();
 
         let name = name_validation::sanitize_name("".to_string(), &player_names);
         
@@ -215,7 +201,7 @@ impl RoomState for Lobby {
         }
 
         client.connection = ClientConnection::CouldReconnect { 
-            disconnect_timer: Duration::from_secs(Self::DISCONNECT_TIMER_SECS)
+            disconnect_timer: Some(Duration::from_secs(Self::DISCONNECT_TIMER_SECS))
         };
 
         self.ensure_host_exists(None);
@@ -255,7 +241,7 @@ impl RoomState for Lobby {
         let mut to_remove = vec![];
 
         for client in self.clients.iter_mut() {
-            if let ClientConnection::CouldReconnect { disconnect_timer } = &mut client.1.connection {
+            if let ClientConnection::CouldReconnect { disconnect_timer: Some(disconnect_timer) } = &mut client.1.connection {
                 if let Some(time_remaining) = disconnect_timer.checked_sub(time_passed) {
                     *disconnect_timer = time_remaining;
                 } else {

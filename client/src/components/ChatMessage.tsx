@@ -5,7 +5,7 @@ import StyledText, { KeywordDataMap, PLAYER_SENDER_KEYWORD_DATA } from "./Styled
 import "./chatMessage.css"
 import { ChatGroup, Conclusion, DefensePower, InsiderGroup, PhaseState, PlayerIndex, Tag, translateConclusion, translateVisitTag, translateWinCondition, UnsafeString, Verdict, VisitTag, WinCondition } from "../game/gameState.d";
 import { Role, RoleState } from "../game/roleState.d";
-import { Grave } from "../game/graveState";
+import { Grave, translateGraveDeathCauses } from "../game/graveState";
 import GraveComponent from "./grave";
 import { RoleList, translateRoleOutline } from "../game/roleListState.d";
 import { CopyButton } from "./ClipboardButtons";
@@ -47,7 +47,7 @@ const ChatElement = React.memo((
 ) => {
     const roleStates = usePlayerState(
         playerState => playerState.roleStates,
-        ["yourRoleState"]
+        ["abilityState"]
     );
     const canCopyPaste = props.noLinks !== true && (props.canCopyPaste ?? canCopyPasteChatMessages(roleStates));
     const forwardButton = usePlayerState(
@@ -427,7 +427,7 @@ function useContainsMention(message: ChatMessageVariant & { text: string | Unsaf
                 return undefined
             }
         },
-        ["yourPlayerIndex", "yourRole", "yourRoleState"]
+        ["yourPlayerIndex", "yourRole", "abilityState"]
     );
 
     const text = encodeString(replaceMentions(message.text, playerNames, roleList));
@@ -573,7 +573,12 @@ export function translateChatMessage(
                         message.dayNumber
                     );
             }
-            
+        case "votesHidden":
+            if(message.value){
+                return translate("chatMessage.votesHidden.true");
+            }else{
+                return translate("chatMessage.votesHidden.false");
+            }
         case "trialInformation":
             return translate("chatMessage.trialInformation",
                 message.requiredVotes,
@@ -625,6 +630,9 @@ export function translateChatMessage(
             let out;
 
             switch (message.selection.type) {
+                case "chatGroup":
+                    out = message.selection.selection === null ? translate("none") : translate(`chatGroup.${message.selection.selection}.name`);
+                    break;
                 case "unit":
                     out = translate("chatMessage.abilityUsed.selection.unit");
                     break;
@@ -665,6 +673,11 @@ export function translateChatMessage(
                     out = translate("chatMessage.abilityUsed.selection.twoRoleOption",
                         message.selection.selection[0]===null?translate("none"):translate("role."+message.selection.selection[0]+".name"),
                         message.selection.selection[1]===null?translate("none"):translate("role."+message.selection.selection[1]+".name"),
+                    );
+                    break;
+                case "graveDeathCauses":
+                    out = translate("chatMessage.abilityUsed.selection.graveDeathCauses",
+                        translateGraveDeathCauses(message.selection.selection)
                     );
                     break;
                 case "twoRoleOutlineOption":                    
@@ -762,6 +775,16 @@ export function translateChatMessage(
             return translate("chatMessage.gossipResult." + (message.enemies ? "enemies" : "none"));
         case "tallyClerkResult":
             return translate("chatMessage.tallyClerkResult", message.evilCount);
+        case "dreamwalkerTarget":
+            return translate("chatMessage.dreamwalkerTarget", encodeString(playerNames[message.target]));
+        case "dreamwalkerResult":
+            if (message.result.length == 0) {
+                return translate("chatMessage.dreamwalkerResult.none");
+            }else{
+                return encodeString(replaceMentions(translate("chatMessage.dreamwalkerResult",
+                    message.result.map((role)=>translate("role."+role+".name")).join(", ")
+                ), playerNames, roleList))
+            }
         case "lookoutResult":
             return translate("chatMessage.lookoutResult", playerListToString(message.players, playerNames));
         case "spyMafiaVisit":
@@ -814,8 +837,6 @@ export function translateChatMessage(
             return translate("chatMessage.mercenaryHits", roleListToString(message.roles));
         case "mercenaryResult":
             return translate("chatMessage.mercenaryResult."+(message.hit?"hit":"notHit"));
-        case "pawnRole":
-            return translate("chatMessage.pawnRole", translate("role."+message.role+".name"));
         case "mediumHauntStarted":
             return translate("chatMessage.mediumHauntStarted", encodeString(playerNames[message.medium]), encodeString(playerNames[message.player]));
         case "mediumSeance":
@@ -835,16 +856,8 @@ export function translateChatMessage(
             return translate("chatMessage.wildcardConvertFailed", translate("role."+message.role+".name"));
         case "chronokaiserSpeedUp":
             return translate("chatMessage.chronokaiserSpeedUp", message.percent);
-        case "addedToNiceList":
-            return translate("chatMessage.addedToNiceList");
-        case "nextSantaAbility":
-            return translate(`chatMessage.nextSantaAbility.${message.ability}`);
         case "nextKrampusAbility":
             return translate(`chatMessage.nextKrampusAbility.${message.ability}`);
-        case "addedToNaughtyList":
-            return translate("chatMessage.addedToNaughtyList");
-        case "santaAddedPlayerToNaughtyList":
-            return translate("chatMessage.santaAddedPlayerToNaughtyList", encodeString(playerNames[message.player]));
         case "gameOver": {
             const conclusionString = 
                 translateChecked(`chatMessage.gameOver.conclusion.${message.synopsis.conclusion}`)
@@ -897,6 +910,7 @@ export function translateChatMessage(
         case "targetsMessage":
         case "psychicFailed":
         case "phaseFastForwarded":
+        case "pawnVisitedYou":
         case "invalidWhisper":
         case "politicianCountdownStarted":
         case "youAttackedSomeone":
@@ -946,6 +960,7 @@ export function getPlayerSynopsisStates(playerSynopsis: PlayerSynopsis): PlayerS
 
 export type ChatMessageIndex = number;
 export type ChatMessage = {
+    nightResult?: boolean
     variant: ChatMessageVariant
     chatGroup: ChatGroup | null
 }
@@ -1015,6 +1030,9 @@ export type ChatMessageVariant = {
 } | 
 // Trial
 {
+    type: "votesHidden",
+    value: boolean
+} | {
     type: "trialInformation", 
     requiredVotes: number, 
     trialsLeft: number
@@ -1156,6 +1174,12 @@ export type ChatMessageVariant = {
     outlineIndex: number,
     result: AuditorResult,
 } | {
+    type: "dreamwalkerResult",
+    result: Role[],
+} | {
+    type: "dreamwalkerTarget",
+    target: PlayerIndex,
+} | {
     type: "engineerVisitorsRole",
     role: Role
 } | {
@@ -1241,8 +1265,7 @@ export type ChatMessageVariant = {
 } | {
     type: "mercenaryYouAreAHit"
 } | {
-    type: "pawnRole",
-    role: Role
+    type: "pawnVisitedYou"
 } | {
     type: "kiraResult",
     result: {
@@ -1256,18 +1279,8 @@ export type ChatMessageVariant = {
     type: "martyrRevealed",
     martyr: PlayerIndex
 } | {
-    type: "addedToNiceList"
-} | {
-    type: "nextSantaAbility"
-    ability: "nice" | "naughty"
-} | {
     type: "nextKrampusAbility",
     ability: "doNothing" | "kill"
-} | {
-    type: "addedToNaughtyList"
-} | {
-    type: "santaAddedPlayerToNaughtyList",
-    player: PlayerIndex
 } | {
     type: "werewolfTracked"
 } | {

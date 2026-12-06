@@ -2,7 +2,7 @@ use std::cmp::Ordering;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{game::{Game, chat::{ChatGroup, ChatMessage, ChatMessageVariant, MessageSender}, components::{graves::grave::Grave, insider_group::InsiderGroupID}, event::{on_any_death::OnAnyDeath, on_convert::OnConvert, on_grave_added::OnGraveAdded, on_role_switch::OnRoleSwitch}, game_conclusion::GameConclusion, phase::PhaseType, player::PlayerReference, role::Role, role_list_generation::OutlineAssignment, role_outline_reference::RoleOutlineReference}, vec_set::VecSet};
+use crate::{game::{Game, chat::{ChatGroup, ChatMessage, ChatMessageVariant, MessageSender}, components::{graves::grave::Grave, insider_group::InsiderGroupID}, event::{on_any_death::OnAnyDeath, on_convert::OnConvert, on_grave_added::OnGraveAdded, on_role_switch::OnRoleSwitch}, game_conclusion::GameConclusion, phase::PhaseType, player::PlayerReference, role::Role, role_list_generation::OutlineAssignment}, vec_set::VecSet};
 
 use super::win_condition::WinCondition;
 
@@ -78,7 +78,8 @@ impl SynopsisTracker {
                     text,
                     block: true
                 },
-                chat_group: Some(ChatGroup::All)
+                chat_group: Some(ChatGroup::All),
+                ..
             } = message &&
             let Some(ref mut synopsis) = SynopsisTracker::player_synopses(game).get_mut(player.index() as usize)
         {

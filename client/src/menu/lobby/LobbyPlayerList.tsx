@@ -1,8 +1,9 @@
+import { LobbyVoiceMuteButton, useVoicePlayer } from "../../voice/playerList";
 import { ReactElement, useEffect, useState } from "react";
 import translate from "../../game/lang";
 import GAME_MANAGER from "../../index";
 import "./lobbyMenu.css";
-import { ClientConnection, UnsafeString } from "../../game/gameState.d";
+import { ClientConnection } from "../../game/gameState.d";
 import Icon from "../../components/Icon";
 import { useLobbyOrGameState } from "../../components/useHooks";
 import StyledText from "../../components/StyledText";
@@ -15,8 +16,8 @@ type PlayerDisplayData = {
     connection: ClientConnection,
     ready: boolean | null,
     host: boolean,
-    name: UnsafeString | null,
-    displayName: UnsafeString,
+    name: string,
+    displayName: string,
 }
 
 export default function LobbyPlayerList(): ReactElement {
@@ -24,7 +25,7 @@ export default function LobbyPlayerList(): ReactElement {
         state => {
             if (state.stateType === "lobby") {
                 return state.players.entries().map(([id, player]) => {
-                    const name = player.clientType.type === "player" ? player.clientType.name : null;
+                    const name = player.clientType.name as string;
                     return {
                         id,
                         clientType: player.clientType.type,
@@ -32,7 +33,7 @@ export default function LobbyPlayerList(): ReactElement {
                         connection: player.connection,
                         host: player.ready === "host",
                         name,
-                        displayName: name ?? "Spectator",
+                        displayName: encodeString(name),
                     }
                 })
             } else if (state.host !== null) {
@@ -44,11 +45,11 @@ export default function LobbyPlayerList(): ReactElement {
                         ready: null,
                         host: player.host,
                         name: player.clientType.type === "player"
-                            ? state.players[player.clientType.index].name
-                            : player.clientType.index.toString(),
+                            ? state.players[player.clientType.index].name as string
+                            : player.name as string,
                         displayName: player.clientType.type === "player"
-                            ? state.players[player.clientType.index].toString()
-                            : player.clientType.index.toString(),
+                            ? encodeString(state.players[player.clientType.index].toString())
+                            : encodeString(player.name),
                     }
                 })
             }
@@ -86,19 +87,25 @@ function LobbyPlayerListPlayer(props: Readonly<{ player: PlayerDisplayData }>): 
         ["playersHost", "lobbyClients", "yourId", "playersReady", "hostData"]
     )!;
 
-    return <li key={props.player.id} className={props.player.connection==="connected" ? "" : "keyword-dead"}>
+    const voice = useVoicePlayer({ roomClientId: props.player.id });
+
+    return <li key={props.player.id} className={`${props.player.connection==="connected" ? "" : "keyword-dead"} ${voice.speaking ? "voice-speaking" : ""}`}>
         <div>
             {props.player.connection === "couldReconnect" && <Icon>signal_cellular_connected_no_internet_4_bar</Icon>}
             {props.player.connection === "disconnected" && <Icon>sentiment_very_dissatisfied</Icon>}
             {props.player.host && <Icon>shield</Icon>}
             {props.player.ready && <Icon>check</Icon>}
             {(props.player.host === false && props.player.ready === false) && <Icon className="keyword-dead">schedule</Icon>}
+            {voice.available && (voice.inVoice
+                ? <Icon title={translate("voice.inVoice")}>headset_mic</Icon>
+                : <Icon className="keyword-dead" title={translate("voice.notInVoice")}>headset_off</Icon>)}
             {!host && <StyledText className={(props.player.host === false && props.player.ready === false) ? "keyword-dead" : ""}>
-                {encodeString(props.player.displayName)}
+                {props.player.displayName}
             </StyledText>}
             {host && <LobbyPlayerListPlayerRename {...props}/>}
         </div>
         <div>
+            <LobbyVoiceMuteButton roomClientId={props.player.id}/>
             {host && !props.player.host && <button
                 onClick={() => GAME_MANAGER.sendSetPlayerHostPacket(props.player.id)}
             ><Icon>add_moderator</Icon></button>}
@@ -110,15 +117,15 @@ function LobbyPlayerListPlayer(props: Readonly<{ player: PlayerDisplayData }>): 
 }
 
 function LobbyPlayerListPlayerRename(props: Readonly<{ player: PlayerDisplayData }>): ReactElement {
-    const [playerName, setPlayerName] = useState(props.player.name ?? "");
+    const [playerName, setPlayerName] = useState(props.player.name);
 
     useEffect(() => {
-        setPlayerName(props.player.name ?? "BUG")
+        setPlayerName(props.player.name)
     }, [props.player.name])
     
     return <FlushInput 
         className="lobby-player-list-player-rename"
-        value={playerName as string}
+        value={playerName}
         setValue={newName => setPlayerName(newName)}
         onConfirm={newName => {
             setPlayerName(newName);

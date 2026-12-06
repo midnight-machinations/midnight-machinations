@@ -48,6 +48,7 @@
     flex-direction: column;
     padding: 0.5rem;
     background-color: var(--background-color);
+    box-shadow: 0 0 10px rgba(from var(--text-color) / 0.2);
 }
 
 .settings-menu > div > section:last-child {
@@ -67,7 +68,7 @@
     border: .13rem solid var(--primary-border-color);
     border-top-color: var(--primary-border-shadow-color);
     border-left-color: var(--primary-border-shadow-color);
-    border-radius: 0.25rem;
+    border-radius: 0;
     gap: 0.25rem;
     padding: 0.25rem;
 }
@@ -98,4 +99,18 @@
     justify-content: space-between;
     gap: 0.5rem;
     margin-top: 0.25rem;
+}
+.user-settings-menu { width: min(70rem, 90vw); }
+.user-settings-menu > main.settings-menu > div { flex-basis: 17rem; min-width: 0; }
+.settings-voice-column .voice-menu { width: 100%; box-sizing: border-box; }
+
+.host-settings-menu {
+    width: min(52rem, 90vw);
+}
+
+.host-settings-menu > main > section {
+    flex: 1 1 17rem;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
 }

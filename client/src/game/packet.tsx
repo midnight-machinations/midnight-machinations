@@ -1,8 +1,9 @@
+import { VoiceSession } from "../voice/types";
 import { PhaseType, PlayerIndex, PhaseTimes, Tag, LobbyClientID, ChatGroup, PhaseState, LobbyClient, InsiderGroup, GameClient, UnsafeString, FastForwardSetting, WinCondition, Conclusion } from "./gameState.d"
 import { Grave, GraveIndex } from "./graveState"
 import { ChatMessage, ChatMessageIndex } from "../components/ChatMessage"
 import { RoleList, RoleOutline } from "./roleListState.d"
-import { Role, RoleState } from "./roleState.d"
+import { AbilityID, Role, RoleState } from "./roleState.d"
 import { KiraGuess } from "../menu/game/gameScreenContent/AbilityMenu/ControllerSelectionTypes/KiraSelectionMenu"
 import { ControllerInput, ControllerID, SavedController } from "./controllerInput"
 import { ListMapData } from "../ListMap"
@@ -15,9 +16,16 @@ export type LobbyPreviewData = {
 }
 
 export type ToClientPacket = {
+    type: "voiceEnabled",
+    enabled: boolean
+} | {
+    type: "voiceSession",
+    session: VoiceSession | null
+} | {
     type: "pong",
 } | {
     type: "hostData",
+    fastForward: FastForwardSetting,
     clients: ListMapData<LobbyClientID, GameClient>
 } | {
     type: "rateLimitExceeded",
@@ -141,14 +149,21 @@ export type ToClientPacket = {
     type: "yourCrossedOutOutlines",
     crossedOutOutlines: number[]
 } | {
-    type: "yourDeathNote", 
-    deathNote: UnsafeString | null
+    type: "yourCrossedOutRoles",
+    crossedOutRoles: ListMapData<Role, UnsafeString>
+} | {
+    type: "yourCallingCard", 
+    callingCard: UnsafeString | null
 } | {
     type: "yourRole",
     role: Role    
 } | {
-    type: "yourRoleState",
-    roleState: RoleState
+//     type: "yourRoleState",
+//     roleState: RoleState
+// } | {
+    type: "abilityState",
+    abilityId: AbilityID,
+    abilityState: RoleState | null
 } | {
     type: "yourVoteFastForwardPhase",
     fastForward: FastForwardSetting
@@ -201,6 +216,9 @@ export type SynopsisCrumb = {
 )
 
 export type ToServerPacket = {
+    type: "setVoiceEnabled",
+    enabled: boolean
+} | {
     type: "ping",
 } | {
     type: "lobbyListRequest",
@@ -284,8 +302,14 @@ export type ToServerPacket = {
     type: "saveCrossedOutOutlines",
     crossedOutOutlines: number[]
 } | {
-    type: "saveDeathNote", 
-    deathNote: string | null
+    type: "setCrossedOutRole",
+    role: Role,
+    reason: string | null
+} | {
+    type: "restoreCrossedOutRoles"
+} | {
+    type: "saveCallingCard", 
+    callingCard: string | null
 } | {
     type: "leave",
 } | {
@@ -313,6 +337,7 @@ export type ToServerPacket = {
     type: "hostForceEndGame",
 } | {
     type: "hostForceSkipPhase",
+    fastForward: FastForwardSetting,
 } | {
     type: "hostForceSetPlayerName",
     id: number,

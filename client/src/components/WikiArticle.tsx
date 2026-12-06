@@ -16,7 +16,7 @@ import DUMMY_ROLE_LIST from "../resources/dummyRoleList.json";
 import Masonry from "react-responsive-masonry";
 import { Button } from "./Button";
 
-function WikiStyledText(props: Omit<StyledTextProps, 'markdown' | 'playerKeywordData'>): ReactElement {
+export function WikiStyledText(props: Omit<StyledTextProps, 'markdown' | 'playerKeywordData'>): ReactElement {
     return <StyledText {...props} markdown={true} playerKeywordData={DUMMY_NAMES_KEYWORD_DATA} roleListKeywordData={DUMMY_ROLE_LIST_KEYWORD_DATA}/>
 }
 
@@ -204,7 +204,7 @@ export function PageCollection(props: Readonly<{
             />
         })}
         {props.noLinks && props.pages.map((page) => {
-            return <div key={page} className={"placard " + (wikiPageIsEnabled(page, props.enabledRoles, props.enabledModifiers, props.wikiDisabledFilter) ? "" : "keyword-disabled")}>
+            return <div key={page} className={"wiki-page-button placard " + (wikiPageIsEnabled(page, props.enabledRoles, props.enabledModifiers, props.wikiDisabledFilter) ? "" : "keyword-disabled")}>
                 <StyledText noLinks={true}>{getArticleTitle(page)}</StyledText>
             </div>
         })}
@@ -219,7 +219,7 @@ function PageButton(props: Readonly<{
 }>): ReactElement {
     return <Button 
         key={props.page}
-        className={wikiPageIsEnabled(props.page, props.enabledRoles, props.enabledModifiers, props.wikiDisabledFilter) ? "" : "keyword-disabled"} 
+        className={"wiki-page-button" + (wikiPageIsEnabled(props.page, props.enabledRoles, props.enabledModifiers, props.wikiDisabledFilter) ? "" : "keyword-disabled")} 
         onClick={() => GAME_MANAGER.setWikiArticle(props.page)}
         tooltip={props.page}
     >
