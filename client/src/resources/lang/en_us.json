@@ -1733,7 +1733,7 @@
     "wiki.article.standard.chatGroup.title:var.0": "Chat Groups",
     "wiki.article.standard.chatGroup.title:var.1": "Chatgroup",
     "wiki.article.standard.chatGroup.title:var.2": "Chatgroups",
-    "wiki.article.standard.chatGroup.text": "All messages are either private or sent one of these chat groups\n - All 🔊 (The icon doesn't display next to messages, You are allowed to speak out loud if you can send to \"All\" chat) \n - Dead 💀\n - Syndicate 🌹\n - Cult 🕯️\n - Jail 🔒\n - Interview 📝\n\n Players can be in multiple chat groups at once, or even read chat groups they are not in.\n - 🔇 Means you are not in the \"All\" chat group and are *not allowed to speak out loud*\n - 🔮 means that a living player sent a message to the dead chat group\n - ✉️ means that the message was sent privately",
+    "wiki.article.standard.chatGroup.text": "All messages are either private or sent one of these chat groups\n - All 🔊 (The icon doesn't display next to messages, You are allowed to speak out loud if you can send to \"All\" chat) \n - Dead 💀\n - Syndicate 🌹\n - Cult 🕯️\n - Jail 🔒\n - Interview 📝\n - Spectator 👁️ (Only spectators can send or read it)\n\n Players can be in multiple chat groups at once, or even read chat groups they are not in.\n - 🔇 Means you are not in the \"All\" chat group and are *not allowed to speak out loud*\n - 🔮 means that a living player sent a message to the dead chat group\n - ✉️ means that the message was sent privately",
     "wiki.article.standard.fastForward.title": "Fast Forward",
     "wiki.article.standard.fastForward.title:var.0": "Fast Forwarded",
     "wiki.article.standard.fastForward.title:var.1": "Fast Forwarding",
