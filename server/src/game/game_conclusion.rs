@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::{game::components::insider_group::InsiderGroupID, vec_set::VecSet};
+use crate::{game::components::insider_group::InsiderGroupID, vec_set::{vec_set, VecSet}};
 
 use super::{components::win_condition::WinCondition, player::PlayerReference, role::Role, role_list::RoleSet, Game};
 
@@ -16,13 +16,14 @@ pub enum GameConclusion {
     Politician,
 
     NiceList,
-    NaughtyList,
 
     Draw
 }
 impl GameConclusion {
     pub fn all()->Vec<GameConclusion>{
         vec![
+            GameConclusion::NiceList,
+
             GameConclusion::Town,
             GameConclusion::Mafia,
             GameConclusion::Cult,
@@ -31,15 +32,13 @@ impl GameConclusion {
 
             GameConclusion::Politician,
 
-            GameConclusion::NiceList,
-            GameConclusion::NaughtyList,
-
             GameConclusion::Draw
         ]
     }
     
-    ///either return Some(EndGameCondition) or None (if the game is not over yet)
-    pub fn game_is_over_game(game: &Game)->Option<GameConclusion> {
+    /// Returns every conclusion reached, or None if the game is not over yet.
+    /// The set is never empty.
+    pub fn game_is_over_game(game: &Game)->Option<VecSet<GameConclusion>> {
         Self::game_is_over(
             PlayerReference::all_players(game)
                 .map(|p|GameOverCheckPlayer::from_player(game, p))
@@ -47,7 +46,9 @@ impl GameConclusion {
         )
     }
 
-    pub fn game_is_over(players: Vec<GameOverCheckPlayer>)->Option<GameConclusion>{
+    /// Returns every conclusion reached, or None if the game is not over yet.
+    /// The set is never empty.
+    pub fn game_is_over(players: Vec<GameOverCheckPlayer>)->Option<VecSet<GameConclusion>>{
         //Special wildcard case
         if
             players.iter().all(|player|matches!(player.role, Role::Wildcard|Role::TrueWildcard)) && 
@@ -58,20 +59,26 @@ impl GameConclusion {
         
         //if nobody is left to hold game hostage
         if !players.iter().any(|player| player.keeps_game_running()){
-            return Some(GameConclusion::Draw);
+            return Some(vec_set![GameConclusion::Draw]);
         }
 
-        //find one end game condition that everyone agrees on
-        GameConclusion::all().into_iter().find(|resolution| 
+        //find every end game condition that everyone agrees on
+        let mut conclusions: VecSet<GameConclusion> = GameConclusion::all().into_iter().filter(|resolution| 
             players
                 .iter()
                 .filter(|p|p.keeps_game_running())
-                .all(|p|p.win_condition.friends_with_conclusion(*resolution))
-        )
+                .all(|p|p.win_condition.relationship_with_conclusion(*resolution).is_allies())
+        ).collect();
+
+        if conclusions.is_empty() {
+            None
+        } else {
+            Some(conclusions)
+        }
     }
 
-    pub fn get_premature_conclusion(game: &Game) -> GameConclusion {
-        GameConclusion::game_is_over_game(game).unwrap_or(GameConclusion::Draw)
+    pub fn get_premature_conclusions(game: &Game) -> VecSet<GameConclusion> {
+        GameConclusion::game_is_over_game(game).unwrap_or_else(|| vec_set![GameConclusion::Draw])
     }
 }
 impl PlayerReference{
@@ -105,7 +112,7 @@ impl GameOverCheckPlayer{
         if !self.alive {return false;}
         if self.insider_groups.contains(&InsiderGroupID::Mafia) {return true;}  //will get SK or gun
         if self.insider_groups.contains(&InsiderGroupID::Cult) {return true;}   //will get converted to apostle, so can kill
-        if self.win_condition.is_loyalist_for(GameConclusion::Town) {return true;}  //"can vote", need this or else theres no other team
+        if self.win_condition.relationship_with_conclusion(GameConclusion::Town).is_allies() {return true;}  //"can vote", need this or else theres no other team
         
         //Role can kill / convert
         if
@@ -114,7 +121,7 @@ impl GameOverCheckPlayer{
         {
             true
         }else{
-            matches!(self.role, Role::Apostle | Role::Zealot | Role::Krampus | Role::Politician)
+            matches!(self.role, Role::Apostle | Role::Zealot | Role::Politician)
         }
     }
 }

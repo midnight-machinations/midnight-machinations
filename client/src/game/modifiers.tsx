@@ -3,7 +3,7 @@ import { Role } from "./roleState.d";
 
 export const MODIFIERS = [
     "obscuredGraves",
-    "skipDay1",
+    "skipToDay2",
     "deadCanChat", "abstaining",
     "noDeathCause",
     "roleSetGraveKillers", "autoGuilty", 
@@ -13,7 +13,7 @@ export const MODIFIERS = [
     "unscheduledNominations",
     "hiddenNominationVotes", "hiddenVerdictVotes",
     "forfeitNominationVote", "randomPlayerNames",
-    "customRoleLimits"
+    "customRoleLimits", "lessFeedback"
 ] as const;
 
 export type ModifierID = (typeof MODIFIERS)[number];
@@ -21,7 +21,7 @@ export type ModifierID = (typeof MODIFIERS)[number];
 export type ModifierState = {
     type: "obscuredGraves"
 } | {
-    type: "skipDay1"
+    type: "skipToDay2"
 } | {
     type: "deadCanChat"
 } | {
@@ -56,6 +56,8 @@ export type ModifierState = {
     type: "forfeitNominationVote"
 } | {
     type: "randomPlayerNames"
+} | {
+    type: "lessFeedback"
 } | {
     type: "customRoleLimits",
     limits: ListMapData<Role, number>

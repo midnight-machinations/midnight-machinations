@@ -25,7 +25,7 @@ export default function StartMenu(): ReactElement {
         <main>
             <div className="satellite">
                 <div className="left">
-                    <Button onClick={async () => {
+                    <Button className="brand" onClick={async () => {
                         setAnchorContent(<LoadingScreen type="default"/>);
                         if (await GAME_MANAGER.setOutsideLobbyState()) {
                             setAnchorContent(<PlayMenu/>);
@@ -39,7 +39,9 @@ export default function StartMenu(): ReactElement {
                         <Icon>settings</Icon> {translate("menu.settings.title")}
                     </Button>
                 </div>
-                <div className="center"/>
+                <div className="center glitch-image">
+                    <div className="logo"/>
+                </div>
                 <div className="right">
                     <Button onClick={() => setCoverCard(<GameModesEditor/>)}>
                         <Icon>edit</Icon> {translate("menu.globalMenu.gameSettingsEditor")}
@@ -58,7 +60,6 @@ export default function StartMenu(): ReactElement {
                 <Icon>public</Icon> Discord
             </Button>
             <Button onClick={()=>{setAnchorContent(<Credits/>)}}>{translate("credits")}</Button>
-            <a className="button" href="https://mafia.dev.jackpapel.com">Dev (Experimental)</a>
         </footer>
     </div>
 }

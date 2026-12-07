@@ -33,7 +33,7 @@ impl RoleStateTrait for Detective {
             
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -50,7 +50,7 @@ impl Detective {
         }else if Aura::innocent(game, midnight_variables, player_ref){
             false
         }else{
-            !player_ref.win_condition(game).friends_with_conclusion(GameConclusion::Town)
+            player_ref.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_enemies()
         }
     }
 }

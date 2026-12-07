@@ -30,15 +30,19 @@ pub enum Ready {
 #[serde(tag = "type")]
 #[serde(rename_all = "camelCase")]
 pub enum LobbyClientType{
-    Spectator{
-        name: String,
-    },
+    Spectator { name: String },
     Player{
         name: String,
     }
 }
 
 impl LobbyClient {
+    pub fn name(&self) -> &String {
+        match &self.client_type {
+            LobbyClientType::Player { name } | LobbyClientType::Spectator { name } => name,
+        }
+    }
+
     pub fn new(name: String, connection: ClientSender, host: bool)->Self{
         LobbyClient{
             connection: ClientConnection::Connected(connection),
@@ -62,9 +66,7 @@ impl LobbyClient {
                 LobbyClient{
                     connection: spectator.connection(game),
                     ready: if game_client.host { Ready::Host } else { Ready::Ready },
-                    client_type: LobbyClientType::Spectator{
-                        name: spectator.name(game).unwrap_or_else(|| "Spectator".to_string())
-                    },
+                    client_type: LobbyClientType::Spectator { name: spectator.name(game) },
                     last_message_times: VecDeque::new()
                 }
             }

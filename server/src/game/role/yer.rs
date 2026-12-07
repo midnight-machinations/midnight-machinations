@@ -1,5 +1,5 @@
 use serde::Serialize;
-use crate::game::prelude::*;
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -42,14 +42,12 @@ impl RoleStateTrait for Yer {
             if !chose_to_convert {
                 if priority != OnMidnightPriority::Kill {return}
 
-                target_ref.try_night_kill_single_attacker(
-                    actor_ref,
-                    game,
-                    midnight_variables,
-                    GraveKiller::Role(Role::Yer),
-                    AttackPower::ArmorPiercing,
-                    true
-                );
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Yer)
+                    .power(AttackPower::ArmorPiercing)
+                    .leave_calling_card()
+                    .attack(game, midnight_variables, target_ref);
             } else {
                 if priority != OnMidnightPriority::Convert {return}
                 if self.star_passes_remaining == 0 {return}
@@ -76,14 +74,12 @@ impl RoleStateTrait for Yer {
                     old_role: target_ref.role(game),
                 })));
 
-                actor_ref.try_night_kill_single_attacker(
-                    actor_ref,
-                    game,
-                    midnight_variables,
-                    GraveKiller::Role(Role::Yer),
-                    AttackPower::ProtectionPiercing,
-                    true
-                );
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Yer)
+                    .power(AttackPower::ProtectionPiercing)
+                    .leave_calling_card()
+                    .attack(game, midnight_variables, actor_ref);
 
                 actor_ref.edit_role_ability_helper(game, self);
             }
@@ -106,7 +102,7 @@ impl RoleStateTrait for Yer {
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Yer, 2))
                 .single_role_selection_typical(game, |_|true)
-                .default_selection(RoleListSelection(vec!(self.old_role)))
+                .default_selection(RoleListSelection(vec![self.old_role]))
                 .add_grayed_out_condition(
                     self.star_passes_remaining == 0 ||
                     actor_ref.ability_deactivated_from_death(game) ||
@@ -116,7 +112,7 @@ impl RoleStateTrait for Yer {
                 .build_map()
         ])
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

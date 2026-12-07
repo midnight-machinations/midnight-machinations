@@ -1,6 +1,5 @@
 import { useGameState, usePlayerNames, usePlayerState } from "../../../../components/useHooks";
-import React, { ReactElement } from "react";
-import AuditorMenu from "./RoleSpecificMenus/AuditorMenu";
+import { ReactElement } from "react";
 import Counter from "../../../../components/Counter";
 import StyledText from "../../../../components/StyledText";
 import translate from "../../../../game/lang";
@@ -16,13 +15,18 @@ import ChatElement, { encodeString } from "../../../../components/ChatMessage";
     
 
 export default function RoleSpecificSection(): ReactElement{
-    const roleStates = usePlayerState(
-        playerState => [...playerState.roleStates.values()],
-        ["yourRoleState", "tick"]
+    // const roleStates = usePlayerState(
+    //     playerState => [...playerState.roleStates.values()],
+    //     ["yourRoleState", "tick"]
+    // )!;
+
+    const abilityStates = usePlayerState(
+        playerState => [...playerState.abilityStates.values()],
+        ["abilityState", "tick"]
     )!;
 
     return <>{
-        roleStates.map((roleState)=><OneRoleSpecificSection roleState={roleState}/>)
+        abilityStates.map((abilityState)=><OneRoleSpecificSection roleState={abilityState}/>)
     }</>;
 }
 function OneRoleSpecificSection(props: Readonly<{
@@ -69,8 +73,8 @@ function roleSpecificSectionInner(
     let maxChargesCounter = abilityChargesCounter(numPlayers);
 
     switch(roleState.type){
-        case "auditor":
-            return <AuditorMenu roleState={roleState}/>;
+        // case "auditor":
+        //     return <AuditorMenu roleState={roleState}/>;
         case "hypnotist":
             return <HypnotistMenu roleState={roleState}/>;
         case "jailor": 
@@ -115,9 +119,9 @@ function roleSpecificSectionInner(
             </div>;
         case "vigilante":
             switch(roleState.state.type){
-                case "willSuicide":
+                case "killedTownie":
                     return <div className="role-information">
-                        <StyledText>{translate("role.vigilante.roleDataText.suicide")}</StyledText>
+                        <StyledText>{translate("role.vigilante.roleDataText.killedTownie")}</StyledText>
                     </div>
                 case "notLoaded":
                     return <div className="role-information">
@@ -139,6 +143,13 @@ function roleSpecificSectionInner(
                 current={roleState.alertsRemaining}
             >
                 <StyledText>{translate("role.veteran.roleDataText", roleState.alertsRemaining)}</StyledText>
+            </Counter>
+        case "santaClaus":
+            return <Counter
+                max={Math.floor(numPlayers / 2)}
+                current={roleState.chargesRemaining}
+            >
+                <StyledText>{translate("role.santaClaus.roleDataText", roleState.chargesRemaining)}</StyledText>
             </Counter>
         case "armorsmith":
             return <Counter

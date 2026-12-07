@@ -14,7 +14,7 @@ use crate::{
     websocket_connections::connection::ClientSender
 };
 
-use super::{lobby_client::{LobbyClient, LobbyClientType, Ready}, Lobby};
+use super::{lobby_client::{LobbyClientType, Ready}, Lobby};
 
 pub enum LobbyClientMessageResult {
     StartGame(Box<Game>),
@@ -29,11 +29,10 @@ impl Lobby {
                 let text = text.trim_newline().trim_whitespace().truncate(100);
                 if text.is_empty() {break 'packet_match}
                 
-                let name = match self.clients.get(&room_client_id) {
-                    Some(LobbyClient { client_type: LobbyClientType::Player { name }, .. }) => name.clone(),
-                    Some(LobbyClient { client_type: LobbyClientType::Spectator { name }, .. }) => name.clone(),
-                    _ => break 'packet_match
+                let Some(client) = self.clients.get(&room_client_id) else {
+                    break 'packet_match
                 };
+                let name = client.name().clone();
 
                 self.send_to_all(ToClientPacket::AddChatMessages { chat_messages: vec_map![(
                     self.chat_message_index,
@@ -45,28 +44,13 @@ impl Lobby {
                 self.chat_message_index = self.chat_message_index.saturating_add(1);
             }
             ToServerPacket::SetSpectator { spectator } => {
-                let all_names = self.clients.values().map(|p| {
-                    match &p.client_type {
-                        LobbyClientType::Player { name } => name.clone(),
-                        LobbyClientType::Spectator { name } => name.clone(),
-                    }
-                }).collect::<Vec<_>>();
-
-                if let Some(player) = self.clients.get_mut(&room_client_id){
-                    match &player.client_type {
-                        LobbyClientType::Spectator { name } => {
-                            if !spectator {
-                                let new_name = name_validation::sanitize_name(name.clone(), &all_names);
-                                player.client_type = LobbyClientType::Player { name: new_name}
-                            }
-                        },
-                        LobbyClientType::Player { name } => {
-                            if spectator {
-                                let new_name = name_validation::sanitize_name(name.clone(), &all_names);
-                                player.client_type = LobbyClientType::Spectator { name: new_name };
-                            }
-                        },
-                    }
+                if let Some(client) = self.clients.get_mut(&room_client_id) {
+                    let name = client.name().clone();
+                    client.client_type = if spectator {
+                        LobbyClientType::Spectator { name }
+                    } else {
+                        LobbyClientType::Player { name }
+                    };
                 }
 
                 self.set_rolelist_length();
@@ -152,9 +136,9 @@ impl Lobby {
                         },
                         LobbyClientType::Spectator { ref name } => {
                             game_spectator_params.push(SpectatorInitializeParameters{
+                                name: name.clone(),
                                 host: lobby_client.is_host(),
                                 connection: lobby_client.connection,
-                                name: name.clone(),
                             });
                             if let Some(new_spectator_index) = next_spectator_index.checked_add(1) {
                                 next_spectator_index = new_spectator_index;

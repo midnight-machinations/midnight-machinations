@@ -1,5 +1,5 @@
 use serde::Serialize;
-use crate::game::{prelude::*, role::godfather::Godfather};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*, role::godfather::Godfather};
 
 
 #[derive(Debug, Clone, Serialize)]
@@ -62,9 +62,10 @@ impl RoleStateTrait for Counterfeiter {
             },
             OnMidnightPriority::Kill => {
                 let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Counterfeiter) else {return};
-                target_ref.try_night_kill_single_attacker(
-                    actor_ref, game, midnight_variables, GraveKiller::RoleSet(RoleSet::Mafia), AttackPower::Basic, false
-                );
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(RoleSet::Mafia)
+                    .attack(game, midnight_variables, target_ref);
             },
             OnMidnightPriority::Investigative => {
                 if let Some(forged_ref) = self.forged_ref && forged_ref.night_died(midnight_variables) {
@@ -78,7 +79,7 @@ impl RoleStateTrait for Counterfeiter {
             _ => {}
         }
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -90,7 +91,7 @@ impl RoleStateTrait for Counterfeiter {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Counterfeiter, 0))
-                .single_player_selection_typical(actor_ref, false, false)
+                .single_player_selection_typical(actor_ref, chose_no_forge(game, actor_ref), true)
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(game.day_number() <= 1)
                 .build_map(),
@@ -98,7 +99,7 @@ impl RoleStateTrait for Counterfeiter {
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Counterfeiter, 1))
                 .single_role_selection_typical(game, |_|true)
-                .default_selection(RoleListSelection(vec!(Role::Counterfeiter)))
+                .default_selection(RoleListSelection(vec![Role::Counterfeiter]))
                 .add_grayed_out_condition(
                     self.forges_remaining == 0 ||
                     actor_ref.ability_deactivated_from_death(game)

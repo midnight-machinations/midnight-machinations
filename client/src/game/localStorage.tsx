@@ -44,6 +44,55 @@ export function loadReconnectData(): {
     return null;
 }
 
+export type Streak = {
+    format: CurrentFormat,
+    // ms since unix epoch
+    lastPlayed: number | null,
+    length: number
+}
+
+function getDefaultStreak(): Streak {
+    return {
+        format: "initial",
+        lastPlayed: null,
+        length: 0
+    }
+}
+
+export function loadStreak(): unknown {
+    const data = localStorage.getItem("streak");
+    if (data !== null) {
+        try {
+            return JSON.parse(data);
+        } catch {
+            return null;
+        }
+    }
+    return getDefaultStreak();
+}
+export function loadStreakParsed(): Streak {
+    const result = parseFromJson("Streak", loadStreak());
+    if(result.type === "failure") {
+        return getDefaultStreak();
+    }else{
+        return result.value;
+    }
+}
+export function saveStreak(newStreak: Partial<Streak>) {
+    const currentStreak = parseFromJson("Streak", loadStreak());
+
+    if(currentStreak.type === "failure") {
+        localStorage.setItem("streak", JSON.stringify({
+            ...getDefaultStreak(),
+            ...newStreak,
+        }));
+    }else{
+        localStorage.setItem("streak", JSON.stringify({
+            ...currentStreak.value,
+            ...newStreak,
+        }));
+    }
+}
 
 
 export type Settings = {
@@ -56,6 +105,7 @@ export type Settings = {
     maxMenus: number;
     menuOrder: ListMapData<ContentMenu, boolean>,
     headerEnabled?: boolean,
+    scanlineIntensity: number,
 };
 
 export type RoleSpecificMenuType = "playerList" | "standalone";
@@ -95,7 +145,7 @@ export function getDefaultSettings(): Readonly<Settings> {
     }
 
     return {
-        format: "v6",
+        format: "2026-10-23-add-scanline-intensity",
         volume: 0.5,
         fontSize: 1,
         accessibilityFont: false,
@@ -103,6 +153,7 @@ export function getDefaultSettings(): Readonly<Settings> {
         defaultName: null,
         maxMenus: mobile ? 1 : 6,
         menuOrder: menuOrder,
+        scanlineIntensity: 50,
     }
 }
 export function loadSettings(): unknown {

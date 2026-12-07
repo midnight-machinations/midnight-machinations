@@ -17,7 +17,7 @@ impl RoleStateTrait for Impostor {
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         Godfather::night_kill_ability(game, midnight_variables, actor_ref, priority, Role::Impostor);
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -29,14 +29,14 @@ impl RoleStateTrait for Impostor {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Impostor, 0))
-                .single_player_selection_typical(actor_ref, false, false)
+                .single_player_selection_typical(actor_ref, false, true)
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(game.day_number() <= 1)
                 .build_map(),
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Impostor, 1))
                 .single_role_selection_typical(game, |_|true)
-                .default_selection(RoleListSelection(vec!(Role::Impostor)))
+                .default_selection(RoleListSelection(vec![Role::Impostor]))
                 .add_grayed_out_condition(actor_ref.ability_deactivated_from_death(game))
                 .allow_players([actor_ref])
                 .build_map()
@@ -53,8 +53,8 @@ impl RoleStateTrait for Impostor {
             let grave = grave.deref_mut(game);
             grave.information = match grave.information.clone() {
                 GraveInformation::Obscured => GraveInformation::Obscured,
-                GraveInformation::Normal {will, death_cause, death_notes, .. } => {
-                    GraveInformation::Normal { role, will, death_cause, death_notes } 
+                GraveInformation::Normal {alibi: will, death_causes: death_cause, calling_cards, .. } => {
+                    GraveInformation::Normal { role, alibi: will, death_causes: death_cause, calling_cards } 
                 },
             };
         }

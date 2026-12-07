@@ -1,0 +1,322 @@
+/* Game results popup, styled after the terminal theme: square edges, theme variables only */
+
+.game-results {
+    --results-accent: var(--focus-outline-color);
+    --results-dim: rgb(from var(--text-color) r g b / 0.6);
+
+    width: 60rem;
+    height: min(40rem, 85vh);
+
+    display: flex;
+    flex-direction: row;
+}
+
+/* The global `* { text-align: center }` rule applies to every element, so set alignment on descendants too.
+   Graves keep their own centered layout. */
+.game-results .story .beat,
+.game-results .story .beat *:not(.grave, .grave *),
+.game-outcome,
+.game-outcome *,
+.streak-status,
+.streak-status *,
+.streak-goal-label {
+    text-align: left;
+}
+
+/* ---------- Recap timeline ---------- */
+
+.game-results > .game-summary {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.game-summary-heading {
+    margin: 0;
+    padding: .6rem 1rem;
+    text-align: left;
+    font-size: 1.25rem;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    border-bottom: .13rem solid var(--primary-border-color);
+    background: var(--primary-color);
+}
+
+.game-summary-heading::before {
+    content: "> ";
+    color: var(--results-accent);
+}
+
+.game-results .story {
+    flex-grow: 1;
+    margin: 0;
+    padding: 1rem 1.5rem 1rem 1rem;
+    list-style: none;
+    overflow: auto;
+}
+
+.beat-row {
+    display: grid;
+    grid-template-columns: 5.5rem 1.25rem minmax(0, 1fr);
+    column-gap: .5rem;
+}
+
+.beat-time {
+    padding-top: .55rem;
+    text-align: right;
+    color: var(--results-dim);
+    letter-spacing: .05em;
+    white-space: nowrap;
+}
+
+/* Connector line, with a square node level with the first line of the beat */
+.beat-rail {
+    position: relative;
+}
+
+.beat-rail::before {
+    content: "";
+    position: absolute;
+    left: calc(50% - .065rem);
+    top: 0;
+    bottom: 0;
+    border-left: .13rem dashed var(--primary-border-color);
+}
+
+.beat-row:first-child .beat-rail::before { top: .9rem; }
+.beat-row:last-child .beat-rail::before { bottom: auto; height: .9rem; }
+
+.beat-rail::after {
+    content: "";
+    position: absolute;
+    top: .6rem;
+    left: calc(50% - .35rem);
+    width: .7rem;
+    height: .7rem;
+    background: var(--results-accent);
+}
+
+.game-results .story .beat {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    margin-bottom: .75rem;
+    padding: .5rem .75rem;
+    border: .13rem solid var(--primary-border-color);
+    border-right-color: var(--primary-border-shadow-color);
+    border-bottom-color: var(--primary-border-shadow-color);
+    border-radius: 0;
+    background: var(--secondary-color);
+    text-align: left;
+}
+
+.game-results .story .beat .grave {
+    align-self: flex-start;
+}
+
+/* ---------- Side panel: outcome + streak ---------- */
+
+.game-results > .personal-summary {
+    flex: 0 0 19rem;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+    border-left: .13rem solid var(--primary-border-color);
+    background: var(--secondary-color);
+}
+
+.game-outcome {
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    padding: 1.1rem 2.25rem 1.1rem 1rem;
+    border-bottom: .13rem solid var(--primary-border-color);
+    background: var(--primary-color);
+}
+
+.game-outcome-title {
+    margin: 0;
+    text-align: left;
+    font-size: 1rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--results-dim);
+}
+
+.game-outcome-title::before {
+    content: "> ";
+}
+
+.game-outcome-title::after {
+    content: "_";
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .game-outcome-title::after {
+        animation: game-results-blink 1s infinite;
+    }
+}
+
+@keyframes game-results-blink {
+    0%, 49% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+
+.game-outcome-result {
+    font-size: 2rem;
+    line-height: 1.1;
+}
+
+.game-outcome.won .game-outcome-result {
+    color: var(--results-accent);
+}
+
+.game-outcome.lost .game-outcome-result {
+    color: var(--text-color);
+}
+
+.streak-tracker {
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.25rem;
+    padding: 1.25rem 1rem;
+}
+
+.streak-headline {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+}
+
+.streak-tracker .streak-flame {
+    font-size: 5.5rem;
+    color: var(--results-accent);
+    font-variation-settings: "FILL" 1;
+}
+
+.streak-count {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.streak-count strong {
+    font-size: 5.5rem;
+    font-weight: normal;
+    color: var(--results-accent);
+}
+
+.streak-count span {
+    color: var(--results-dim);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.streak-status {
+    margin: 0;
+    padding: .5rem .75rem;
+    border-left: .2rem solid var(--results-accent);
+    background: var(--background-color);
+    text-align: left;
+}
+
+.streak-goal {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+}
+
+.streak-goal-label {
+    color: var(--results-dim);
+}
+
+.streak-week-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: .35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.streak-week {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: .13rem solid var(--primary-border-color);
+    background: var(--background-color);
+    color: var(--results-dim);
+}
+
+.streak-week.complete,
+.streak-week.current {
+    border-color: var(--results-accent);
+    background: rgb(from var(--results-accent) r g b / 0.2);
+    color: var(--text-color);
+}
+
+.streak-week.current {
+    background: var(--results-accent);
+    color: var(--background-color);
+}
+
+.streak-week.next {
+    border-style: dashed;
+    border-color: var(--results-accent);
+    color: var(--text-color);
+}
+
+.streak-week.upcoming {
+    opacity: .6;
+}
+
+.summary-below-indicator {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    padding: .5rem;
+    color: var(--results-dim);
+}
+
+/* ---------- Narrow screens: stack outcome + streak above the recap ---------- */
+
+@media only screen and (max-width: 600px) {
+    .game-results {
+        flex-direction: column;
+        overflow: auto;
+    }
+
+    .game-results > .personal-summary {
+        flex: 0 0 auto;
+        height: auto;
+        overflow: visible;
+        border-left: none;
+        border-bottom: .13rem solid var(--primary-border-color);
+    }
+
+    .game-results > .game-summary {
+        flex: 0 0 auto;
+        height: auto;
+        order: 1;
+    }
+
+    .game-results .story {
+        overflow: visible;
+        padding: .75rem;
+    }
+
+    .beat-row {
+        grid-template-columns: 4rem 1rem minmax(0, 1fr);
+        column-gap: .35rem;
+    }
+}

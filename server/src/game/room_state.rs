@@ -16,6 +16,7 @@ use crate::game::spectator::spectator_pointer::SpectatorPointer;
 use crate::game::spectator::SpectatorInitializeParameters;
 use crate::game::Game;
 use crate::game::GameOverReason;
+use crate::vec_set::vec_set;
 use crate::packet::RejectJoinReason;
 use crate::packet::RoomPreviewData;
 use crate::packet::ToClientPacket;
@@ -32,13 +33,13 @@ impl RoomState for Game {
             return RoomTickResult { close_room: false }
         }
 
-        if let Some(conclusion) = GameConclusion::game_is_over_game(self) {
-            OnGameEnding::new(conclusion).as_invokable().invoke(self);
+        if let Some(conclusions) = GameConclusion::game_is_over_game(self) {
+            OnGameEnding::new(conclusions).as_invokable().invoke(self);
         }
 
         if self.phase_machine.day_number == u8::MAX {
             self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { 
-                synopsis: SynopsisTracker::get(self, GameConclusion::Draw)
+                synopsis: SynopsisTracker::get(self, vec_set![GameConclusion::Draw])
             });
             self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::ReachedMaxDay });
             self.ticking = false;
@@ -82,10 +83,13 @@ impl RoomState for Game {
 
         self.ensure_host_exists(None);
 
+        let taken_names = PlayerReference::all_players(self).map(|p| p.name(self).clone())
+            .chain(self.spectators.iter().map(|s| s.name.clone())).collect::<Vec<_>>();
+        let name = crate::room::name_validation::sanitize_name(String::new(), &taken_names);
         let new_spectator = self.join_spectator(SpectatorInitializeParameters {
+            name,
             connection: ClientConnection::Connected(send.clone()),
             host: is_host,
-            name: "Spectator".to_string(),
         })?;
         
         let new_client = GameClient::new_spectator(new_spectator, is_host);

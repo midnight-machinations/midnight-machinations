@@ -31,6 +31,7 @@ use crate::game::abilities_component::Abilities;
 use crate::game::chat::PlayerChatGroups;
 use crate::game::components::blocked::BlockedComponent;
 use crate::game::components::fast_forward::FastForwardComponent;
+use crate::game::components::hide_votes_message::HideVotesMessage;
 use crate::game::components::pitchfork_item::PitchforkItemComponent;
 use crate::game::components::role::RoleComponent;
 use crate::game::components::role_reveal::RevealedPlayersComponent;
@@ -91,7 +92,7 @@ use self::verdict::Verdict;
 
 pub struct Game {
     room_name: String,
-    clients: VecMap<RoomClientID, GameClient>,
+    pub(crate) clients: VecMap<RoomClientID, GameClient>,
     pub settings : Settings,
 
     pub spectators: Vec<Spectator>,
@@ -111,6 +112,7 @@ pub struct Game {
     
     
     //components with data
+    pub hide_votes_message: HideVotesMessage,
     pub player_chat_groups: PlayerChatGroups,
     pub revealed_players: RevealedPlayersComponent,
     pub graves: Graves,
@@ -135,6 +137,7 @@ pub struct Game {
     pub win_condition: WinConditionComponent,
     pub role: RoleComponent,
     pub fast_forward: FastForwardComponent,
+    pub host_fast_forward: components::fast_forward::FastForwardSetting,
     pub chat_messages: ChatComponent
 }
 
@@ -160,10 +163,6 @@ pub enum GameOverReason {
 type Assignments = VecMap<PlayerReference, OutlineAssignment>;
 
 impl Game {
-    pub const DISCONNECT_TIMER_SECS: u16 = 60 * 2;
-
-    
-
     #[expect(clippy::cast_possible_truncation, reason = "Game can only have 255 players maximum")]
     pub fn num_players(&self) -> u8 {
         self.players.len() as u8
@@ -236,8 +235,7 @@ impl Game {
         if start_trial_instantly && let Some(player_on_trial) = voted_player {
             PhaseStateMachine::next_phase(self, Some(PhaseState::Testimony {
                 trials_left: trials_left.saturating_sub(1), 
-                player_on_trial, 
-                nomination_time_remaining: self.phase_machine.get_time_remaining()
+                player_on_trial
             }));
         }
 
@@ -385,9 +383,13 @@ impl Game {
     }
     
     fn resend_host_data(&self, connection: &ClientConnection) {
-        connection.send_packet(ToClientPacket::HostData { clients: self.clients.iter()
+        connection.send_packet(ToClientPacket::HostData { fast_forward: self.host_fast_forward.clone(), clients: self.clients.iter()
             .map(|(id, client)| {
                 (*id, HostDataPacketGameClient {
+                    name: match client.client_location {
+                        GameClientLocation::Player(player) => player.name(self).clone(),
+                        GameClientLocation::Spectator(spectator) => spectator.name(self),
+                    },
                     client_type: client.client_location.clone(),
                     connection: match client.client_location {
                         GameClientLocation::Player(player) => player.connection(self).clone(),
@@ -424,6 +426,18 @@ impl Game {
         );
     }
 
+    pub fn set_spectator_name(&mut self, spectator: SpectatorPointer, name: String) {
+        let taken_names = PlayerReference::all_players(self).map(|p| p.name(self).clone())
+            .chain(self.spectators.iter().enumerate()
+                .filter(|(index, _)| *index != usize::from(spectator.index()))
+                .map(|(_, s)| s.name.clone())).collect::<Vec<_>>();
+        let name = name_validation::sanitize_name(name, &taken_names);
+        if let Some(spectator) = spectator.deref_mut(self) {
+            spectator.name = name;
+        }
+        self.resend_host_data_to_all_hosts();
+    }
+
     pub fn set_player_name(&mut self, player_ref: PlayerReference, name: String) {
         let mut other_players: Vec<String> = PlayerReference::all_players(self)
             .map(|p| p.name(self))
@@ -431,6 +445,7 @@ impl Game {
             .collect();
 
         other_players.remove(player_ref.index() as usize);
+        other_players.extend(self.spectators.iter().map(|s| s.name.clone()));
         
         let new_name: String = name_validation::sanitize_name(name, &other_players);
 

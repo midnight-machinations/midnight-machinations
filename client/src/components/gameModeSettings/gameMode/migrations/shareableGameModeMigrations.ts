@@ -8,6 +8,7 @@
 import { registerMigration } from "./registry";
 import { Success } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
+import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
 
 registerMigration("ShareableGameMode", {
     id: "2025-09-28-add-adjournment",
@@ -35,6 +36,34 @@ registerMigration("ShareableGameMode", {
         return Success({
             ...json,
             format: "2025-10-23-change-to-migration-id-format",
+        });
+    }
+});
+
+registerMigration("ShareableGameMode", {
+    id: "2026-06-19-remove-recess-phase-time",
+    description: "Remove recess from phase time settings",
+    matches: (json) => json.format === "2025-10-23-change-to-migration-id-format",
+    transform: (json) => {
+        const { recess, ...phaseTimes } = json.phaseTimes ?? {};
+
+        return Success({
+            ...json,
+            format: "2026-06-19-remove-recess-phase-time",
+            phaseTimes
+        });
+    }
+});
+
+registerMigration("ShareableGameMode", {
+    id: "2026-12-03-remove-naughty-list",
+    description: "Replace the removed naughtyList conclusion with fiends in role outline win conditions",
+    matches: (json) => json.format === "2026-06-19-remove-recess-phase-time",
+    transform: (json) => {
+        return Success({
+            ...json,
+            format: "2026-12-03-remove-naughty-list",
+            roleList: removeNaughtyListFromRoleList(json.roleList)
         });
     }
 });

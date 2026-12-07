@@ -13,8 +13,17 @@ import WikiCoverCard from "../components/WikiCoverCard";
 import WikiArticle from "../components/WikiArticle";
 import AudioController from "./AudioController";
 import { computeKeywordData } from "../components/StyledText";
+import GameModesEditor from "../components/gameModeSettings/GameModesEditor";
+import HostMenu from "./HostMenu";
+import SettingsMenu from "./Settings";
+import NightMessagePopup from "../components/NightMessagePopup";
+import GameResults from "./lobby/GameResults";
+import GameModeOverview from "../components/GameModeOverview";
+import Popover from "../components/Popover";
+import { useLobbyOrGameState } from "../components/useHooks";
 
 const MobileContext = createContext<boolean | undefined>(undefined);
+const CtrlPressedContext = createContext<boolean | undefined>(undefined);
 
 export type AnchorController = {
     reload: () => void,
@@ -30,12 +39,21 @@ export type AnchorController = {
     setAccessibilityFontEnabled: (accessibilityFontEnabled: boolean) => void
 }
 
+export type TooltipController = {
+    ctrlPressed: boolean,
+    open: (
+        tooltip: JSX.Element,
+        onRender?: (dropdownElement: HTMLElement, sourceElement?: HTMLElement) => void,
+        sourceRef?: React.RefObject<HTMLElement>
+    ) => void,
+    close: () => void,
+}
+
 const AnchorControllerContext = createContext<AnchorController | undefined>(undefined);
+const TooltipContext = createContext<TooltipController | undefined>(undefined);
 
-export { MobileContext, AnchorControllerContext };
+export { MobileContext, CtrlPressedContext, AnchorControllerContext, TooltipContext };
 
-const MIN_SWIPE_DISTANCE_X = 60;
-const MAX_SWIPE_DISTANCE_Y = 60;
 const MOBILE_MAX_WIDTH_PX = 600;
 
 /**
@@ -51,12 +69,68 @@ export default function Anchor(props: Readonly<{
 }>): ReactElement {
     const [mobile, setMobile] = useState<boolean>(false);
 
+    // Tooltip stuff
+    const [isCtrlPressed, setIsCtrlPressed] = useState<boolean>(false);
+    const [tooltip, setTooltip] = useState<JSX.Element>(<></>);
+    const [tooltipOnRender, setOnRender] = useState<(dropdownElement: HTMLElement, sourceElement?: HTMLElement) => void>();
+    const [tooltipSourceRef, setSourceRef] = useState<React.RefObject<HTMLElement>>();
+    const [tooltipLastOpened, setLastOpened] = useState<number>(0);
+    const [now, setNow] = useState(Date.now());
+
+    const showTooltip = useMemo(() => !mobile && (now < tooltipLastOpened + 10000), [now, tooltipLastOpened, mobile]);
+
+    useEffect(() => {
+        const interval = setInterval(() => setNow(Date.now()), 100);
+        return () => clearInterval(interval);
+    }, []);
+
+    const openTooltip = useCallback((
+        tooltip: JSX.Element,
+        onRender?: (dropdownElement: HTMLElement, sourceElement?: HTMLElement) => void,
+        sourceRef?: React.RefObject<HTMLElement>
+    ) => {
+        setTooltip(tooltip)
+        // `onRender` is itself a function. Wrap it so React stores the callback
+        // instead of treating it as a state updater and invoking it with the
+        // previous callback value.
+        setOnRender(() => onRender)
+        setSourceRef(sourceRef)
+        setLastOpened(Date.now())
+    }, [])
+
+    const toolTipContext = useMemo(() => {
+        return { ctrlPressed: isCtrlPressed, open: openTooltip, close: () => setLastOpened(0) }
+    }, [isCtrlPressed, openTooltip])
+
     useEffect(() => {
         const onResize = () => {setMobile(window.innerWidth <= MOBILE_MAX_WIDTH_PX)}
         onResize();
 
         window.addEventListener("resize", onResize);
         return () => window.removeEventListener("resize", onResize);
+    }, [])
+
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Control" || event.ctrlKey) {
+                setIsCtrlPressed(true);
+            }
+        };
+        const onKeyUp = (event: KeyboardEvent) => {
+            setIsCtrlPressed(event.ctrlKey);
+        };
+        const onBlur = () => {
+            setIsCtrlPressed(false);
+        };
+
+        window.addEventListener("keydown", onKeyDown);
+        window.addEventListener("keyup", onKeyUp);
+        window.addEventListener("blur", onBlur);
+        return () => {
+            window.removeEventListener("keydown", onKeyDown);
+            window.removeEventListener("keyup", onKeyUp);
+            window.removeEventListener("blur", onBlur);
+        };
     }, [])
 
     const [children, setChildren] = useState<JSX.Element>(props.children);
@@ -99,8 +173,6 @@ export default function Anchor(props: Readonly<{
     const [globalMenuOpen, setGlobalMenuOpen] = useState<boolean>(false);
 
 
-    const [touchStart, setTouchStart] = useState<[number, number] | null>(null);
-    const [touchCurrent, setTouchCurrent] = useState<[number, number] | null>(null);
     const setFontSize = (n: number) => {
         document.documentElement.style.fontSize = `${n}em`;
     }
@@ -110,13 +182,16 @@ export default function Anchor(props: Readonly<{
 
         const iconFactor = enabled ? '1.2' : '1';
 
-        document.documentElement.style.setProperty('--game-font', getFont('game-base-font', enabled));
+        document.documentElement.style.setProperty('--game-font', getFont('computer-font', enabled));
         document.documentElement.style.setProperty('--kira-font', getFont('game-kira-font', enabled));
         document.documentElement.style.setProperty('--spiral-font', getFont('game-spiral-font', enabled));
         document.documentElement.style.setProperty('--title-font', getFont('game-title-font', enabled));
         document.documentElement.style.setProperty('--computer-font', getFont('computer-font', enabled));
         document.documentElement.style.setProperty('--legible-computer-font', getFont('legible-computer-font', enabled));
         document.documentElement.style.setProperty('--icon-factor', iconFactor);
+    }
+    const setScanlineIntensity = (intensity: number) => {
+        document.documentElement.style.setProperty('--scanline-opacity', `${intensity / 100 * 0.2}`);
     }
 
     // Load settings
@@ -126,6 +201,7 @@ export default function Anchor(props: Readonly<{
         AudioController.setVolume(settings.volume);
         setFontSize(settings.fontSize);
         setAccessibilityFontEnabled(settings.accessibilityFont);
+        setScanlineIntensity(settings.scanlineIntensity);
         switchLanguage(settings.language)
         computeKeywordData()
     }, [])
@@ -165,6 +241,15 @@ export default function Anchor(props: Readonly<{
             if (coverCard.type === WikiCoverCard || coverCard.type === WikiArticle) {
                 coverCardTheme = "wiki-menu-colors"
             }
+            if (coverCard.type === GameModesEditor || coverCard.type === NightMessagePopup) {
+                coverCardTheme = "chat-menu-colors"
+            }
+            if (coverCard.type === HostMenu || coverCard.type === SettingsMenu || coverCard.type === GameModeOverview) {
+                coverCardTheme = "graveyard-menu-colors"
+            }
+            if (coverCard.type === GameResults) {
+                coverCardTheme = "player-list-menu-colors"
+            }
 
             if (callback) {
                 setSetCoverCardCallbacks(setCoverCardCallbacks => 
@@ -203,66 +288,50 @@ export default function Anchor(props: Readonly<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props])
     
+    const stateType = useLobbyOrGameState(
+        state => state.stateType,
+        ["acceptJoin", "rejectJoin", "rejectStart", "gameInitializationComplete", "startGame", "backToLobby"]
+    )!;
+    
 
     return <MobileContext.Provider value={mobile} >
         <AnchorControllerContext.Provider value={anchorController}>
-            <div
-                className="anchor"
-                onTouchStart={(e) => {
-                    setTouchStart([e.targetTouches[0].clientX,e.targetTouches[0].clientY])
-                    setTouchCurrent([e.targetTouches[0].clientX,e.targetTouches[0].clientY])
-                }}
-                onTouchMove={(e) => {
-                    setTouchCurrent([e.targetTouches[0].clientX,e.targetTouches[0].clientY])
-                }}
-                onTouchEnd={(e) => {
-                    if(touchStart !== null && touchCurrent !== null){
-
-                        if(touchStart[1] - touchCurrent[1] > MAX_SWIPE_DISTANCE_Y) {
-                            return;
-                        }
-                        if(touchStart[0] - touchCurrent[0] > MIN_SWIPE_DISTANCE_X) {
-                            for(let listener of swipeEventListeners) {
-                                listener(false);
+            <TooltipContext.Provider value={toolTipContext}>
+                <div className="anchor">
+                    <Button className={"global-menu-button " + (stateType === "game" ? "" : "flush")}
+                        onClick={() => {
+                            if (!globalMenuOpen) {
+                                setGlobalMenuOpen(true)
                             }
-                        } else if (touchStart[0] - touchCurrent[0] < -MIN_SWIPE_DISTANCE_X) {
-                            for(let listener of swipeEventListeners) {
-                                listener(true);
+                        }}
+                    >
+                        <Icon>menu</Icon>
+                    </Button>
+                    {globalMenuOpen && <GlobalMenu />}
+                    {children}
+                    {coverCard && <CoverCard 
+                        theme={coverCardTheme}
+                    >{coverCard}</CoverCard>}
+                    {errorCard}
+                    <Popover
+                        open={showTooltip}
+                        setOpenOrClosed={(open) => {
+                            if (open) {
+                                setLastOpened(Date.now())
+                            } else {
+                                setLastOpened(0)
                             }
-                        }
-                    }
-            
-                    setTouchStart(null)
-                    setTouchCurrent(null)
-                }}
-            >
-                <Button className="global-menu-button" 
-                    onClick={() => {
-                        if (!globalMenuOpen) {
-                            setGlobalMenuOpen(true)
-                        }
-                    }}
-                >
-                    <Icon>menu</Icon>
-                </Button>
-                {globalMenuOpen && <GlobalMenu />}
-                {children}
-                {coverCard && <CoverCard 
-                    theme={coverCardTheme}
-                >{coverCard}</CoverCard>}
-                {errorCard}
-            </div>
+                        }}
+                        anchorForPositionRef={tooltipSourceRef}
+                        onRender={tooltipOnRender}
+                        className="wiki-article-tooltip-popover"
+                    >
+                        {tooltip}
+                    </Popover>
+                </div>
+            </TooltipContext.Provider>
         </AnchorControllerContext.Provider>
     </MobileContext.Provider>
-}
-
-let swipeEventListeners: ((right: boolean) => void)[] = [];
-
-export function addSwipeEventListener(listener: (right: boolean) => void) {
-    swipeEventListeners = [...swipeEventListeners, listener];
-}
-export function removeSwipeEventListener(listener: (right: boolean) => void) {
-    swipeEventListeners = swipeEventListeners.filter((l) => l !== listener);
 }
 
 function CoverCard(props: Readonly<{
@@ -283,15 +352,28 @@ function CoverCard(props: Readonly<{
             document.removeEventListener("keydown", escFunction, false);
         };
     }, [escFunction]);
+
+    const [mouseDownOnElement, setMouseDownOnElement] = useState(false);
+
     return <div 
-        className={`anchor-cover-card-background-cover ${props.theme ?? ""}`} 
-        onClick={e => {
-            if (e.target === ref.current) anchorController.clearCoverCard()
+        className={`anchor-cover-card-background-cover ${props.theme ?? ""}`}
+        // Onclick will trigger even when the click is started on a child element
+        // This makes sure it starts and ends on the actual background cover.
+        onMouseDown={e => {
+            if (e.target === e.currentTarget) {
+                setMouseDownOnElement(true)
+            }
+        }}
+        onMouseUp={e => {
+            if (mouseDownOnElement && e.target === e.currentTarget) {
+                anchorController.clearCoverCard()
+            }
+            setMouseDownOnElement(false)
         }}
         ref={ref}
     >
         <div className="anchor-cover-card">
-            <Button className="close-button" onClick={anchorController.clearCoverCard}>
+            <Button className="close-button flush" onClick={anchorController.clearCoverCard}>
                 <Icon>close</Icon>
             </Button>
             <div className="anchor-cover-card-content">
@@ -300,6 +382,7 @@ function CoverCard(props: Readonly<{
         </div>
     </div>
 }
+
 
 export type ErrorData = {
     title: string,
@@ -310,10 +393,10 @@ function ErrorCard(props: Readonly<{
     error: ErrorData,
     onClose: () => void
 }>) {
-    return <div className="error-card" onClick={() => props.onClose()}>
+    return <div className="error-card role-specific-colors" onClick={() => props.onClose()}>
         <header>
             {props.error.title}
-            <button className="close">✕</button>
+            <button className="close flush">✕</button>
         </header>
         <div>{props.error.body}</div>
     </div>
@@ -322,6 +405,8 @@ function ErrorCard(props: Readonly<{
 
 export type AudioFile = 
     "church_bell.mp3" | 
+    "night_bell.mp3" |
+    "gavel.mp3" | 
     "alarm.mp3" | 
     "vine_boom.mp3" | 
     "sniper_shot.mp3" | 
@@ -347,6 +432,13 @@ export function chatMessageToAudio(msg: ChatMessage): AudioFilePath | null {
             break;
         case "deputyKilled": 
             file = "sniper_shot.mp3";
+            break;
+        case "phaseChange":
+            if(msg.variant.phase.type === "testimony"){
+                file = "gavel.mp3"
+            }else if(msg.variant.phase.type === "night") {
+                file = "night_bell.mp3"
+            }
             break;
     }
 

@@ -78,7 +78,7 @@ impl RoleStateTrait for Forger {
             // Player
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Forger, 0))
-                .single_player_selection_typical(actor_ref, false, false)
+                .single_player_selection_typical(actor_ref, false, true)
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(self.forges_remaining == 0)
                 .build_map(),
@@ -90,7 +90,7 @@ impl RoleStateTrait for Forger {
                     can_choose_duplicates: false,
                     max_roles: Some(1)
                 })
-                .default_selection(RoleListSelection(vec!(Role::Forger)))
+                .default_selection(RoleListSelection(vec![Role::Forger]))
                 .add_grayed_out_condition(
                     self.forges_remaining == 0 ||
                     actor_ref.ability_deactivated_from_death(game)
@@ -109,7 +109,7 @@ impl RoleStateTrait for Forger {
                 .build_map()
         ])
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

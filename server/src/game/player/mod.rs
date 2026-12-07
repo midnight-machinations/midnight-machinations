@@ -10,6 +10,8 @@ pub use player_reference::PlayerReference;
 
 use crate::{
     client_connection::ClientConnection,
+    game::role::Role,
+    vec_map::VecMap,
     websocket_connections::connection::ClientSender,
 };
 
@@ -25,7 +27,9 @@ pub struct Player {
     alive: bool,
     notes: Vec<String>,
     crossed_out_outlines: Vec<u8>,
-    death_note: Option<String>,
+    /// Roles the player has crossed out in the game mode overview, with the reason they gave.
+    crossed_out_roles: VecMap<Role, String>,
+    calling_card: Option<String>,
 }
 impl Player {
     pub fn new(name: String, sender: ClientSender) -> Self {
@@ -36,28 +40,27 @@ impl Player {
             alive: true,
             notes: vec![],
             crossed_out_outlines: vec![],
-            death_note: None,
+            crossed_out_roles: VecMap::new(),
+            calling_card: None,
         }
     }
 }
 
 pub mod test {
-    use std::time::Duration;
-
-    use crate::client_connection::ClientConnection;
+    use crate::{client_connection::ClientConnection, vec_map::VecMap};
 
     use super::Player;
 
     pub fn mock_player(name: String) -> Player {
         Player {
-            // Since `tick` is never called in tests, this will never decrement.
-            connection: ClientConnection::CouldReconnect { disconnect_timer: Duration::from_secs(1) },
+            connection: ClientConnection::CouldReconnect { disconnect_timer: None },
 
             name,
             alive: true,
             notes: vec![],
             crossed_out_outlines: vec![],
-            death_note: None,
+            crossed_out_roles: VecMap::new(),
+            calling_card: None,
         }
     }
 }

@@ -13,9 +13,11 @@ Cargo.lock
 
 #Mafia Client
 # dependencies
+/node_modules/
 client/node_modules
 client/.pnp
 client/.pnp.js
+.pnpm-store/
 
 # Testing
 client/coverage
@@ -30,6 +32,7 @@ client/.env.local
 client/.env.development.local
 client/.env.test.local
 client/.env.production.local
+server/.env.local
 
 client/npm-debug.log*
 client/yarn-debug.log*
@@ -37,3 +40,10 @@ client/yarn-error.log*
 
 # Py cache
 generate/**/__pycache__
+
+# Claude Code worktrees
+.claude/worktrees/
+
+# Voice service
+voice/node_modules/
+voice/.env.local

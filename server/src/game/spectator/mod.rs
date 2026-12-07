@@ -9,23 +9,23 @@ use crate::{
 
 #[derive(Debug, Clone)]
 pub struct SpectatorInitializeParameters {
+    pub name: String,
     pub connection: ClientConnection,
     pub host: bool,
-    pub name: String,
 }
 pub struct Spectator {
+    pub name: String,
     pub connection: ClientConnection,
     pub fast_forward_vote: bool,
-    pub name: String,
 
     pub queued_chat_messages: VecDeque<(ChatMessageIndex, ChatMessageVariant)>,
 }
 impl Spectator {
     pub fn new(params: SpectatorInitializeParameters) -> Self {
         Self {
+            name: params.name,
             connection: params.connection,
             fast_forward_vote: false,
-            name: params.name,
 
             queued_chat_messages: VecDeque::new(),
         }

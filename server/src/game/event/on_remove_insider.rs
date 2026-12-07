@@ -1,6 +1,6 @@
 use crate::game::{
     abilities_component::Abilities, components::{
-        cult::Cult, insider_group::InsiderGroupID, mafia::Mafia, mafia_recruits::MafiaRecruits, puppeteer_marionette::PuppeteerMarionette
+        cult::Cult, insider_group::InsiderGroupID, mafia::Mafia, mafia_recruits::MafiaRecruits, synopsis::SynopsisTracker, puppeteer_marionette::PuppeteerMarionette
     }, player::PlayerReference,
 };
 use super::EventData;
@@ -34,6 +34,7 @@ impl EventData for OnRemoveInsider {
             Cult::on_remove_insider,
             Mafia::on_remove_insider,
             MafiaRecruits::on_remove_insider,
+            SynopsisTracker::on_remove_insider,
         ]
     }
 }

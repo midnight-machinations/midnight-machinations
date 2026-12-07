@@ -107,7 +107,7 @@ impl RoleStateTrait for Steward {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let mut out = common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -116,7 +116,6 @@ impl RoleStateTrait for Steward {
         );
         out.iter_mut().for_each(|v|{
             v.transport_immune = true;
-            v.indirect = true;
         });
         out
     }

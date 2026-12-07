@@ -1,4 +1,5 @@
-import React, { ReactElement } from "react";
+import { useVoicePlayer } from "../../../voice/playerList";
+import React, { ReactElement, useCallback, useMemo } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
 import "./playerListMenu.css"
@@ -15,7 +16,6 @@ import GraveComponent, { translateGraveRole } from "../../../components/grave";
 import { ChatMessageSection, ChatTextInput } from "./ChatMenu";
 import ListMap from "../../../ListMap";
 import { controllerIdToLinkWithPlayer } from "../../../game/controllerInput";
-import Counter from "../../../components/Counter";
 
 export default function PlayerListMenu(): ReactElement {
     const players = useGameState(
@@ -40,9 +40,7 @@ export default function PlayerListMenu(): ReactElement {
 
             {graves.entries().length === 0 || 
                 <>
-                    <div className="dead-players-separator">
-                        <StyledText>{translate("grave.icon")} {translate("graveyard")}</StyledText>
-                    </div>
+                    <StyledText>{translate("grave.icon")} {translate("graveyard")}</StyledText>
                     {graves.entries().map(([index, grave]) => <div key={grave.player} className="player-card-holder"><PlayerCard graveIndex={index} playerIndex={grave.player}/></div>)}
                 </>
             }
@@ -53,9 +51,7 @@ export default function PlayerListMenu(): ReactElement {
                     graves.values().find((grave) => grave.player === player.index) === undefined
                 ).length === 0 || 
                 <>
-                    <div className="dead-players-separator">
-                        <StyledText>{translate("grave.icon")} {translate("graveyard")}</StyledText>
-                    </div>
+                    <StyledText>{translate("grave.icon")} {translate("graveyard")}</StyledText>
                     {players
                         .filter(player => !player.alive)
                         .map(player => <div key={player.index} className="player-card-holder"><PlayerCard playerIndex={player.index}/></div>)
@@ -92,11 +88,21 @@ function PlayerCard(props: Readonly<{
         ["roleList"]
     )!;
 
-
-    const controllers = new ListMap(
-        usePlayerState(playerState=>playerState.savedControllers, ["yourAllowedControllers", "yourAllowedController"])??[],
-        (k1, k2)=>controllerIdToLinkWithPlayer(k1)===controllerIdToLinkWithPlayer(k2)
+    const myPlayerIndex = usePlayerState(
+        state => state.myIndex,
+        ["yourPlayerIndex"]
     );
+
+    const rawControllers = usePlayerState(
+        playerState => playerState.savedControllers,
+        ["yourAllowedControllers", "yourAllowedController"]
+    );
+
+    const controllers = useMemo(() => new ListMap(
+        rawControllers ?? [],
+        (k1, k2)=>controllerIdToLinkWithPlayer(k1) === controllerIdToLinkWithPlayer(k2)
+    ), [rawControllers]);
+
     const whisperAsPlayers = controllers.list
         .map(([id, _])=>id.type==="whisper"?id.player:null)
         .filter((x)=>x!==null&&x!==undefined);
@@ -154,76 +160,131 @@ function PlayerCard(props: Readonly<{
 
     const spectator = useSpectator();
 
+    const myNominationControllerId = useMemo(() => {
+        if (myPlayerIndex === undefined) return null;
+        return { type: "nominate" as const, player: myPlayerIndex };
+    }, [myPlayerIndex]);
+
+    const myNominationSelection = useMemo(() => {
+        if (myPlayerIndex === undefined) return null;
+        if (!myNominationControllerId) return null;
+
+        const controller = controllers.get(myNominationControllerId);
+
+        if (!controller) return null;
+        if (controller.selection.type !== "playerList") return null;
+        if (controller.selection.selection.length !== 1) return null;
+
+        return controller.selection.selection[0];
+    }, [controllers, myPlayerIndex, myNominationControllerId]);
+
+    const toggleVoteForThisPlayer = useCallback(() => {
+        if (!myNominationControllerId) return;
+        const currentSelection = myNominationSelection;
+
+        let newSelection: number[];
+        if (currentSelection === props.playerIndex) {
+            newSelection = [];
+        } else {
+            newSelection = [props.playerIndex];
+        }
+
+        GAME_MANAGER.sendControllerInput({
+            id: myNominationControllerId,
+            selection: {
+                type: "playerList",
+                selection: newSelection
+            }
+        });
+    }, [controllers, myPlayerIndex, myNominationControllerId, myNominationSelection]);
+
+    const voice = useVoicePlayer({ playerIndex: props.playerIndex });
+
     return <><div
-        className={`player-card`}
+        className={`player-card ${voice.speaking ? "voice-speaking" : ""}`}
         key={props.playerIndex}
     >
         <PlayerNamePlate playerIndex={props.playerIndex}/>
         
-        {mostRecentBlockMessage !== undefined ? 
-            <Button className="alibi-button will-menu-colors" onClick={()=>setAlibiOpen(!alibiOpen)}>
-                <StyledText noLinks={true}>
-                    {
-                        translateChatMessage(mostRecentBlockMessage[1].variant, playerNames, roleList)
-                            .split("\n")[1]
-                            .trim()
-                            .substring(0,30)
-                            .trim()
-                    }
-                </StyledText>
-            </Button>
-        : null}
-        {grave !== undefined ? 
-            <Button className="grave-button graveyard-menu-colors" onClick={()=>setGraveOpen(!graveOpen)}>
-                <StyledText noLinks={true}>
-                    {translateGraveRole(grave)} {translate(grave.diedPhase+".icon")}{grave.dayNumber.toString()}
-                </StyledText>
-            </Button>
-        : null}
+        <div className="player-card-alibis">
+            {mostRecentBlockMessage !== undefined ? 
+                <Button className="alibi-button will-menu-colors" onClick={()=>setAlibiOpen(!alibiOpen)}>
+                    <StyledText noLinks={true}>
+                        {
+                            translateChatMessage(mostRecentBlockMessage[1].variant, playerNames, roleList)
+                                .split("\n")[1]
+                                .trim()
+                                .substring(0,30)
+                                .trim()
+                        }
+                    </StyledText>
+                </Button>
+            : null}
+            {grave !== undefined ? 
+                <Button className="grave-button graveyard-menu-colors" onClick={()=>setGraveOpen(!graveOpen)}>
+                    <StyledText noLinks={true}>
+                        {translateGraveRole(grave)} {translate(grave.diedPhase+".icon")}{grave.dayNumber.toString()}
+                    </StyledText>
+                </Button>
+            : null}
+        </div>
         
-        {
-            phaseState.type === "nomination" && playerAlive &&
-            <Counter
-                max={numVoted}
-                current={numVoted}
-            >
-                {numVoted}
-            </Counter>
-        }
-        {spectator ||
-            <Button 
-                disabled={whispersDisabled}
-                onClick={()=>{
-                    setWhisperChatOpen(!whisperChatOpen);
-                    if(GAME_MANAGER.state.stateType === 'game' && GAME_MANAGER.state.clientState.type === 'player'){
-                        GAME_MANAGER.state.clientState.missedWhispers = 
-                            GAME_MANAGER.state.clientState.missedWhispers.filter(player => player !== props.playerIndex);
-                    }
-                    GAME_MANAGER.invokeStateListeners("whisperChatOpenOrClose");
-                }}
-                pressedChildren={() => <Icon>done</Icon>}
-            >
-                {whisperChatOpen===true?<Icon>close</Icon>:<Icon>chat</Icon>}
-                {whisperNotification===true && <div className="chat-notification highlighted">!</div>}
-            </Button>
-        }
-        {(() => {
-            const filter = props.playerIndex;
-            const isFilterSet = chatFilter?.type === "playerNameInMessage" && (chatFilter.player === filter);
-            
-            return <Button 
-                className={"filter"} 
-                highlighted={isFilterSet}
-                onClick={() => {
-                    GAME_MANAGER.updateChatFilter(isFilterSet ? null : filter);
-                    return true;
-                }}
-                pressedChildren={result => <Icon>{result ? "done" : "warning"}</Icon>}
-                aria-label={translate("menu.playerList.button.filter")}
-            >
-                <Icon>filter_alt</Icon>
-            </Button>
-        })()}
+        <div className="player-card-buttons">
+            {
+                phaseState.type === "nomination" && playerAlive && (
+                    spectator ? (
+                        <>
+                            <Icon>how_to_vote</Icon>
+                            {numVoted}
+                        </>
+                    ) : (
+                        <Button
+                            className="flush"
+                            onClick={() => toggleVoteForThisPlayer()}
+                            highlighted={myNominationSelection === props.playerIndex}
+                        >
+                            <Icon>how_to_vote</Icon>
+                            {numVoted}
+                        </Button>
+                    )
+                ) 
+            }
+            {spectator ||
+                <Button
+                    className="flush"
+                    disabled={whispersDisabled}
+                    onClick={()=>{
+                        setWhisperChatOpen(!whisperChatOpen);
+                        if(GAME_MANAGER.state.stateType === 'game' && GAME_MANAGER.state.clientState.type === 'player'){
+                            GAME_MANAGER.state.clientState.missedWhispers = 
+                                GAME_MANAGER.state.clientState.missedWhispers.filter(player => player !== props.playerIndex);
+                        }
+                        GAME_MANAGER.invokeStateListeners("whisperChatOpenOrClose");
+                    }}
+                    pressedChildren={() => <Icon>done</Icon>}
+                >
+                    {whisperChatOpen===true?<Icon>close</Icon>:<Icon>chat</Icon>}
+                    {whisperNotification===true && <div className="chat-notification highlighted">!</div>}
+                </Button>
+            }
+            {(() => {
+                const filter = props.playerIndex;
+                const isFilterSet = chatFilter?.type === "playerNameInMessage" && (chatFilter.player === filter);
+                
+                return <Button 
+                    className="filter flush"
+                    highlighted={isFilterSet}
+                    onClick={() => {
+                        GAME_MANAGER.updateChatFilter(isFilterSet ? null : { type: "playerNameInMessage", player: filter });
+                        return true;
+                    }}
+                    pressedChildren={result => <Icon>{result ? "done" : "warning"}</Icon>}
+                    aria-label={translate("menu.playerList.button.filter")}
+                >
+                    <Icon>filter_alt</Icon>
+                </Button>
+            })()}
+        </div>
     </div>
     {alibiOpen && mostRecentBlockMessage !== undefined ? <div className="open-alibi" onClick={()=>setAlibiOpen(false)}>
         <ChatMessage message={mostRecentBlockMessage[1]} messageIndex={mostRecentBlockMessage[0]}/>
@@ -243,14 +304,13 @@ function PlayerCard(props: Readonly<{
                 if(id.type!=="whisper"){return null}
                 const sendChatController = controllers.get({type: "sendWhisper", player: id.player})!;
 
-                return <>
-                    <ChatTextInput 
-                        key={"input: "+JSON.stringify(id)}
+                return <div className="chat-menu-chat-controller" key={JSON.stringify(id)}>
+                    <ChatTextInput
                         disabled={sendChatController.parameters.grayedOut}
                         whispering={props.playerIndex}
                         controllingPlayer={id.player}
                     />
-                </>
+                </div>
             })
         }
     </div>}
