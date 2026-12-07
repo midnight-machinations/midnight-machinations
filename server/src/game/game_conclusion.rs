@@ -67,13 +67,8 @@ impl GameConclusion {
             players
                 .iter()
                 .filter(|p|p.keeps_game_running())
-                .all(|p|p.win_condition.friends_with_conclusion(*resolution))
+                .all(|p|p.win_condition.relationship_with_conclusion(*resolution).is_allies())
         ).collect();
-
-        // A draw means nobody wins, so it doesn't sit alongside a real conclusion
-        if conclusions.count() > 1 {
-            conclusions.remove(&GameConclusion::Draw);
-        }
 
         if conclusions.is_empty() {
             None
@@ -117,9 +112,7 @@ impl GameOverCheckPlayer{
         if !self.alive {return false;}
         if self.insider_groups.contains(&InsiderGroupID::Mafia) {return true;}  //will get SK or gun
         if self.insider_groups.contains(&InsiderGroupID::Cult) {return true;}   //will get converted to apostle, so can kill
-        //"can vote", need this or else theres no other team.
-        //Not just town loyalists: a nice-listed townie can still vote.
-        if self.win_condition.includes_conclusion(GameConclusion::Town) {return true;}
+        if self.win_condition.relationship_with_conclusion(GameConclusion::Town).is_allies() {return true;}  //"can vote", need this or else theres no other team
         
         //Role can kill / convert
         if

@@ -24,7 +24,7 @@ impl RoleStateTrait for Jester {
             executed_yesterday: false,
             won: false,
             num_deaths_before_lose: PlayerReference::all_players(game)
-                .filter(|p|!p.win_condition(game).friends_with_conclusion(GameConclusion::Town))
+                .filter(|p|p.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_enemies())
                 .count()
                 .div_ceil(3)
                 .try_into()
@@ -101,7 +101,7 @@ impl RoleStateTrait for Jester {
         }
     }
     fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference) {
-        if dead_player_ref.win_condition(game).friends_with_conclusion(GameConclusion::Town) {return}
+        if dead_player_ref.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_friends() {return}
 
         let new_num_deaths_before_lose = self.num_deaths_before_lose.saturating_sub(1);
         actor_ref.edit_role_ability_helper(game, Jester { 

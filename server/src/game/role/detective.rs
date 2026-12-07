@@ -50,7 +50,7 @@ impl Detective {
         }else if Aura::innocent(game, midnight_variables, player_ref){
             false
         }else{
-            !player_ref.win_condition(game).friends_with_conclusion(GameConclusion::Town)
+            player_ref.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_enemies()
         }
     }
 }

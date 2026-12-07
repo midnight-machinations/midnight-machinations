@@ -54,6 +54,25 @@ impl Ord for WinCondition {
 }
 
 
+#[derive(PartialEq, Eq)]
+pub enum Relationship {
+    Allies,
+    Strangers, // Secret third thing
+    Enemies
+}
+
+impl Relationship {
+    pub fn is_allies(&self) -> bool {
+        matches!(self, Relationship::Allies)
+    }
+    pub fn is_enemies(&self) -> bool {
+        matches!(self, Relationship::Enemies)
+    }
+    pub fn is_friends(&self) -> bool {
+        matches!(self, Relationship::Allies | Relationship::Strangers)
+    }
+}
+
 
 impl WinCondition{
     pub fn win_if_any_conclusions(&self)->Option<VecSet<GameConclusion>>{
@@ -62,26 +81,31 @@ impl WinCondition{
             WinCondition::RoleStateWon => None,
         }
     }
-    pub fn are_friends(a: &WinCondition, b: &WinCondition)->bool{
+    pub fn relationship(a: &WinCondition, b: &WinCondition) -> Relationship {
         let a_conditions = a.win_if_any_conclusions();
         let b_conditions = b.win_if_any_conclusions();
 
         match (a_conditions, b_conditions){
-            (Some(a), Some(b)) => a.intersection(&b).count() > 0,
-            _ => true
+            (Some(a), Some(b)) => {
+                if a.intersection(&b).count() > 0 {
+                    Relationship::Allies
+                } else {
+                    Relationship::Enemies
+                }
+            },
+            _ => Relationship::Strangers
         }
     }
-    pub fn friends_with_conclusion(&self, resolution_state: GameConclusion)->bool{
+    pub fn relationship_with_conclusion(&self, resolution_state: GameConclusion) -> Relationship {
         match self{
-            WinCondition::GameConclusionReached{win_if_any} => win_if_any.contains(&resolution_state),
-            WinCondition::RoleStateWon => true,
-        }
-    }
-    /// Unlike friends_with_conclusion, a RoleStateWon player doesn't include any conclusion.
-    pub fn includes_conclusion(&self, resolution_state: GameConclusion)->bool{
-        match self{
-            WinCondition::GameConclusionReached{win_if_any} => win_if_any.contains(&resolution_state),
-            WinCondition::RoleStateWon => false,
+            WinCondition::GameConclusionReached{win_if_any} => {
+                if win_if_any.contains(&resolution_state) {
+                    Relationship::Allies
+                } else {
+                    Relationship::Enemies
+                }
+            },
+            WinCondition::RoleStateWon => Relationship::Strangers,
         }
     }
     pub fn is_loyalist_for(&self, resolution_state: GameConclusion)->bool{

@@ -1,5 +1,5 @@
 use serde::Serialize;
-use crate::game::prelude::*;
+use crate::game::{game_conclusion::GameOverCheckPlayer, prelude::*};
 
 
 #[derive(Debug, Clone, Default)]
@@ -159,14 +159,17 @@ impl Politician {
     fn should_start_countdown(&self, game: &Game, actor_ref: PlayerReference)->bool{
         !self.state.countdown_started() &&
         actor_ref.alive(game) &&
-        PlayerReference::all_players(game)
-            .filter(|p|*p != actor_ref)
-            .filter(|p|p.keeps_game_running(game))
-            // Every counted player whose win condition includes town (nice-listed townies too)
-            // would win with town, so town would win
-            .all(|player| {
-                player.win_condition(game).includes_conclusion(GameConclusion::Town)
-            })
+        GameConclusion::game_is_over(
+            PlayerReference::all_players(game)
+                .filter(|p|*p != actor_ref)
+                .map(|p| GameOverCheckPlayer {
+                    alive: p.alive(game),
+                    role: p.role(game),
+                    insider_groups: InsiderGroupID::all_groups_with_player(game, p),
+                    win_condition: p.win_condition(game).clone()
+                })
+                .collect()
+        ).is_some_and(|conclusions| conclusions.contains(&GameConclusion::Town))
     }
 
     fn start_countdown(&mut self, game: &mut Game){
