@@ -219,11 +219,10 @@ export default function messageListener(packet: ToClientPacket){
                 for(const [clientId, lobbyClient] of packet.clients){
                     GAME_MANAGER.state.players.insert(clientId, lobbyClient);
                 }
-                // Recompute keyword data, since player names are keywords.
+                // Recompute keyword data, since player and spectator names are keywords.
                 computePlayerKeywordDataForLobby(
                     Array.from(GAME_MANAGER.state.players.values())
-                        .filter(client => client.clientType.type === "player")
-                        .map(client => (client.clientType as { type: "player", name: string }).name)
+                        .map(client => client.clientType.name)
                 );
                 // Recompute keyword data, since role list entries are keywords.
                 const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)

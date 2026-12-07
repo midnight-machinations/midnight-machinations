@@ -342,10 +342,16 @@ function NormalChatMessage(props: Readonly<{
     }
 
     let messageSender = "";
+    let senderKeywordData = props.playerSenderKeywordData ?? PLAYER_SENDER_KEYWORD_DATA;
     if (props.message.variant.messageSender.type === "player" || props.message.variant.messageSender.type === "livingToDead") {
         messageSender = encodeString(props.playerNames[props.message.variant.messageSender.player]);
     }else if(props.message.variant.messageSender.type === "spectator"){
         messageSender = encodeString(props.message.variant.messageSender.name);
+        // Spectator names aren't player keywords, so style this sender's name like a player's.
+        senderKeywordData = {
+            ...senderKeywordData,
+            [messageSender]: [{ style: "keyword-player-sender", replacement: messageSender }]
+        };
     }else if(props.message.variant.messageSender.type === "jailor" || props.message.variant.messageSender.type === "reporter"){
         messageSender = translate("role."+props.message.variant.messageSender.type+".name");
     }
@@ -367,7 +373,7 @@ function NormalChatMessage(props: Readonly<{
     >
         <span className={`chat-message ${style} will-menu-colors`}>
             <StyledText
-                playerKeywordData={props.playerSenderKeywordData ?? PLAYER_SENDER_KEYWORD_DATA}
+                playerKeywordData={senderKeywordData}
                 roleListKeywordData={props.roleListKeywordData}
                 noLinks={props.noLinks}
             >
