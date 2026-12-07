@@ -664,7 +664,8 @@ function createServer(){
             };
             Server.ws.onclose = (event: CloseEvent)=>{
                 VOICE.clearSession();
-                console.log("Disconnected from server.");
+                // Losing the game socket also drops voice.
+                console.log(`${new Date().toISOString()} Disconnected from server.`, { code: event.code, reason: event.reason, wasClean: event.wasClean });
                 completePromise(false);
                 GAME_MANAGER.invokeStateListeners("connectionClosed");
                 if (Server.ws === null) return; // We closed it ourselves

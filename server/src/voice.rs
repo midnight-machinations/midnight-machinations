@@ -2,6 +2,7 @@
 use futures_util::{SinkExt, StreamExt};
 use serde::Serialize;
 use tokio::sync::watch;
+use crate::log;
 use tokio_tungstenite::tungstenite::{Message, client::IntoClientRequest};
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -71,22 +72,43 @@ impl VoiceBridge {
                 .enable_all()
                 .build()
             else {
+                log!(error "Voice"; "Could not start the voice control runtime");
                 return;
             };
             runtime.block_on(async move {
+                let mut failed_attempts = 0u32;
                 loop {
                     let Ok(mut request) = url.as_str().into_client_request() else { return };
                     let Ok(auth) = format!("Bearer {secret}").parse() else { return };
                     request.headers_mut().insert("authorization", auth);
-                    if let Ok(Ok((mut socket, _))) = tokio::time::timeout(
+                    let attempt = tokio::time::timeout(
                         std::time::Duration::from_secs(3), tokio_tungstenite::connect_async(request)
-                    ).await {
+                    ).await;
+                    let failure = match &attempt {
+                        Ok(Ok(_)) => None,
+                        Ok(Err(error)) => Some(error.to_string()),
+                        Err(_) => Some("timed out".to_owned()),
+                    };
+                    if let Some(error) = failure {
+                        failed_attempts = failed_attempts.saturating_add(1);
+                        // Retries repeat every few seconds while the service is down.
+                        if failed_attempts == 1 || failed_attempts.is_multiple_of(30) {
+                            log!(error "Voice"; "Control connection attempt {failed_attempts} failed: {error}");
+                        }
+                    }
+                    if let Ok(Ok((mut socket, _))) = attempt {
+                        // Commands left over from the last connection run on this one, and can abort it.
+                        let leftover = requests.len();
+                        log!(important "Voice"; "Control connected after {failed_attempts} failed attempts with {leftover} leftover commands");
+                        failed_attempts = 0;
+                        let connected_at = std::time::Instant::now();
+                        let mut last_sent = connected_at;
                         connected.store(true, Ordering::SeqCst);
                         let mut heartbeat = tokio::time::interval(std::time::Duration::from_secs(1));
                         let mut version = 0u64;
                         let mut barrier = 0u64;
                         let mut acknowledgement = None;
-                        loop {
+                        let reason = loop {
                             tokio::select! {
                                 result = updates.changed() => {
                                     if result.is_err() { return }
@@ -96,10 +118,10 @@ impl VoiceBridge {
                                         Some(Some(reply)) => {
                                             barrier = barrier.saturating_add(1);
                                             acknowledgement = Some(reply);
-                                            if socket.send(Message::text(serde_json::json!({"freeze": barrier}).to_string())).await.is_err() { break }
+                                            if let Err(error) = socket.send(Message::text(serde_json::json!({"freeze": barrier}).to_string())).await { break format!("sending freeze failed: {error}") }
                                             continue;
                                         },
-                                        Some(None) => break,
+                                        Some(None) => break "game server aborted it after a failed freeze".to_owned(),
                                         None => return,
                                     }
                                 },
@@ -118,10 +140,12 @@ impl VoiceBridge {
                                             continue;
                                         },
                                         Some(Ok(Message::Ping(data))) => {
-                                            if socket.send(Message::Pong(data)).await.is_err() { break }
+                                            if let Err(error) = socket.send(Message::Pong(data)).await { break format!("sending pong failed: {error}") }
                                             continue;
                                         },
-                                        Some(Ok(Message::Close(_))) | Some(Err(_)) | None => break,
+                                        Some(Ok(Message::Close(frame))) => break format!("voice service closed it: {frame:?}"),
+                                        Some(Err(error)) => break format!("receive failed: {error}"),
+                                        None => break "stream ended".to_owned(),
                                         _ => continue,
                                     }
                                 }
@@ -135,8 +159,17 @@ impl VoiceBridge {
                                 version = version.saturating_add(1);
                                 serde_json::json!({"version": version, "rooms": updates.borrow_and_update().clone()})
                             };
-                            if socket.send(Message::text(packet.to_string())).await.is_err() { break }
-                        }
+                            let send_started = std::time::Instant::now();
+                            if let Err(error) = socket.send(Message::text(packet.to_string())).await { break format!("sending policy failed: {error}") }
+                            // The voice service drops everyone after 3.5 seconds without a message.
+                            let (gap, send_time) = (last_sent.elapsed(), send_started.elapsed());
+                            last_sent = std::time::Instant::now();
+                            if gap >= std::time::Duration::from_secs(2) {
+                                log!(error "Voice"; "Late control heartbeat: {gap:?} since the last one, {send_time:?} spent sending");
+                            }
+                        };
+                        let (age, idle) = (connected_at.elapsed(), last_sent.elapsed());
+                        log!(error "Voice"; "Control disconnected, dropping everyone from voice: {reason} (connected for {age:?}, last sent {idle:?} ago)");
                         connected.store(false, Ordering::SeqCst);
                         if let Ok(mut reported) = reported.lock() { reported.clear(); }
                         let _ = socket.close(None).await;
@@ -169,13 +202,24 @@ impl VoiceBridge {
         self.frozen.store(true, Ordering::SeqCst);
         if self.active.load(Ordering::SeqCst) {
             let (reply, result) = std::sync::mpsc::sync_channel(1);
-            if self.commands.send(Some(reply)).is_ok()
-                && result
-                    .recv_timeout(std::time::Duration::from_secs(2))
-                    .is_ok()
-            {
-                return;
-            }
+            let started = std::time::Instant::now();
+            let failure = if self.commands.send(Some(reply)).is_ok() {
+                match result.recv_timeout(std::time::Duration::from_secs(2)) {
+                    Ok(()) => {
+                        let elapsed = started.elapsed();
+                        if elapsed >= std::time::Duration::from_millis(250) {
+                            log!(error "Voice"; "Slow freeze acknowledgement: {elapsed:?}");
+                        }
+                        return;
+                    }
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => "timed out",
+                    Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => "control connection ended while waiting",
+                }
+            } else {
+                "control thread is gone"
+            };
+            let elapsed = started.elapsed();
+            log!(error "Voice"; "Freeze failed after {elapsed:?}: {failure}. Aborting the control connection");
             // Abort a stalled socket. The SFU's heartbeat lease bounds how long
             // it could retain forwarding permissions if the close cannot arrive.
             let _ = self.commands.send(None);
@@ -189,7 +233,11 @@ impl VoiceBridge {
                     .checked_add(std::time::Duration::from_secs(5))
                     .expect("five-second media lease fits Instant")
             });
-        std::thread::sleep(deadline.saturating_duration_since(std::time::Instant::now()));
+        let wait = deadline.saturating_duration_since(std::time::Instant::now());
+        if !wait.is_zero() {
+            log!(error "Voice"; "Game blocked for {wait:?} until the voice lease expires");
+        }
+        std::thread::sleep(wait);
     }
     pub fn publish(&self, snapshot: serde_json::Value) {
         // Install the new policy before releasing the barrier. A heartbeat must
