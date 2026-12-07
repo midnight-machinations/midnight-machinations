@@ -96,7 +96,7 @@ pub struct Game {
     pub settings : Settings,
 
     pub spectators: Vec<Spectator>,
-    pub spectator_chat_messages: Vec<ChatMessageVariant>,
+    pub spectator_chat_messages: Vec<ChatMessage>,
 
     /// indexed by role outline reference
     pub assignments: Assignments,
@@ -288,7 +288,7 @@ impl Game {
     }
 
     pub fn add_message_to_chat_group(&mut self, group: ChatGroup, variant: ChatMessageVariant){
-        let message = ChatMessage::new_non_private(variant.clone(), group);
+        let message = ChatMessage::new_non_private(variant, group);
 
         for player_ref in group.all_players_in_group(self){
             player_ref.add_chat_message(self, message.clone());
@@ -296,7 +296,7 @@ impl Game {
         }
 
         if group == ChatGroup::All || group == ChatGroup::Spectator {
-            self.add_chat_message_to_spectators(variant);
+            self.add_chat_message_to_spectators(message);
         }
     }
     pub fn add_messages_to_chat_group(&mut self, group: ChatGroup, messages: Vec<ChatMessageVariant>){
@@ -304,7 +304,7 @@ impl Game {
             self.add_message_to_chat_group(group, message);
         }
     }
-    pub fn add_chat_message_to_spectators(&mut self, message: ChatMessageVariant){
+    pub fn add_chat_message_to_spectators(&mut self, message: ChatMessage){
         let new_idx = self.spectator_chat_messages.len();
         for spectator in self.spectators.iter_mut(){
             spectator.queued_chat_messages.push_back((new_idx, message.clone()));
