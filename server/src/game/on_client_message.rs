@@ -78,8 +78,8 @@ impl Game {
 
                 self.send_to_all(ToClientPacket::BackToLobby);
 
-                let conclusion = GameConclusion::get_premature_conclusion(self);
-                let synopsis = SynopsisTracker::get(self, conclusion);
+                let conclusions = GameConclusion::get_premature_conclusions(self);
+                let synopsis = SynopsisTracker::get(self, conclusions.clone());
                 let player_names: Vec<String> = PlayerReference::all_players(self)
                     .map(|p| p.name(self).clone())
                     .collect();
@@ -89,7 +89,7 @@ impl Game {
                     let player_synopsis = synopsis.get_player_synopsis(player_ref);
                     player_ref.send_packet(self, ToClientPacket::GameResults {
                         player_names: player_names.clone(),
-                        conclusion,
+                        conclusions: conclusions.clone(),
                         role_list: role_list.clone(),
                         player_synopsis: player_synopsis.clone(),
                     });
@@ -102,9 +102,9 @@ impl Game {
             ToServerPacket::HostForceEndGame => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
 
-                let conclusion = GameConclusion::get_premature_conclusion(self);
+                let conclusions = GameConclusion::get_premature_conclusions(self);
 
-                OnGameEnding::new(conclusion).as_invokable().invoke(self);
+                OnGameEnding::new(conclusions).as_invokable().invoke(self);
             }
             ToServerPacket::HostForceSkipPhase { fast_forward } => {
                 if !is_host {return Ok(GameClientMessageResult::None)}

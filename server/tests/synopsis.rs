@@ -8,12 +8,12 @@ use mafia_server::{
         player::PlayerReference,
         role::Role,
     },
-    vec_set::VecSet,
+    vec_set::{vec_set, VecSet},
 };
 use serde_json::{json, Value};
 
 fn crumbs_of(game: &mafia_server::game::Game, player: PlayerReference) -> Vec<Value> {
-    let synopsis = serde_json::to_value(SynopsisTracker::get(game, GameConclusion::Draw)).expect("synopsis serializes");
+    let synopsis = serde_json::to_value(SynopsisTracker::get(game, vec_set![GameConclusion::Draw])).expect("synopsis serializes");
     synopsis["playerSynopses"][player.index() as usize]["crumbs"]
         .as_array()
         .expect("crumbs is an array")
@@ -57,7 +57,7 @@ fn synopsis_serializes_in_client_shape() {
         mafia_server::game::game_conclusion::GameConclusion::Politician,
     ));
 
-    let synopsis = serde_json::to_value(SynopsisTracker::get(game, GameConclusion::Draw)).expect("synopsis serializes");
+    let synopsis = serde_json::to_value(SynopsisTracker::get(game, vec_set![GameConclusion::Draw])).expect("synopsis serializes");
     let player = &synopsis["playerSynopses"][detective.index() as usize];
     assert_eq!(player["index"], json!(detective.index()));
     assert_eq!(player["latestAlibi"], json!(""));

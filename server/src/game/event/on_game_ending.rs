@@ -1,15 +1,15 @@
-use crate::game::{
+use crate::{game::{
     event::EventData, game_conclusion::GameConclusion, Game
-};
+}, vec_set::VecSet};
 
 #[must_use = "Event must be invoked"]
 pub struct OnGameEnding {
-    pub(crate) conclusion: GameConclusion
+    pub(crate) conclusions: VecSet<GameConclusion>
 }
 
 impl OnGameEnding{
-    pub fn new(conclusion: GameConclusion) -> (Self, ()) {
-        (Self {conclusion}, ())
+    pub fn new(conclusions: VecSet<GameConclusion>) -> (Self, ()) {
+        (Self {conclusions}, ())
     }
 }
 impl EventData for OnGameEnding{

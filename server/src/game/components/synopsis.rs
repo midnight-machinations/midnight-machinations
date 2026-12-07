@@ -22,7 +22,7 @@ impl SynopsisTracker {
         }
     }
 
-    pub fn get(game: &Game, conclusion: GameConclusion) -> Synopsis {
+    pub fn get(game: &Game, conclusions: VecSet<GameConclusion>) -> Synopsis {
         Synopsis {
             player_synopses: game.synopsis_tracker.player_synopses.iter()
                 .enumerate()
@@ -31,10 +31,10 @@ impl SynopsisTracker {
                         #[expect(clippy::cast_possible_truncation, reason = "Game can only have 255 players")]
                         unsafe { PlayerReference::new_unchecked(player_index as u8) },
                         game,
-                        conclusion
+                        &conclusions
                     )
                 ).collect(),
-            conclusion
+            conclusions
         }
     }
 
@@ -123,7 +123,7 @@ impl SynopsisTracker {
 #[serde(rename_all = "camelCase")]
 pub struct Synopsis {
     player_synopses: Vec<PlayerSynopsis>,
-    conclusion: GameConclusion,
+    conclusions: VecSet<GameConclusion>,
 }
 
 // Don't ask
@@ -174,11 +174,11 @@ impl PartialPlayerSynopsis {
         self.crumbs.push(crumb);
     }
 
-    fn get(&self, player_ref: PlayerReference, game: &Game, conclusion: GameConclusion) -> PlayerSynopsis {
+    fn get(&self, player_ref: PlayerReference, game: &Game, conclusions: &VecSet<GameConclusion>) -> PlayerSynopsis {
         PlayerSynopsis {
             crumbs: self.crumbs.clone(),
             latest_alibi: self.latest_alibi.clone(),
-            won: player_ref.get_won_game(game, conclusion),
+            won: player_ref.get_won_game(game, conclusions),
             player: player_ref,
             #[expect(clippy::unwrap_used, reason = "Player must have an assignment")]
             outline_assignment: game.assignments.get(&player_ref).unwrap().clone(),

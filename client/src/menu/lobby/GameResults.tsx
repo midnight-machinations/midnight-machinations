@@ -26,7 +26,7 @@ type StreakGoal = {
 export default function GameResults(props: Readonly<{
     playerSynopsis: PlayerSynopsis
     playerNames: string[],
-    conclusion: Conclusion,
+    conclusions: Conclusion[],
     roleList: RoleList
 }>): ReactElement {
     const [streakProgress] = useState<StreakProgress>(() => getStreakProgress(loadStreakParsed()));
@@ -40,14 +40,14 @@ export default function GameResults(props: Readonly<{
 
     return <div className="game-results">
         <GameSummary {...props}/>
-        <PersonalSummary conclusion={props.conclusion} won={props.playerSynopsis.won} progress={streakProgress}/>
+        <PersonalSummary conclusions={props.conclusions} won={props.playerSynopsis.won} progress={streakProgress}/>
     </div>
 }
 
 function GameSummary(props: Readonly<{
     playerSynopsis: PlayerSynopsis
     playerNames: string[],
-    conclusion: Conclusion,
+    conclusions: Conclusion[],
     roleList: RoleList
 }>): ReactElement {
 
@@ -159,7 +159,7 @@ function Beat(props: Readonly<{
 }
 
 function PersonalSummary(props: Readonly<{
-    conclusion: Conclusion,
+    conclusions: Conclusion[],
     won: boolean,
     progress: StreakProgress
 }>): ReactElement {
@@ -172,7 +172,7 @@ function PersonalSummary(props: Readonly<{
                 {props.won ? translate("menu.gameResults.youWon") : translate("menu.gameResults.youLost")}
             </StyledText>
             <StyledText className="game-outcome-conclusion">
-                {translate("menu.gameResults.conclusion", translateConclusion(props.conclusion))}
+                {translate("menu.gameResults.conclusion", props.conclusions.map(conclusion => translateConclusion(conclusion)).join(", "))}
             </StyledText>
         </section>
         <StreakTracker progress={props.progress}/>

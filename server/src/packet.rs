@@ -162,7 +162,7 @@ pub enum ToClientPacket{
     #[serde(rename_all = "camelCase")]
     GameResults {
         player_names: Vec<String>,
-        conclusion: GameConclusion,
+        conclusions: VecSet<GameConclusion>,
         role_list: RoleList,
         player_synopsis: PlayerSynopsis
     },

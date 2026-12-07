@@ -183,7 +183,7 @@ export type ToClientPacket = {
 } | {
     type: "gameResults",
     playerNames: string[],
-    conclusion: Conclusion,
+    conclusions: Conclusion[],
     roleList: RoleList,
     playerSynopsis: PlayerSynopsis
 } | {

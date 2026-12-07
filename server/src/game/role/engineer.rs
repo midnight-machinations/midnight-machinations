@@ -124,7 +124,7 @@ impl RoleStateTrait for Engineer {
                         .with_appeared(midnight_variables)
                         .with_target(target)
                         .filter(|v|v.tag != VisitTag::Ability { ability: *id, id: 0 } || v.visitor != actor_ref)
-                        .filter(|v|!v.visitor.win_condition(game).friends_with_conclusion(GameConclusion::Town))
+                        .filter(|v|v.visitor.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_enemies())
                         .map_tag()
                         .collect();
                     visit_tags.shuffle(&mut game.rng);

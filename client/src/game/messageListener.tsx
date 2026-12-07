@@ -273,7 +273,7 @@ export default function messageListener(packet: ToClientPacket){
             ANCHOR_CONTROLLER?.setContent(<LobbyMenu />);
         break;
         case "gameResults":
-            ANCHOR_CONTROLLER?.setCoverCard(<GameResults playerSynopsis={packet.playerSynopsis} playerNames={packet.playerNames} conclusion={packet.conclusion} roleList={packet.roleList}/>);
+            ANCHOR_CONTROLLER?.setCoverCard(<GameResults playerSynopsis={packet.playerSynopsis} playerNames={packet.playerNames} conclusions={packet.conclusions} roleList={packet.roleList}/>);
         break;
         case "gamePlayers":
             if(GAME_MANAGER.state.stateType === "game"){

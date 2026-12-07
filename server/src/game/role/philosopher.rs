@@ -62,7 +62,7 @@ impl Philosopher{
         }else if Aura::innocent(game, midnight_variables, a) || Aura::innocent(game, midnight_variables, b){
             false
         }else{
-            !WinCondition::are_friends(a.win_condition(game), b.win_condition(game))
+            WinCondition::relationship(a.win_condition(game), b.win_condition(game)).is_enemies()
         }
     }
 }
