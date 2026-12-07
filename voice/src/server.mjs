@@ -276,7 +276,8 @@ publicSockets.on('connection', (socket, request) => {
     if (++requests > 150 || ++outstanding > 150) { reject('Rate limited'); return; }
     let message;
     try { message = JSON.parse(raw.toString()); } catch { reject('Invalid JSON'); return; }
-    if (!Number.isSafeInteger(message.id)) { reject('Invalid request'); return; }
+    // JSON.parse accepts 'null', and reading a property of null here would crash the service.
+    if (!Number.isSafeInteger(message?.id)) { reject('Invalid request'); return; }
     const action = String(message.action).slice(0, 32);
     enqueue(`request ${action}`, async () => {
       if (socket.readyState !== WebSocket.OPEN) return;
