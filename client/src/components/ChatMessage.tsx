@@ -544,18 +544,11 @@ export function translateChatMessage(
         case "phaseChange":
             switch (message.phase.type) {
                 case "nomination":
-                    if (message.phase.trialsLeft === 1) {
-                        return translate("chatMessage.phaseChange.nomination.lastTrial",
-                            translate("phase."+message.phase.type),
-                            message.dayNumber,
-                        );
-                    } else {
-                        return translate("chatMessage.phaseChange.nomination",
-                            translate("phase."+message.phase.type),
-                            message.dayNumber,
-                            message.phase.trialsLeft
-                        );
-                    }
+                    return translate("chatMessage.phaseChange.nomination",
+                        translate("phase."+message.phase.type),
+                        message.dayNumber,
+                        message.phase.trialsLeft
+                    );
                 case "testimony":
                 case "judgement":
                 case "finalWords":
@@ -858,11 +851,7 @@ export function translateChatMessage(
         case "nextKrampusAbility":
             return translate(`chatMessage.nextKrampusAbility.${message.ability}`);
         case "gameOver": {
-            const conclusionString = 
-                translateChecked(`chatMessage.gameOver.conclusion.${message.synopsis.conclusion}`)
-                ?? translate(`chatMessage.gameOver.conclusion.unknown`, translateConclusion(message.synopsis.conclusion))
-            
-            return conclusionString + '\n'
+            return translateGameOverConclusions(message.synopsis.conclusions) + '\n'
                 + message.synopsis.playerSynopses.map((synopsis, index) => 
                     translate(`chatMessage.gameOver.player.won.${synopsis.won}`, encodeString(playerNames![index]))
                         + ` (${synopsis.outlineAssignment + 1}: ${translateRoleOutline(roleList[synopsis.outlineAssignment], playerNames)}`
@@ -984,7 +973,7 @@ export type ChatMessageVariant = {
             }[],
             won: boolean
         }[],
-        conclusion: Conclusion
+        conclusions: Conclusion[]
     }
 } | {
     type: "playerWonOrLost",
@@ -1268,4 +1257,24 @@ export type MessageSender = {
     player: PlayerIndex,
 } | {
     type: "jailor" | "reporter"
+}
+
+function translateGameOverConclusions(conclusions: Conclusion[]): string {
+    if (conclusions.length === 1) {
+        const conclusion = conclusions[0];
+        return translateChecked(`chatMessage.gameOver.conclusion.${conclusion}`)
+            ?? translate(`chatMessage.gameOver.conclusion.unknown`, translateConclusion(conclusion));
+    }
+
+    // The nice list paired with one other conclusion can have its own message
+    if (conclusions.length === 2 && conclusions.includes("niceList")) {
+        const other = conclusions.find(conclusion => conclusion !== "niceList")!;
+        const special = translateChecked(`chatMessage.gameOver.conclusions.niceList.${other}`);
+        if (special !== null) return special;
+    }
+
+    return translate(
+        "chatMessage.gameOver.conclusions.multiple",
+        conclusions.map(conclusion => translateConclusion(conclusion)).join(", ")
+    );
 }

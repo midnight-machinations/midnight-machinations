@@ -8,6 +8,7 @@
     "suspicious": { "style": "keyword-evil", "link": "standard/enemies"},
     "snoopResult.cantTell": { "style": "keyword-evil", "link": "role/snoop"},
     "friends": { "style": "keyword-good", "link": "standard/friends"},
+    "wiki.article.standard.allies.title": { "style": "keyword-info", "link": "standard/allies"},
     "enemies": { "style": "keyword-evil", "link": "standard/enemies"},
     "vision": {"style": "keyword-info","link": "role/psychic"},
     "good": {"style": "keyword-info"},

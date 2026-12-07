@@ -1,6 +1,5 @@
 use crate::game::{
-    components::{graves::grave::Grave, win_condition::WinCondition}, event::{on_phase_start::OnPhaseStart, on_tick::OnTick},
-    game_conclusion::GameOverCheckPlayer, player::PlayerReference, Game
+    Game, components::{graves::grave::Grave, win_condition::WinCondition}, event::{on_phase_start::OnPhaseStart, on_tick::OnTick}, game_conclusion::GameOverCheckPlayer, player::PlayerReference
 };
 
 pub struct Ascend;
@@ -16,14 +15,15 @@ impl Ascend{
         if !Self::should_ascend(game, player) {return}
         player.die_and_add_grave(game, Grave::from_player_ascend(game, player));
     }
-    fn should_ascend(game: &Game, player: PlayerReference)->bool{
+    fn should_ascend(game: &Game, player: PlayerReference) -> bool {
         if !player.alive(game) {return false}
         WinCondition::won_with_role_state(game, player) ||
         (
             player.win_condition(game).win_if_any_conclusions().is_some() &&
             PlayerReference::all_players(game)
                 .filter(|p|p.keeps_game_running(game))
-                .all(|p|WinCondition::are_friends(p.win_condition(game), player.win_condition(game)))
+                .map(|p| WinCondition::relationship(p.win_condition(game), player.win_condition(game)))
+                .all(|relationship| relationship.is_friends())
         )
     }
 
@@ -36,7 +36,8 @@ impl Ascend{
         player.win_condition.win_if_any_conclusions().is_some() &&
         players.iter()
             .filter(|p|p.keeps_game_running())
-            .all(|p|WinCondition::are_friends(&p.win_condition, &player.win_condition))
+            .map(|p| WinCondition::relationship(&p.win_condition, &player.win_condition))
+            .all(|relationship| relationship.is_friends())
     }
     
 

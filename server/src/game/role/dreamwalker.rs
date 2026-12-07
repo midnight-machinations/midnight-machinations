@@ -167,7 +167,7 @@ impl Dreamwalker {
             .choose(&mut game.rng)
     }
     fn valid_nightmare(game: &Game, target: PlayerReference) -> bool {
-        !target.win_condition(game).friends_with_conclusion(GameConclusion::Town) &&
+        target.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_enemies() &&
         target.alive(game) &&
         !AbilityID::Role { role: Role::Pawn, player: target }.exists(game)
     }

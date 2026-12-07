@@ -125,7 +125,7 @@
     "menu.playerList.icon": "🕵🏾",
 
     "menu.playerList.button.filter":"Filter",
-    "menu.playerList.player.votes":"\\0 votes",
+    "menu.playerList.player.votes":"\\0 {\\0|one:vote|other:votes}",
 
     "playerIsWhisperingToPlayer": "\\0 is whispering to \\1.",
     "cancelWhisper": "Cancel whisper",
@@ -199,7 +199,7 @@
     "role.jailor.name:var.0": "Jailer",
     "role.jailor.name:var.1": "Jailors",
     "role.jailor.name:var.2": "Jailers",
-    "role.jailor.roleDataText.executionsRemaining": "\\0 executions remaining",
+    "role.jailor.roleDataText.executionsRemaining": "\\0 {\\0|one:execution|other:executions} remaining",
     "controllerId.role.jailor.0.name": "Jail",
     "controllerId.role.jailor.1.name": "Kill Prisoner",
 
@@ -262,12 +262,12 @@
 
     "role.doctor.name": "Doctor",
     "role.doctor.name:var.0": "Doctors",
-    "role.doctor.roleDataText": "\\0 self-heals remaining",
+    "role.doctor.roleDataText": "\\0 {\\0|one:self-heal|other:self-heals} remaining",
     "controllerId.role.doctor.0.name": "Heal",
 
     "role.bodyguard.name": "Bodyguard",
     "role.bodyguard.name:var.0": "Bodyguards",
-    "role.bodyguard.roleDataText": "\\0 self-shields remaining",
+    "role.bodyguard.roleDataText": "\\0 {\\0|one:self-shield|other:self-shields} remaining",
     "controllerId.role.bodyguard.0.name": "Redirect",
 
     "role.cop.name": "Cop",
@@ -289,12 +289,12 @@
 
     "role.armorsmith.name": "Armorsmith",
     "role.armorsmith.name:var.0": "Armorsmiths",
-    "role.armorsmith.roleDataText": "\\0 uses remaining.",
+    "role.armorsmith.roleDataText": "\\0 {\\0|one:use|other:uses} remaining.",
     "controllerId.role.armorsmith.0.name": "Open Shop",
 
     "role.steward.name": "Steward",
     "role.steward.name:var.0": "Stewards",
-    "role.steward.roleDataText": "You have the ability to protect the role steward with \\0 charge remaining.",
+    "role.steward.roleDataText": "You have the ability to protect the role steward with \\0 {\\0|one:charge|other:charges} remaining.",
 
     "role.mayor.name": "Mayor",
     "role.mayor.name:var.0": "Mayors",
@@ -331,7 +331,7 @@
     "role.medium.name:var.0": "Mediums",
     "role.medium.name:var.1": "Small",
     "role.medium.name:var.2": "Large",
-    "role.medium.roleDataText.hauntsRemaining": "\\0 haunts remaining",
+    "role.medium.roleDataText.hauntsRemaining": "\\0 {\\0|one:haunt|other:haunts} remaining",
     "controllerId.role.medium.0.name": "Seance",
     "controllerId.role.medium.1.name": "Haunt",
 
@@ -364,14 +364,14 @@
     "role.vigilante.name": "Vigilante",
     "role.vigilante.name:var.0": "Vigilantes",
     "role.vigilante.roleDataText.killedTownie": "You killed a townie and cant shoot again.",
-    "role.vigilante.roleDataText": "\\0 bullets remaining",
+    "role.vigilante.roleDataText": "\\0 {\\0|one:bullet|other:bullets} remaining",
     "role.vigilante.roleDataText.notLoaded": "You are reloading your gun. You can not shoot yet.",
     "controllerId.role.vigilante.0.name": "Shoot",
 
     "role.veteran.name": "Veteran",
     "role.veteran.name:var.0": "Veterans",
     "role.veteran.target": "Rampage",
-    "role.veteran.roleDataText": "\\0 rampages remaining",
+    "role.veteran.roleDataText": "\\0 {\\0|one:rampage|other:rampages} remaining",
     "controllerId.role.veteran.0.name": "Rampage",
 
     "role.marksman.name": "Marksman",
@@ -465,7 +465,7 @@
 
     "role.cerenovous.name": "Cerenovous",
     "role.cerenovous.name:var.0": "Cerenovouses",
-    "role.cerenovous.roleDataText": "\\0 brains remaining",
+    "role.cerenovous.roleDataText": "\\0 {\\0|one:brain|other:brains} remaining",
     "controllerId.role.cerenovous.0.name": "Brain",
     "controllerId.role.cerenovous.1.name": "Hide votes",
     
@@ -480,12 +480,12 @@
     
     "role.mortician.name": "Mortician",
     "role.mortician.name:var.0": "Morticians",
-    "role.mortician.roleDataText": "\\0 cremations remaining",
+    "role.mortician.roleDataText": "\\0 {\\0|one:cremation|other:cremations} remaining",
     "controllerId.role.mortician.0.name": "Tag",
 
     "role.forger.name": "Forger",
     "role.forger.name:var.0": "Forgers",
-    "role.forger.roleDataText": "\\0 forges remaining",
+    "role.forger.roleDataText": "\\0 {\\0|one:forge|other:forges} remaining",
     "controllerId.role.forger.0.name": "Target",
     "controllerId.role.forger.1.name": "Role",
     "controllerId.role.forger.2.name": "Alibi",
@@ -530,7 +530,7 @@
 
     "role.mercenary.name": "Mercenary",
     "role.mercenary.name:var.0": "Mercenaries",
-    "role.mercenary.roleDataText": "\\0 bullets remaining",
+    "role.mercenary.roleDataText": "\\0 {\\0|one:bullet|other:bullets} remaining",
     "controllerId.role.mercenary.0.name": "Choose Ability",
     "controllerId.role.mercenary.1.name": "Investigate",
     "controllerId.role.mercenary.2.name": "Attack",
@@ -604,7 +604,7 @@
     
     "role.puppeteer.name": "Puppeteer",
     "role.puppeteer.name:var.0": "Puppeteers",
-    "role.puppeteer.smallRoleMenu.marionettesRemaining": "\\0 marionettes remaining.",
+    "role.puppeteer.smallRoleMenu.marionettesRemaining": "\\0 {\\0|one:marionette|other:marionettes} remaining.",
     "role.puppeteer.smallRoleMenu": "Tonight you will \\0.",
     "controllerId.role.puppeteer.0.name": "Target",
     "controllerId.role.puppeteer.1.name": "Choose Ability",
@@ -683,7 +683,7 @@
     "role.martyr.name": "Martyr",
     "role.martyr.name:var.0": "Martyrs",
     "role.martyr.target": "Shoot",
-    "role.martyr.roleDataText": "\\0 bullets remaining.",
+    "role.martyr.roleDataText": "\\0 {\\0|one:bullet|other:bullets} remaining.",
     "role.martyr.roleDataText.eccentric": "The heavens smile at you.",
 
     "role.santaClaus.name": "Santa",
@@ -711,7 +711,7 @@
     "role.santaClaus.name:var.21": "Kris Kringles",
     "role.santaClaus.name:var.22": "Kriss Kringles",
     "controllerId.role.santaClaus.0.name": "Nice List",
-    "role.santaClaus.roleDataText": "\\0 nice list additions remaining",
+    "role.santaClaus.roleDataText": "\\0 nice list {\\0|one:addition|other:additions} remaining",
 
     "role.krampus.name": "Krampus",
     "role.krampus.name:var.0": "Krampuses",
@@ -1079,8 +1079,7 @@
     "phase.nomination:var.0": "Nominations",
     "votesRequired": "\\0 votes required to nominate.",
     "votesRequired.1": "1 vote required to nominate.",
-    "trialsRemaining": "\\0 trials remaining.",
-    "trialsRemaining.1": "Last Trial.",
+    "trialsRemaining": "{\\0|=1:Last Trial.|one:\\0 trial remaining.|other:\\0 trials remaining.}",
     
     "phase.adjournment": "Adjournment",
     "phase.adjournment.var.0": "Adjournment",
@@ -1137,8 +1136,7 @@
     "chatMessage.tagRemoved":"\\0 lost a tag \"\\1\" \\2",
     "chatMessage.callingCard": "A note left with the body reads:",
     "chatMessage.phaseChange":"\\0 \\1",
-    "chatMessage.phaseChange.nomination":"\\0 \\1\n\\2 trials left",
-    "chatMessage.phaseChange.nomination.lastTrial":"\\0 \\1\nLast trial",
+    "chatMessage.phaseChange.nomination":"\\0 \\1\n{\\2|=1:Last trial|one:\\2 trial left|other:\\2 trials left}",
     "chatMessage.phaseChange.trial":"\\0 \\1\n\\2 is on trial",
     "chatMessage.phaseChange.recess":"Recess",
     "chatMessage.gameOver.conclusion.town": "The town has expelled the non-conformists!",
@@ -1173,6 +1171,11 @@
     "conclusion.loyalist.niceList:var.1": "nice-list loyalist",
     "conclusion.loyalist.niceList:var.2": "nice-list loyalists",
     "chatMessage.gameOver.conclusion.unknown": "The game has ended with conclusion \\0!",
+    "chatMessage.gameOver.conclusions.niceList.town": "The town has expelled the non-conformists and saved Christmas!",
+    "chatMessage.gameOver.conclusions.niceList.mafia": "The syndicate saved Christmas!",
+    "chatMessage.gameOver.conclusions.niceList.cult": "The cult has indoctrinated everyone into the Christmas spirit!",
+    "chatMessage.gameOver.conclusions.niceList.fiends": "Even the fiends made the nice list!",
+    "chatMessage.gameOver.conclusions.multiple": "The game has ended with multiple winning conclusions: \\0!",
     "chatMessage.gameOver.player.won.true": "\\0 won!",
     "chatMessage.gameOver.player.won.false": "\\0 lost!",
     "chatMessage.gameOver.player.crumb": "\\0, \\1, \\2",
@@ -1181,13 +1184,13 @@
     "chatMessage.playerQuit": "\\0 has left the lobby, they will take a protection piercing attack every midnight while alive.",
     "chatMessage.playerQuit.gameOver": "\\0 has left the lobby.",
 
-    "chatMessage.trialInformation":"\\0 votes are needed for a trial. There are \\1 trials left today.",
+    "chatMessage.trialInformation":"\\0 {\\0|one:vote is|other:votes are} needed for a trial. There {\\1|one:is|other:are} \\1 {\\1|one:trial|other:trials} left today.",
     "chatMessage.voted":"\\0 voted for \\1.",
     "chatMessage.voted.cleared":"\\0 decided not to vote.",
     "chatMessage.witnessesCalled":"\\0 called these witnesses: \\1.",
     "chatMessage.playerNominated":"\\0 was nominated by these players: \\1.",
     "chatMessage.judgementVerdict":"\\0 decided \\1.",
-    "chatMessage.trialVerdict":"\\0 was voted \\1 with \\2 innocent votes and \\3 guilty votes.",
+    "chatMessage.trialVerdict":"\\0 was voted \\1 with \\2 innocent {\\2|one:vote|other:votes} and \\3 guilty {\\3|one:vote|other:votes}.",
 
     "chatMessage.abilityUsed": "\\0 uses \\1\\2.",
     "chatMessage.abilityUsed.selection.unit":"",
@@ -1266,7 +1269,7 @@
     "chatMessage.targetHasWinCondition":"Your target has the win condition \\0.",
     "chatMessage.werewolfTrackingResult":"\\0 visited \\1.",
     "chatMessage.werewolfTracked":"A werewolf has caught your scent!",
-    "chatMessage.cultSacrificeCount":"The cult has \\0 sacrifices.",
+    "chatMessage.cultSacrificeCount":"The cult has \\0 {\\0|one:sacrifice|other:sacrifices}.",
     "chatMessage.fragileVestBreak": "The \\0 fragile vest that \\1 had just broke.",
     "chatMessage.trapState.dismantled": "Your trap is currently dismantled. You can't set it yet.",
     "chatMessage.trapState.ready": "Your trap is currently ready. It can be set and potentially triggered tonight.",
@@ -1569,6 +1572,10 @@
     "wiki.article.standard.friends.title": "Friends",
     "wiki.article.standard.friends.title:var.0": "Friend",
     "wiki.article.standard.friends.text": "If 2 players can win the same game, they are friends.\n - A jester can win in the same game as a detective, so they are friends\n- An Apostle can win in the same game as a disciple so they are friends\n- A godfather can't win in the same game as a detective, they both need the other to lose, so they are enemies\n- A marionette is friends with a puppeteer and enemies with a medium\n The philosopher, detective, and gossip, can use their abilities to see if people are friends or enemies, although auras can effect these results.\n\n A player can also be friends with conclusions. If you can win with town then you are friends with town, for example, a detective is friends with town but enemies with syndicate.",
+    "wiki.article.standard.allies.title": "Allies",
+    "wiki.article.standard.allies.title:var.0": "Allied",
+    "wiki.article.standard.allies.title:var.1": "Ally",
+    "wiki.article.standard.allies.text": "Allied players are players whose win conditions share a common conclusion. In other words, if two players are friends, and neither of them has an independent win condition, they are allies.\nA player is allies with a conclusion if the player's win condition contains that conclusion.\n\nAllies and friends differ only with respect to independent win conditions, like jester or revolutionary.\n- A jester and a townie are friends, but not allies, because the jester has an independent win condition.",
     "wiki.article.standard.enemies.title": "Enemies",
     "wiki.article.standard.enemies.title:var.0": "Enemy",
     "wiki.article.standard.enemies.text": "If 2 players need the other to lose in order for themselves to win, they are enemies.\n- A Politician can't win alongside a mayor, so they are enemies.\n- A godfather can't win in the same game as a jailor, so they are enemies.\n- A jester can win in the same game as a detective, so they are friends.\n- An Apostle can't win with a godfather, so they are enemies.\n\n The philosopher, detective, and gossip, can use their abilities to see if people are friends or enemies, although auras can effect these results.",
@@ -1582,7 +1589,7 @@
     "wiki.article.standard.insider.text": "An insider group is a group of players who have the following properties\n - They have the role of all other living insiders in their group revealed to them\n - They have a chat group with all other insiders.\n    - During night and obituary, all insiders can send in the insider group chat, even if dead.\nSome examples of insider groups are:\n    - Syndicate\n    - Cult\n    - Puppeteer\n\n For example, A typical Mafioso is a Syndicate Insider, they have the roles of all syndicate insiders revealed and can talk to them at night.",
     "wiki.article.standard.conclusion.title": "Conclusion",
     "wiki.article.standard.conclusion.title:var.0": "Conclusions",
-    "wiki.article.standard.conclusion.text": "The game only ends when a conclusion is decided. Most players win conditions will depend on the conclusion decided.\n- Some examples of conclusions are:\n    - Town\n    - Syndicate\n    - Cult\n    - Fiends\n    - Nice List\n    - Draw\n\n- A game conclusion is determined according to the following rules\n    - If all players who are *counted for the game conclusion check* are friends with a conclusion, that conclusion wins.\n        - If there are no players remaining, the game ends in a draw\n    - A player is only *counted for the game conclusion check* if any of the following is true\n        - Their role is in the syndicate killing role set, or their role is in the fiends role set\n        - They are a town loyalist\n        - They are a syndicate insider",
+    "wiki.article.standard.conclusion.text": "The game only ends when its conclusions are decided. Most players win conditions will depend on the conclusions decided.\n- Some examples of conclusions are:\n    - Town\n    - Syndicate\n    - Cult\n    - Fiends\n    - Nice List\n    - Draw\n\n- The game's conclusions are determined according to the following rules\n    - If all players who are *counted for the game conclusion check* are allies with one or more conclusions in common, the game ends with those conclusions.\n        - If there are no players remaining, the game ends in a draw\n    - A player is only *counted for the game conclusion check* if any of the following is true\n        - Their role is in the syndicate killing role set, or their role is in the fiends role set\n        - They are a town ally\n        - They are a syndicate insider",
     "wiki.article.standard.role.title": "Role",
     "wiki.article.standard.role.title:var.0": "Roles",
     "wiki.article.standard.role.text": "Every player has a role. Their role determines what their ability is.\n __For example:__ Mafioso is a role with the ability to kill a player each night.\n By default, a Role determines what a players win condition is, and what they groups they are insiders in. However, this can change due things such as puppeteer changing a players win condition but not their role.",
@@ -1942,7 +1949,7 @@
 
     "wiki.article.generated.roleSet.title":"Role Sets",
     "wiki.article.generated.roleSet.title:var.0":"Role Set",
-    "wiki.article.generated.roleSet.extra":"There are a total of \\0 roles.",
+    "wiki.article.generated.roleSet.extra":"There {\\0|one:is|other:are} a total of \\0 {\\0|one:role|other:roles}.",
     "wiki.article.generated.all_text.title":"All text",
 
     "wiki.article.role": "# \\0\n### \\1\n<br/>\n\n### Abilities\n\\2\n### Abilities\n\\3\n### Attributes\n\\4\n### Extra\n\\5\n<br/>\n\n### Role Limit: \\6\n### Defense: \\7\n\n<br>\n\n### Keywords\n\\8",
@@ -2502,8 +2509,8 @@
     "wiki.article.role.lackey.extra": "",
 
     "wiki.article.role.politician.reminder": "If town is about to win, you win instead, and kill all non-politicians.",
-    "wiki.article.role.politician.guide":"* If the town would win, instead the game skips to nomination, if you survive until the next dusk after that dusk, you win (killing all other players)\n* During the day, enfranchise to gain 3x voting power\n    - Everyone is told you enfranchised\n    - From now on, you can't whisper or be whispered to",
-    "wiki.article.role.politician.abilities": "* You may enfranchise with voting power 3 during the day\n* If the town would win while you are alive, instead the game instantly goes to nominations and all players are told the politician is about to win. If you survive this trial, you win and all non-politicians die\n* You can't whisper or be whispered to while enfranchised",
+    "wiki.article.role.politician.guide":"* If the town would win with your absence, the game skips to nomination. If you survive until the next dusk after that dusk, you win (killing all other players)\n* During the day, enfranchise to gain 3x voting power\n    - Everyone is told you enfranchised\n    - From now on, you can't whisper or be whispered to",
+    "wiki.article.role.politician.abilities": "* You may enfranchise with voting power 3 during the day\n* If the town would win with your absence while you are alive, the game instantly goes to nominations and all players are told the politician is about to win. If you survive until the next day's dusk, you win and all non-politicians die\n* You can't whisper or be whispered to while enfranchised",
     "wiki.article.role.politician.attributes": "* You win with other politicians\n* If there are no town loyalists alive, you leave town.\n* You have armor",
     "wiki.article.role.politician.extra":"* If the only players left are politicians, you win",
 
