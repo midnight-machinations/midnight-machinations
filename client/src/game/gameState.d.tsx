@@ -52,6 +52,10 @@ export type GameClient = {
     connection: ClientConnection,
     host: boolean,
 }
+export type SpectatorGameState = {
+    type: "spectator",
+    name: UnsafeString
+}
 export type GameClientType = {
     type: "spectator",
     index: number
@@ -97,7 +101,7 @@ type GameState = {
 
     ticking: boolean,
 
-    clientState: PlayerGameState | {type: "spectator"},
+    clientState: PlayerGameState | SpectatorGameState,
     host: null | {
         fastForward: FastForwardSetting,
         clients: ListMap<LobbyClientID, GameClient>
@@ -155,7 +159,7 @@ export type PhaseState = {type: "briefing"} | {type: "dusk"} | {type: "night"} |
     playerOnTrial: PlayerIndex
 } | {type: "recess"}
 
-export type ChatGroup = "all" | "dead" | "mafia" | "cult" | "jail" | "kidnapper" | "interview" | "puppeteer";
+export type ChatGroup = "all" | "dead" | "spectator" | "mafia" | "cult" | "jail" | "kidnapper" | "interview" | "puppeteer";
 export type InsiderGroup = (typeof INSIDER_GROUPS)[number];
 export const INSIDER_GROUPS = ["mafia", "cult", "puppeteer"] as const;
 export type PhaseTimes = Record<Exclude<PhaseType, "recess">, number>;

@@ -8,7 +8,7 @@ import Icon from "../../components/Icon";
 import { useLobbyState } from "../../components/useHooks";
 
 
-export default function LobbyChatMenu(props: Readonly<{spectator: boolean}>): ReactElement {
+export default function LobbyChatMenu(): ReactElement {
     const [collapsed, setCollapsed] = React.useState(false);
 
     const [chatNotification, setChatNotification] = React.useState(false);
@@ -36,6 +36,6 @@ export default function LobbyChatMenu(props: Readonly<{spectator: boolean}>): Re
         <div className="lobby-menu-chat" hidden={collapsed}>
             <ChatMessageSection/>
         </div>
-        <ChatTextInput disabled={props.spectator} hidden={collapsed}/>
+        <ChatTextInput hidden={collapsed}/>
     </section>
 }

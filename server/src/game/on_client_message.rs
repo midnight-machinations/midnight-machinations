@@ -1,7 +1,7 @@
 use crate::{
     game::{
-        abilities::role_abilities::RoleAbility, abilities_component::{ability::Ability, ability_id::AbilityID}, components::{fast_forward::FastForwardComponent, synopsis::SynopsisTracker}, event::{AsInvokable as _, Invokable as _}, role::Role
-    }, lobby::{Lobby, lobby_client::LobbyClient}, log, packet::{ToClientPacket, ToServerPacket}, room::{RemoveRoomClientResult, RoomClientID, RoomState}, vec_map::VecMap, websocket_connections::connection::ClientSender
+        abilities::role_abilities::RoleAbility, abilities_component::{ability::Ability, ability_id::AbilityID}, chat::{ChatGroup, ChatMessageVariant, MessageSender}, components::{fast_forward::FastForwardComponent, synopsis::SynopsisTracker}, event::{AsInvokable as _, Invokable as _}, role::Role
+    }, lobby::{Lobby, lobby_client::LobbyClient}, log, packet::{ToClientPacket, ToServerPacket}, room::{RemoveRoomClientResult, RoomClientID, RoomState}, strings::TidyableString, vec_map::VecMap, websocket_connections::connection::ClientSender
 };
 
 use super::{
@@ -23,8 +23,28 @@ pub enum GameClientMessageResult {
 
 impl Game {
     pub fn on_spectator_message(&mut self, sender_ref: SpectatorPointer, incoming_packet: ToServerPacket){
-        if let ToServerPacket::SetName { name } = incoming_packet {
-            self.set_spectator_name(sender_ref, name);
+        match incoming_packet {
+            ToServerPacket::SetName { name } => {
+                self.set_spectator_name(sender_ref, name);
+            }
+            ToServerPacket::SendSpectatorMessage { text } => {
+                let text = text.trim_newline().trim_whitespace().truncate(600).truncate_lines(35);
+                if text.is_empty() {
+                    return;
+                }
+
+                let name = sender_ref.name(self);
+
+                self.add_message_to_chat_group(
+                    ChatGroup::Spectator,
+                    ChatMessageVariant::Normal {
+                        message_sender: MessageSender::Spectator { name },
+                        text,
+                        block: false,
+                    }
+                );
+            }
+            _ => {}
         }
     }
     

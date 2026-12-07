@@ -14,7 +14,7 @@ use crate::{
     websocket_connections::connection::ClientSender
 };
 
-use super::{lobby_client::{LobbyClient, LobbyClientType, Ready}, Lobby};
+use super::{lobby_client::{LobbyClientType, Ready}, Lobby};
 
 pub enum LobbyClientMessageResult {
     StartGame(Box<Game>),
@@ -29,13 +29,10 @@ impl Lobby {
                 let text = text.trim_newline().trim_whitespace().truncate(100);
                 if text.is_empty() {break 'packet_match}
                 
-                let name = if let Some(
-                    LobbyClient { client_type: LobbyClientType::Player { name }, .. }
-                ) = self.clients.get(&room_client_id) {
-                    name.clone()
-                } else {
+                let Some(client) = self.clients.get(&room_client_id) else {
                     break 'packet_match
                 };
+                let name = client.name().clone();
 
                 self.send_to_all(ToClientPacket::AddChatMessages { chat_messages: vec_map![(
                     self.chat_message_index,

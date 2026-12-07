@@ -65,7 +65,7 @@ impl LobbyClient {
             GameClientLocation::Spectator(spectator) => {
                 LobbyClient{
                     connection: spectator.connection(game),
-                    ready: if game_client.host { Ready::Host } else { Ready::Ready },
+                    ready: if game_client.host { Ready::Host } else { Ready::NotReady },
                     client_type: LobbyClientType::Spectator { name: spectator.name(game) },
                     last_message_times: VecDeque::new()
                 }

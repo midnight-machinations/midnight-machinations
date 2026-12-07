@@ -107,6 +107,7 @@ pub enum ToClientPacket{
     BackToLobby,
     #[serde(rename_all = "camelCase")]
     YourPlayerIndex{player_index: PlayerIndex},
+    YourSpectatorName{name: String},
     #[serde(rename_all = "camelCase")]
     YourFellowInsiders{fellow_insiders: VecSet<PlayerReference>},
     #[serde(rename_all = "camelCase")]
@@ -236,6 +237,7 @@ pub enum ToServerPacket{
     HostForceSetPlayerName { id: RoomClientID, name: String },
 
     // Game
+    SendSpectatorMessage{text: String},
     SaveNotes{notes: Vec<String>},
     #[serde(rename_all = "camelCase")]
     SaveCrossedOutOutlines{crossed_out_outlines: Vec<u8>},

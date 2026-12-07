@@ -29,10 +29,6 @@ import RandomSeedSelector from "../../components/gameModeSettings/RandomSeedSele
 import FlushInput from "../../components/FlushInput";
 
 export default function LobbyMenu(): ReactElement {
-    const isSpectator = useLobbyState(
-        lobbyState => lobbyState.players.get(lobbyState.myId!)?.clientType.type === "spectator",
-        ["playersHost", "lobbyClients"]
-    )!;
     const isHost = useLobbyState(
         lobbyState => {
             const myClient = lobbyState.players.get(lobbyState.myId!);
@@ -80,11 +76,11 @@ export default function LobbyMenu(): ReactElement {
                     </div>
                     <div className="vertical-line-separator" />
                     <div>
-                        <LobbyChatMenu spectator={isSpectator}/>
+                        <LobbyChatMenu />
                     </div>
                 </main>
             }
-            <LobbyChatMenu spectator={isSpectator}/>
+            <LobbyChatMenu />
         </div>
     </div>
 }

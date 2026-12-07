@@ -63,7 +63,7 @@ impl GameConclusion {
         }
 
         //find every end game condition that everyone agrees on
-        let mut conclusions: VecSet<GameConclusion> = GameConclusion::all().into_iter().filter(|resolution| 
+        let conclusions: VecSet<GameConclusion> = GameConclusion::all().into_iter().filter(|resolution| 
             players
                 .iter()
                 .filter(|p|p.keeps_game_running())
