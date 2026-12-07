@@ -22,7 +22,8 @@ function searchableText(message: ChatMessageVariant, names: UnsafeString[], role
         case "normal": {
             const sender = message.messageSender;
             const name = sender.type === "player" || sender.type === "livingToDead"
-                ? encodeString(names[sender.player] ?? "") : translate(`role.${sender.type}.name`);
+                ? encodeString(names[sender.player] ?? "")
+                : sender.type === "spectator" ? encodeString(sender.name) : translate(`role.${sender.type}.name`);
             return `${name} ${translateChatMessage(message, names, roles)}`;
         }
         case "targetsMessage":
