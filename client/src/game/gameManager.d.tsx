@@ -71,6 +71,7 @@ export type GameManager = {
     sendSetNamePacket(name: string): void;
     sendReadyUpPacket(ready: boolean): void;
     sendSendLobbyMessagePacket(text: string): void;
+    sendSendSpectatorMessagePacket(text: string): void;
     sendSetLobbyNamePacket(name: string): void;
     sendStartGamePacket(): Promise<boolean>;
     sendBackToLobbyPacket(): void;
@@ -85,6 +86,9 @@ export type GameManager = {
     sendSaveWillPacket(will: string): void;
     sendSaveNotesPacket(notes: string[]): void;
     sendSaveCrossedOutOutlinesPacket(crossedOutOutlines: number[]): void;
+    /** Crosses out `role` in the game mode overview, or restores it if `reason` is null. */
+    sendSetCrossedOutRolePacket(role: Role, reason: string | null): void;
+    sendRestoreCrossedOutRolesPacket(): void;
     sendSaveCallingCardPacket(notes: string): void;
     sendSendChatMessagePacket(text: string, block: boolean, controllingPlayer?: PlayerIndex): void;
     sendSendWhisperPacket(playerIndex: number, text: string, controllingPlayer?: PlayerIndex): void;

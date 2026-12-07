@@ -10,6 +10,8 @@ pub use player_reference::PlayerReference;
 
 use crate::{
     client_connection::ClientConnection,
+    game::role::Role,
+    vec_map::VecMap,
     websocket_connections::connection::ClientSender,
 };
 
@@ -25,6 +27,8 @@ pub struct Player {
     alive: bool,
     notes: Vec<String>,
     crossed_out_outlines: Vec<u8>,
+    /// Roles the player has crossed out in the game mode overview, with the reason they gave.
+    crossed_out_roles: VecMap<Role, String>,
     calling_card: Option<String>,
 }
 impl Player {
@@ -36,13 +40,14 @@ impl Player {
             alive: true,
             notes: vec![],
             crossed_out_outlines: vec![],
+            crossed_out_roles: VecMap::new(),
             calling_card: None,
         }
     }
 }
 
 pub mod test {
-    use crate::client_connection::ClientConnection;
+    use crate::{client_connection::ClientConnection, vec_map::VecMap};
 
     use super::Player;
 
@@ -54,6 +59,7 @@ pub mod test {
             alive: true,
             notes: vec![],
             crossed_out_outlines: vec![],
+            crossed_out_roles: VecMap::new(),
             calling_card: None,
         }
     }

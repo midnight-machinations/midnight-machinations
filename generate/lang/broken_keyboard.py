@@ -5,7 +5,7 @@ import sys
 import os
 sys.path.append(os.path.abspath('..'))
 
-from lang import CLIENT_LANG_ROOT, ENGLISH_LANG_FILE_PATH
+from lang import CLIENT_LANG_ROOT, ENGLISH_LANG_FILE_PATH, transform_lang_text
 
 BROKEN_KEYBOARD_LANG_FILE_PATH = f"{CLIENT_LANG_ROOT}/broken_keyboard.json"
 
@@ -20,10 +20,10 @@ def break_sentence(key: str, value: str) -> str:
     if key == "language":
         return "Broken Keyboard"
     
-    return "".join([
-        break_word(word) 
-        for word in re.findall(r"[\w'-]+|\W", value)
-        ])
+    return transform_lang_text(value, lambda text: "".join([
+        break_word(word)
+        for word in re.findall(r"[\w'-]+|\W", text)
+        ]))
 
 
 def main():

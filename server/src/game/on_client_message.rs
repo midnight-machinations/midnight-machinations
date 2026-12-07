@@ -1,8 +1,7 @@
 use crate::{
     game::{
-        abilities::role_abilities::RoleAbility, abilities_component::{ability::Ability, ability_id::AbilityID}, components::fast_forward::FastForwardComponent, event::{AsInvokable as _, Invokable as _}, role::Role
-    }, lobby::{lobby_client::LobbyClient, Lobby}, log, packet::{ToClientPacket, ToServerPacket},
-    room::{RemoveRoomClientResult, RoomClientID, RoomState}, vec_map::VecMap, websocket_connections::connection::ClientSender
+        abilities::role_abilities::RoleAbility, abilities_component::{ability::Ability, ability_id::AbilityID}, chat::{ChatGroup, ChatMessageVariant, MessageSender}, components::{fast_forward::FastForwardComponent, synopsis::SynopsisTracker}, event::{AsInvokable as _, Invokable as _}, role::Role
+    }, lobby::{Lobby, lobby_client::LobbyClient}, log, packet::{ToClientPacket, ToServerPacket}, room::{RemoveRoomClientResult, RoomClientID, RoomState}, strings::TidyableString, vec_map::VecMap, websocket_connections::connection::ClientSender
 };
 
 use super::{
@@ -24,8 +23,28 @@ pub enum GameClientMessageResult {
 
 impl Game {
     pub fn on_spectator_message(&mut self, sender_ref: SpectatorPointer, incoming_packet: ToServerPacket){
-        if let ToServerPacket::SetName { name } = incoming_packet {
-            self.set_spectator_name(sender_ref, name);
+        match incoming_packet {
+            ToServerPacket::SetName { name } => {
+                self.set_spectator_name(sender_ref, name);
+            }
+            ToServerPacket::SendSpectatorMessage { text } => {
+                let text = text.trim_newline().trim_whitespace().truncate(600).truncate_lines(35);
+                if text.is_empty() {
+                    return;
+                }
+
+                let name = sender_ref.name(self);
+
+                self.add_message_to_chat_group(
+                    ChatGroup::Spectator,
+                    ChatMessageVariant::Normal {
+                        message_sender: MessageSender::Spectator { name },
+                        text,
+                        block: false,
+                    }
+                );
+            }
+            _ => {}
         }
     }
     
@@ -79,6 +98,23 @@ impl Game {
 
                 self.send_to_all(ToClientPacket::BackToLobby);
 
+                let conclusions = GameConclusion::get_premature_conclusions(self);
+                let synopsis = SynopsisTracker::get(self, conclusions.clone());
+                let player_names: Vec<String> = PlayerReference::all_players(self)
+                    .map(|p| p.name(self).clone())
+                    .collect();
+                let role_list = self.settings.role_list.clone();
+
+                for player_ref in PlayerReference::all_players(self) {
+                    let player_synopsis = synopsis.get_player_synopsis(player_ref);
+                    player_ref.send_packet(self, ToClientPacket::GameResults {
+                        player_names: player_names.clone(),
+                        conclusions: conclusions.clone(),
+                        role_list: role_list.clone(),
+                        player_synopsis: player_synopsis.clone(),
+                    });
+                }
+
                 let lobby = Lobby::new_from_game(self.room_name.clone(), self.settings.clone(), new_clients);
 
                 return Ok(GameClientMessageResult::BackToLobby(lobby));
@@ -86,9 +122,9 @@ impl Game {
             ToServerPacket::HostForceEndGame => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
 
-                let conclusion = GameConclusion::get_premature_conclusion(self);
+                let conclusions = GameConclusion::get_premature_conclusions(self);
 
-                OnGameEnding::new(conclusion).as_invokable().invoke(self);
+                OnGameEnding::new(conclusions).as_invokable().invoke(self);
             }
             ToServerPacket::HostForceSkipPhase { fast_forward } => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
@@ -159,6 +195,12 @@ impl Game {
             },
             ToServerPacket::SaveCrossedOutOutlines { crossed_out_outlines } => {
                 sender_player_ref.set_crossed_out_outlines(self, crossed_out_outlines);
+            },
+            ToServerPacket::SetCrossedOutRole { role, reason } => {
+                sender_player_ref.set_crossed_out_role(self, role, reason);
+            },
+            ToServerPacket::RestoreCrossedOutRoles => {
+                sender_player_ref.restore_crossed_out_roles(self);
             },
             ToServerPacket::SaveCallingCard { calling_card } => {
                 sender_player_ref.set_calling_card(self, calling_card);

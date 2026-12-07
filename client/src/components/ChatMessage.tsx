@@ -17,6 +17,7 @@ import DetailsSummary from "./DetailsSummary";
 import ListMap from "../ListMap";
 import { Button } from "./Button";
 import chatMessageStylesImport from "../resources/styling/chatMessage.json" with { type: "json" };
+import { PlayerSynopsis } from "../game/packet";
 
 const chatMessageStyles = chatMessageStylesImport as Record<string, string>;
 
@@ -328,7 +329,7 @@ function NormalChatMessage(props: Readonly<{
     let style = props.style;
     let chatGroupIcon = props.chatGroupIcon;
 
-    if(props.message.variant.messageSender.type !== "player" && props.message.variant.messageSender.type !== "livingToDead"){
+    if(props.message.variant.messageSender.type !== "player" && props.message.variant.messageSender.type !== "livingToDead" && props.message.variant.messageSender.type !== "spectator"){
         style += " discreet";
     } else if (props.message.chatGroup === "dead") {
         style += " dead player";
@@ -341,8 +342,16 @@ function NormalChatMessage(props: Readonly<{
     }
 
     let messageSender = "";
+    let senderKeywordData = props.playerSenderKeywordData ?? PLAYER_SENDER_KEYWORD_DATA;
     if (props.message.variant.messageSender.type === "player" || props.message.variant.messageSender.type === "livingToDead") {
         messageSender = encodeString(props.playerNames[props.message.variant.messageSender.player]);
+    }else if(props.message.variant.messageSender.type === "spectator"){
+        messageSender = encodeString(props.message.variant.messageSender.name);
+        // Spectator names aren't player keywords, so style this sender's name like a player's.
+        senderKeywordData = {
+            ...senderKeywordData,
+            [messageSender]: [{ style: "keyword-player-sender", replacement: messageSender }]
+        };
     }else if(props.message.variant.messageSender.type === "jailor" || props.message.variant.messageSender.type === "reporter"){
         messageSender = translate("role."+props.message.variant.messageSender.type+".name");
     }
@@ -364,7 +373,7 @@ function NormalChatMessage(props: Readonly<{
     >
         <span className={`chat-message ${style} will-menu-colors`}>
             <StyledText
-                playerKeywordData={props.playerSenderKeywordData ?? PLAYER_SENDER_KEYWORD_DATA}
+                playerKeywordData={senderKeywordData}
                 roleListKeywordData={props.roleListKeywordData}
                 noLinks={props.noLinks}
             >
@@ -544,18 +553,11 @@ export function translateChatMessage(
         case "phaseChange":
             switch (message.phase.type) {
                 case "nomination":
-                    if (message.phase.trialsLeft === 1) {
-                        return translate("chatMessage.phaseChange.nomination.lastTrial",
-                            translate("phase."+message.phase.type),
-                            message.dayNumber,
-                        );
-                    } else {
-                        return translate("chatMessage.phaseChange.nomination",
-                            translate("phase."+message.phase.type),
-                            message.dayNumber,
-                            message.phase.trialsLeft
-                        );
-                    }
+                    return translate("chatMessage.phaseChange.nomination",
+                        translate("phase."+message.phase.type),
+                        message.dayNumber,
+                        message.phase.trialsLeft
+                    );
                 case "testimony":
                 case "judgement":
                 case "finalWords":
@@ -855,34 +857,25 @@ export function translateChatMessage(
             return translate("chatMessage.wildcardConvertFailed", translate("role."+message.role+".name"));
         case "chronokaiserSpeedUp":
             return translate("chatMessage.chronokaiserSpeedUp", message.percent);
-        case "addedToNiceList":
-            return translate("chatMessage.addedToNiceList");
-        case "nextSantaAbility":
-            return translate(`chatMessage.nextSantaAbility.${message.ability}`);
         case "nextKrampusAbility":
             return translate(`chatMessage.nextKrampusAbility.${message.ability}`);
-        case "addedToNaughtyList":
-            return translate("chatMessage.addedToNaughtyList");
-        case "santaAddedPlayerToNaughtyList":
-            return translate("chatMessage.santaAddedPlayerToNaughtyList", encodeString(playerNames[message.player]));
         case "gameOver": {
-            const conclusionString = 
-                translateChecked(`chatMessage.gameOver.conclusion.${message.synopsis.conclusion}`)
-                ?? translate(`chatMessage.gameOver.conclusion.unknown`, translateConclusion(message.synopsis.conclusion))
-            
-            return conclusionString + '\n'
-                + message.synopsis.playerSynopses.map((synopsis, index) => 
-                    translate(`chatMessage.gameOver.player.won.${synopsis.won}`, encodeString(playerNames![index]))
-                        + ` (${synopsis.outlineAssignment + 1}: ${translateRoleOutline(roleList[synopsis.outlineAssignment], playerNames)}`
-                        + `: ${synopsis.crumbs.map(crumb => 
-                            translate("chatMessage.gameOver.player.crumb",
-                                crumb.insiderGroups.map(group => translate("chatGroup."+group+".icon")).join("|") || translate("chatGroup.all.icon"),
-                                translateWinCondition(crumb.winCondition), 
-                                translate(`role.${crumb.role}.name`)
-                            )
-                        ).join(" → ")}`
-                        + `)`
-                ).join('\n');
+            return translateGameOverConclusions(message.synopsis.conclusions) + '\n'
+                + message.synopsis.playerSynopses
+                    .map((synopsis, index) => 
+                        translate(`chatMessage.gameOver.player.won.${synopsis.won}`, encodeString(playerNames![index]))
+                            + ` (${synopsis.outlineAssignment.roleOutlineIndex + 1}: ${translateRoleOutline(roleList[synopsis.outlineAssignment.roleOutlineIndex], playerNames)}`
+                            + `: ${getPlayerSynopsisStates(synopsis)
+                                .map(crumb => 
+                                    translate("chatMessage.gameOver.player.crumb",
+                                        crumb.insiderGroups.map(group => translate("chatGroup."+group+".icon")).join("|") || translate("chatGroup.all.icon"),
+                                        translateWinCondition(crumb.winCondition), 
+                                        translate(`role.${crumb.role}.name`)
+                                    )
+                                )
+                                .join(" → ")}`
+                            + `)`
+                    ).join('\n');
         }
         case "playerForwardedMessage":
             return translate(`chatMessage.playerForwardedMessage`, encodeString(playerNames[message.forwarder]));
@@ -929,6 +922,39 @@ export function translateChatMessage(
             return "FIXME: " + translate("chatMessage." + message);
     }
 }
+interface PlayerSynopsisState {
+    night: number | null,
+    role: Role,
+    winCondition: WinCondition,
+    insiderGroups: InsiderGroup[]
+}
+export function getPlayerSynopsisStates(playerSynopsis: PlayerSynopsis): PlayerSynopsisState[] {
+    const states: PlayerSynopsisState[] = [
+        { ...playerSynopsis.outlineAssignment, night: null }
+    ];
+    for (const crumb of playerSynopsis.crumbs) {
+        const previous = states.at(-1)!;
+        const modify = previous.night !== null && previous.night === crumb.night; 
+        const state = modify ? previous : { ...previous };
+        state.night = crumb.night;
+        if ("roleChange" in crumb)
+            state.role = crumb.roleChange
+        else if ("winConditionChange" in crumb)
+            state.winCondition = crumb.winConditionChange
+        else if ("insiderGroupChange" in crumb)
+            state.insiderGroups = crumb.insiderGroupChange
+        else {
+            // We probably don't care about what happened
+            continue;
+        }
+
+        if (!modify) {
+            states.push(state)
+        }
+    }
+    return states;
+}
+
 export type ChatMessageIndex = number;
 export type ChatMessage = {
     nightResult?: boolean
@@ -982,17 +1008,8 @@ export type ChatMessageVariant = {
 } | {
     type: "gameOver"
     synopsis: {
-        playerSynopses: {
-            outlineAssignment: number // role outline index
-            crumbs: {
-                night: number | null,
-                role: Role,
-                winCondition: WinCondition,
-                insiderGroups: InsiderGroup[]
-            }[],
-            won: boolean
-        }[],
-        conclusion: Conclusion
+        playerSynopses: PlayerSynopsis[],
+        conclusions: Conclusion[]
     }
 } | {
     type: "playerWonOrLost",
@@ -1259,18 +1276,8 @@ export type ChatMessageVariant = {
     type: "martyrRevealed",
     martyr: PlayerIndex
 } | {
-    type: "addedToNiceList"
-} | {
-    type: "nextSantaAbility"
-    ability: "nice" | "naughty"
-} | {
     type: "nextKrampusAbility",
     ability: "doNothing" | "kill"
-} | {
-    type: "addedToNaughtyList"
-} | {
-    type: "santaAddedPlayerToNaughtyList",
-    player: PlayerIndex
 } | {
     type: "werewolfTracked"
 } | {
@@ -1282,8 +1289,31 @@ export type MessageSender = {
     type: "player", 
     player: PlayerIndex
 } | {
+    type: "spectator",
+    name: string
+} | {
     type: "livingToDead",
     player: PlayerIndex,
 } | {
     type: "jailor" | "reporter"
+}
+
+function translateGameOverConclusions(conclusions: Conclusion[]): string {
+    if (conclusions.length === 1) {
+        const conclusion = conclusions[0];
+        return translateChecked(`chatMessage.gameOver.conclusion.${conclusion}`)
+            ?? translate(`chatMessage.gameOver.conclusion.unknown`, translateConclusion(conclusion));
+    }
+
+    // The nice list paired with one other conclusion can have its own message
+    if (conclusions.length === 2 && conclusions.includes("niceList")) {
+        const other = conclusions.find(conclusion => conclusion !== "niceList")!;
+        const special = translateChecked(`chatMessage.gameOver.conclusions.niceList.${other}`);
+        if (special !== null) return special;
+    }
+
+    return translate(
+        "chatMessage.gameOver.conclusions.multiple",
+        conclusions.map(conclusion => translateConclusion(conclusion)).join(", ")
+    );
 }

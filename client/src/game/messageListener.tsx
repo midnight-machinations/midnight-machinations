@@ -23,6 +23,7 @@ import StartMenu from "../menu/main/StartMenu";
 import ListMap from "../ListMap";
 import { controllerIdToLinkWithPlayer, sortControllerIdCompare } from "./controllerInput";
 import { getNamesForPlayerPoolFromLobbyClients } from "../components/gameModeSettings/OutlineSelector";
+import GameResults from "../menu/lobby/GameResults";
 
 function sendDefaultName() {
     const defaultName = loadSettingsParsed().defaultName;
@@ -200,6 +201,10 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "lobby")
                 GAME_MANAGER.state.myId = packet.playerId;
         break;
+        case "yourSpectatorName":
+            if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "spectator")
+                GAME_MANAGER.state.clientState.name = packet.name;
+        break;
         case "yourPlayerIndex":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
                 GAME_MANAGER.state.clientState.myIndex = packet.playerIndex;
@@ -218,11 +223,10 @@ export default function messageListener(packet: ToClientPacket){
                 for(const [clientId, lobbyClient] of packet.clients){
                     GAME_MANAGER.state.players.insert(clientId, lobbyClient);
                 }
-                // Recompute keyword data, since player names are keywords.
+                // Recompute keyword data, since player and spectator names are keywords.
                 computePlayerKeywordDataForLobby(
                     Array.from(GAME_MANAGER.state.players.values())
-                        .filter(client => client.clientType.type === "player")
-                        .map(client => (client.clientType as { type: "player", name: string }).name)
+                        .map(client => client.clientType.name)
                 );
                 // Recompute keyword data, since role list entries are keywords.
                 const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)
@@ -269,7 +273,10 @@ export default function messageListener(packet: ToClientPacket){
             break;
         case "backToLobby":
             GAME_MANAGER.setLobbyState();
-            ANCHOR_CONTROLLER?.setContent(<LobbyMenu/>);
+            ANCHOR_CONTROLLER?.setContent(<LobbyMenu />);
+        break;
+        case "gameResults":
+            ANCHOR_CONTROLLER?.setCoverCard(<GameResults playerSynopsis={packet.playerSynopsis} playerNames={packet.playerNames} conclusions={packet.conclusions} roleList={packet.roleList}/>);
         break;
         case "gamePlayers":
             if(GAME_MANAGER.state.stateType === "game"){
@@ -456,6 +463,10 @@ export default function messageListener(packet: ToClientPacket){
         case "yourCrossedOutOutlines":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
                 GAME_MANAGER.state.clientState.crossedOutOutlines = packet.crossedOutOutlines;
+        break;
+        case "yourCrossedOutRoles":
+            if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
+                GAME_MANAGER.state.clientState.crossedOutRoles = packet.crossedOutRoles;
         break;
         case "yourCallingCard":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")

@@ -3,7 +3,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::{
-    client_connection::ClientConnection, game::{chat::{ChatGroup, ChatMessage}, components::graves::grave_reference::GraveReference, player::PlayerReference, Game, GameOverReason}, packet::ToClientPacket
+    client_connection::ClientConnection, game::{components::graves::grave_reference::GraveReference, player::PlayerReference, Game, GameOverReason}, packet::ToClientPacket
 };
 
 use super::Spectator;
@@ -80,6 +80,7 @@ impl SpectatorPointer {
         self.send_packet(game, ToClientPacket::VoiceEnabled { enabled: game.settings.voice_enabled });
         // General
         self.send_packets(game, vec![
+            ToClientPacket::YourSpectatorName { name: self.name(game) },
             ToClientPacket::GamePlayers{ 
                 players: PlayerReference::all_players(game).map(|p|p.name(game).clone()).collect()
             },
@@ -156,9 +157,6 @@ impl SpectatorPointer {
         
         self.send_packet(game, ToClientPacket::AddChatMessages { chat_messages: chat_messages_out
                 .into_iter()
-                .map(|(idx,msg)|
-                    (idx, ChatMessage::new_non_private(msg, ChatGroup::All)
-                ))
                 .collect() 
             }
         );

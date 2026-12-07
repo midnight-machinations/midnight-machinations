@@ -157,7 +157,7 @@ export function PhaseSpecificInformation(props: Readonly<{
 
             return <div className="phase-specific">
                 <div>
-                    <StyledText>{translate(trials === 1 ? "trialsRemaining.1" : "trialsRemaining", trials)}</StyledText>
+                    <StyledText>{translate("trialsRemaining", trials)}</StyledText>
                 </div>
             </div>
         }

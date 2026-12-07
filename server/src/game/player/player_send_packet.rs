@@ -113,6 +113,9 @@ impl PlayerReference{
             ToClientPacket::YourCrossedOutOutlines{
                 crossed_out_outlines: self.crossed_out_outlines(game).clone()
             },
+            ToClientPacket::YourCrossedOutRoles{
+                crossed_out_roles: self.crossed_out_roles(game).clone()
+            },
             ToClientPacket::Phase { 
                 phase: game.current_phase().clone(),
                 day_number: game.phase_machine.day_number 

@@ -1,0 +1,41 @@
+name: Keywords
+
+# The Client workflow skips pull requests that only touch client/src/resources,
+# so the keyword and lang checks run here as well.
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - '.github/workflows/checks-keywords.yml'
+      - 'client/src/resources/**'
+      - 'client/src/components/Wiki.tsx'
+      - 'client/src/components/WikiArticleLink.tsx'
+      - 'client/tests/keywords.test.ts'
+  pull_request:
+    branches:
+      - 'main'
+    paths:
+      - '.github/workflows/checks-keywords.yml'
+      - 'client/src/resources/**'
+      - 'client/src/components/Wiki.tsx'
+      - 'client/src/components/WikiArticleLink.tsx'
+      - 'client/tests/keywords.test.ts'
+
+jobs:
+  check_keywords:
+    name: Check Keywords
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26.x
+      # The test only uses Node built-ins, so no dependency install is needed.
+      - name: Test keywords
+        run: node --test tests/keywords.test.ts

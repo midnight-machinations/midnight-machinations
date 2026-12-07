@@ -1,11 +1,12 @@
 use serde::Serialize;
-use crate::{game::{components::synopsis::Synopsis, prelude::*, role::{auditor::AuditorResult, engineer::TrapState, kira::KiraResult, krampus::KrampusAbility, santa_claus::SantaListKind}, role_outline_reference::OutlineIndex, verdict::Verdict}, vec_set::VecSet};
+use crate::{game::{components::synopsis::Synopsis, prelude::*, role::{auditor::AuditorResult, engineer::TrapState, kira::KiraResult, krampus::KrampusAbility}, role_outline_reference::OutlineIndex, verdict::Verdict}, vec_set::VecSet};
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
 #[serde(tag = "type")]
 pub enum MessageSender {
     Player{player: PlayerReference},
+    Spectator{name: String},
     Jailor,
     Reporter,
     LivingToDead{player: PlayerReference},
@@ -136,11 +137,7 @@ pub enum ChatMessageVariant {
 
     YourConvertFailed,
 
-    NextSantaAbility { ability: SantaListKind },
-    AddedToNiceList,
     NextKrampusAbility { ability: KrampusAbility },
-    AddedToNaughtyList,
-    SantaAddedPlayerToNaughtyList { player: PlayerReference },
 
     SomeoneSurvivedYourAttack,
     YouSurvivedAttack,

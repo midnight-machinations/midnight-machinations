@@ -91,10 +91,15 @@ export function createGameManager(): GameManager {
             }
         },
         setSpectatorGameState() {
+            // Keep the lobby name until the server sends yourSpectatorName.
+            const name = GAME_MANAGER.state.stateType === "lobby"
+                ? GAME_MANAGER.state.players.get(GAME_MANAGER.state.myId!)?.clientType.name ?? ""
+                : "";
             this.setGameState();
             if(GAME_MANAGER.state.stateType === "game")
                 GAME_MANAGER.state.clientState = {
-                    type: "spectator"
+                    type: "spectator",
+                    name
                 };
         },
         async setOutsideLobbyState() {
@@ -295,6 +300,12 @@ export function createGameManager(): GameManager {
                 text: text
             });
         },
+        sendSendSpectatorMessagePacket(text) {
+            this.server.sendPacket({
+                type: "sendSpectatorMessage",
+                text: text
+            });
+        },
 
         sendSetLobbyNamePacket(name) {
             this.server.sendPacket({
@@ -420,6 +431,18 @@ export function createGameManager(): GameManager {
             this.server.sendPacket({
                 type: "saveCrossedOutOutlines",
                 crossedOutOutlines: crossedOutOutlines
+            });
+        },
+        sendSetCrossedOutRolePacket(role, reason) {
+            this.server.sendPacket({
+                type: "setCrossedOutRole",
+                role,
+                reason
+            });
+        },
+        sendRestoreCrossedOutRolesPacket() {
+            this.server.sendPacket({
+                type: "restoreCrossedOutRoles"
             });
         },
         sendSaveCallingCardPacket(notes) {

@@ -1,5 +1,5 @@
 import { VoiceSession } from "../voice/types";
-import { PhaseType, PlayerIndex, PhaseTimes, Tag, LobbyClientID, ChatGroup, PhaseState, LobbyClient, InsiderGroup, GameClient, UnsafeString, FastForwardSetting } from "./gameState.d"
+import { PhaseType, PlayerIndex, PhaseTimes, Tag, LobbyClientID, ChatGroup, PhaseState, LobbyClient, InsiderGroup, GameClient, UnsafeString, FastForwardSetting, WinCondition, Conclusion } from "./gameState.d"
 import { Grave, GraveIndex } from "./graveState"
 import { ChatMessage, ChatMessageIndex } from "../components/ChatMessage"
 import { RoleList, RoleOutline } from "./roleListState.d"
@@ -59,6 +59,9 @@ export type ToClientPacket = {
 } | {
     type: "yourPlayerIndex",
     playerIndex: PlayerIndex
+} | {
+    type: "yourSpectatorName",
+    name: UnsafeString
 } | {
     type: "yourFellowInsiders",
     fellowInsiders: PlayerIndex[]
@@ -149,6 +152,9 @@ export type ToClientPacket = {
     type: "yourCrossedOutOutlines",
     crossedOutOutlines: number[]
 } | {
+    type: "yourCrossedOutRoles",
+    crossedOutRoles: ListMapData<Role, UnsafeString>
+} | {
     type: "yourCallingCard", 
     callingCard: UnsafeString | null
 } | {
@@ -178,9 +184,39 @@ export type ToClientPacket = {
     type: "gameOver",
     reason: string
 } | {
+    type: "gameResults",
+    playerNames: string[],
+    conclusions: Conclusion[],
+    roleList: RoleList,
+    playerSynopsis: PlayerSynopsis
+} | {
     type: "yourPitchforkVote",
     player: PlayerIndex | null
 }
+
+export type PlayerSynopsis = {
+    outlineAssignment: {
+        role: Role,
+        winCondition: WinCondition,
+        insiderGroups: InsiderGroup[],
+        roleOutlineIndex: number,
+        player: PlayerIndex
+    }
+    latestAlibi: string,
+    crumbs: SynopsisCrumb[],
+    index: number,
+    won: boolean
+}
+
+export type SynopsisCrumb = {
+    night: number | null,
+} & (
+    | { roleChange: Role, }
+    | { winConditionChange: WinCondition, }
+    | { insiderGroupChange: InsiderGroup[] }
+    | { died: null, }
+    | { grave: Grave, }
+)
 
 export type ToServerPacket = {
     type: "setVoiceEnabled",
@@ -263,11 +299,20 @@ export type ToServerPacket = {
 } |
 // Game
 {
+    type: "sendSpectatorMessage",
+    text: string
+} | {
     type: "saveNotes", 
     notes: string[]
 } | {
     type: "saveCrossedOutOutlines",
     crossedOutOutlines: number[]
+} | {
+    type: "setCrossedOutRole",
+    role: Role,
+    reason: string | null
+} | {
+    type: "restoreCrossedOutRoles"
 } | {
     type: "saveCallingCard", 
     callingCard: string | null

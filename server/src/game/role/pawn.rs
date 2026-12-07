@@ -18,7 +18,7 @@ impl RoleStateTrait for Pawn {
             .with_direct()
             .with_visitor(actor_ref)
             .map_target()
-            .filter(|player|!player.win_condition(game).friends_with_conclusion(GameConclusion::Town))
+            .filter(|player|player.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_enemies())
             .filter(|player|*player != actor_ref)
             .for_each(|player|player.push_night_message(midnight_variables, ChatMessageVariant::PawnVisitedYou))
     }

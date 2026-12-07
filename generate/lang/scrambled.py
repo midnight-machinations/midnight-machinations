@@ -6,7 +6,7 @@ import sys
 import os
 sys.path.append(os.path.abspath('..'))
 
-from lang import CLIENT_LANG_ROOT, ENGLISH_LANG_FILE_PATH
+from lang import CLIENT_LANG_ROOT, ENGLISH_LANG_FILE_PATH, transform_lang_text
 
 SCRAMBLED_LANG_FILE_PATH = f"{CLIENT_LANG_ROOT}/dyslexic.json"
 
@@ -28,10 +28,10 @@ def scramble(key: str, value: str, cache: dict[str, str]) -> str:
     
     random.seed(key)
     
-    return "".join([
-        scramble_word(word, cache) 
-        for word in re.findall(r"[\w'-]+|\W", value)
-        ])
+    return transform_lang_text(value, lambda text: "".join([
+        scramble_word(word, cache)
+        for word in re.findall(r"[\w'-]+|\W", text)
+        ]))
 
 
 def main():

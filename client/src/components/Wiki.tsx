@@ -434,7 +434,7 @@ export function partitionWikiPages(
             "standard/guard", "standard/fragileVest", "standard/rampage", "standard/report", "standard/roleblock", "standard/silenced",
             "standard/spiral", "standard/syndicateGun", "standard/transport", "standard/ward",
             "standard/forfeitNominationVote", "standard/aura", "standard/fastForward", "standard/appearedVisit", 
-            "standard/defense", "standard/confused", "standard/trial",
+            "standard/defense", "standard/confused", "standard/trial", "standard/enfranchise",
         ].includes(wikiPage)) {
             categories.push("abilities")
         }
@@ -446,7 +446,8 @@ export function partitionWikiPages(
         }
 
         if ([
-            "standard/playerList", "standard/gameMode", "standard/outlineList", "standard/alibi", "standard/chat", "standard/controller"
+            "standard/playerList", "standard/gameMode", "standard/outlineList", "standard/alibi", "standard/chat", "standard/controller",
+            "standard/grave",
         ].includes(wikiPage)) {
             categories.push("menus")
         }

@@ -52,6 +52,10 @@ export type GameClient = {
     connection: ClientConnection,
     host: boolean,
 }
+export type SpectatorGameState = {
+    type: "spectator",
+    name: UnsafeString
+}
 export type GameClientType = {
     type: "spectator",
     index: number
@@ -97,7 +101,7 @@ type GameState = {
 
     ticking: boolean,
 
-    clientState: PlayerGameState | {type: "spectator"},
+    clientState: PlayerGameState | SpectatorGameState,
     host: null | {
         fastForward: FastForwardSetting,
         clients: ListMap<LobbyClientID, GameClient>
@@ -118,6 +122,8 @@ export type PlayerGameState = {
 
     notes: UnsafeString[],
     crossedOutOutlines: number[],
+    /// Roles crossed out in the game mode overview, with the reason given for each.
+    crossedOutRoles: ListMapData<Role, UnsafeString>,
     callingCard: UnsafeString,
 
     savedControllers: ListMapData<ControllerID, SavedController>,
@@ -153,7 +159,7 @@ export type PhaseState = {type: "briefing"} | {type: "dusk"} | {type: "night"} |
     playerOnTrial: PlayerIndex
 } | {type: "recess"}
 
-export type ChatGroup = "all" | "dead" | "mafia" | "cult" | "jail" | "kidnapper" | "interview" | "puppeteer";
+export type ChatGroup = "all" | "dead" | "spectator" | "mafia" | "cult" | "jail" | "kidnapper" | "interview" | "puppeteer";
 export type InsiderGroup = (typeof INSIDER_GROUPS)[number];
 export const INSIDER_GROUPS = ["mafia", "cult", "puppeteer"] as const;
 export type PhaseTimes = Record<Exclude<PhaseType, "recess">, number>;
@@ -203,7 +209,7 @@ export function translateVisitTag(visitTag: VisitTag): string{
 // Not actually unknown, but this prevents use without sanitization
 export type UnsafeString = string | (unknown & { __brand?: "UnsafeString" });
 
-export const CONCLUSIONS = ["town", "mafia", "cult", "fiends", "politician", "niceList", "naughtyList", "draw"] as const;
+export const CONCLUSIONS = ["town", "mafia", "cult", "fiends", "politician", "niceList", "draw"] as const;
 export type Conclusion = (typeof CONCLUSIONS)[number];
 
 export type WinCondition = {

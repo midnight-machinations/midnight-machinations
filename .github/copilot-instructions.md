@@ -121,6 +121,8 @@ cargo audit                  # Check for security vulnerabilities
 
 #### In `client/src/resources/lang/en_us.json`:
 * Add a key in the format `"chatMessage.<yourChatMessage>": "<Your message text.>"`.
+* `\\0`, `\\1`, ... are replaced with the values passed to `translate`.
+* For text that depends on a number, use a plural block instead of an `if` in the code: `"\\0 {\\0|one:bullet|other:bullets} remaining"`. The form names are the CLDR plural categories (`zero`, `one`, `two`, `few`, `many`, `other`), plus `=N` for an exact number, e.g. `{\\0|=1:Last trial|other:\\0 trials left}`. Always include `other`. See `formatLangString` in `client/src/game/lang.tsx`.
 
 #### In `client/src/components/ChatMessage.tsx`:
 * Add the type and its corresponding fields to the `export type ChatMessageVariant` type.

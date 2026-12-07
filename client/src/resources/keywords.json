@@ -6,10 +6,12 @@
     "verdict.innocent": { "style": "keyword-good", "link": "standard/judgement"},
     "obscured": { "style": "keyword-hiddenRole","link": "standard/obscured"},
     "suspicious": { "style": "keyword-evil", "link": "standard/enemies"},
+    "snoopResult.cantTell": { "style": "keyword-evil", "link": "role/snoop"},
     "friends": { "style": "keyword-good", "link": "standard/friends"},
+    "wiki.article.standard.allies.title": { "style": "keyword-info", "link": "standard/allies"},
     "enemies": { "style": "keyword-evil", "link": "standard/enemies"},
     "vision": {"style": "keyword-info","link": "role/psychic"},
-    "good": {"style": "keyword-info", "link": "role/psychic"},
+    "good": {"style": "keyword-info"},
     "townCommon": { "style": "keyword-good","link": "generated/roleSet"},
     "townInvestigative": { "style": "keyword-good","link": "generated/roleSet"},
     "townProtective": { "style": "keyword-good","link": "generated/roleSet"},
@@ -18,18 +20,18 @@
     "mafiaKilling": { "style": "keyword-evil","link": "generated/roleSet"},
     "mafiaSupport": { "style": "keyword-evil","link": "generated/roleSet"},
     "niceList": { "style": "keyword-christmas", "link": "role/santaClaus" },
-    "naughtyList": { "style": "keyword-christmas keyword-naughty", "link": "role/santaClaus" },
     "any": { "style": "keyword-info"},
     "none": { "style": "keyword-info"},
     "nonTown": { "style": "keyword-info"},
-    "defense.none": { "style": "keyword-info", "link": "standard/defense"},
     "defense.armored": { "style": "keyword-info", "link": "standard/defense"},
     "defense.protected": { "style": "keyword-info", "link": "standard/defense"},
     "defense.invincible": { "style": "keyword-info", "link": "standard/defense"},
     "dead": { "style": "keyword-evil", "link": "standard/dead"},
     "wiki.article.role.reminder": { "style": "keyword-info"},
+    "wiki.article.role.lore": { "style": "keyword-info"},
     "wiki.article.role.attributes": { "style": "keyword-info"},
     "wiki.article.role.extra": { "style": "keyword-info"},
+    "wiki.article.role.exampleAlibi": { "style": "keyword-info", "link": "standard/alibi"},
 
     "wiki.article.standard.mafia.title": { "style": "keyword-evil", "link": "standard/mafia" },
     "wiki.article.standard.cult.title": { "style": "keyword-cult", "link": "standard/cult" },
@@ -49,7 +51,7 @@
     "role.kira.name": { "style": "keyword-kira keyword-fiends", "replacement": "role.kira.name", "link":"role/kira"},
     "role.spiral.name": { "style": "keyword-spiral keyword-fiends", "replacement": "role.spiral.name", "link":"role/spiral"},
     "role.santaClaus.name": { "style": "keyword-christmas", "replacement": "role.santaClaus.name", "link": "role/santaClaus" },
-    "role.krampus.name": { "style": "keyword-christmas keyword-naughty", "replacement": "role.krampus.name", "link": "role/krampus" },
+    "role.krampus.name": { "style": "keyword-christmas keyword-krampus", "replacement": "role.krampus.name", "link": "role/krampus" },
 
 
     "noAll.icon": {"link":"standard/chatGroup"},
@@ -60,6 +62,7 @@
     "chatGroup.interview.icon": {"link":"standard/chatGroup"},
     "chatGroup.puppeteer.icon": {"link":"standard/chatGroup"},
     "chatGroup.dead.icon": {"link":"standard/chatGroup"},
+    "chatGroup.spectator.icon": {"link":"standard/chatGroup"},
     "noGroup.icon": {"link":"standard/chatGroup"},
     "messageSender.livingToDead.icon": {"link":"standard/chatGroup"},
 
@@ -68,5 +71,40 @@
     "menu.will.notes": {"link":"standard/howToPlay", "style": "keyword-info"},
     "menu.will.callingCard": {"link":"standard/howToPlay", "style": "keyword-info"},
     
-    "language":{ "link": "generated/all_text"}
+    "language":{ "link": "generated/all_text"},
+
+    "conclusion.loyalist.town": { "style": "keyword-good", "link": "standard/loyalist"},
+    "conclusion.loyalist.mafia": { "style": "keyword-evil", "link": "standard/loyalist"},
+    "conclusion.loyalist.cult": { "style": "keyword-cult", "link": "standard/loyalist"},
+    "conclusion.loyalist.fiends": { "style": "keyword-fiends", "link": "standard/loyalist" },
+    "conclusion.loyalist.politician": { "style": "keyword-neutral", "link": "standard/loyalist"},
+    "conclusion.loyalist.draw": { "style": "keyword-info", "link": "standard/loyalist"},
+    "conclusion.loyalist.niceList": { "style": "keyword-christmas", "link": "standard/loyalist"},
+
+    "conclusion.ally.town": { "style": "keyword-good", "link": "standard/allies"},
+    "conclusion.ally.mafia": { "style": "keyword-evil", "link": "standard/allies"},
+    "conclusion.ally.cult": { "style": "keyword-cult", "link": "standard/allies"},
+    "conclusion.ally.fiends": { "style": "keyword-fiends", "link": "standard/allies" },
+    "conclusion.ally.politician": { "style": "keyword-neutral", "link": "standard/allies"},
+    "conclusion.ally.draw": { "style": "keyword-info", "link": "standard/allies"},
+    "conclusion.ally.niceList": { "style": "keyword-christmas", "link": "standard/allies"},
+
+    "insiderGroup.mafia.name": { "style": "keyword-evil", "link": "standard/insider" },
+    "insiderGroup.cult.name": { "style": "keyword-cult", "link": "standard/insider" },
+    "insiderGroup.puppeteer.name": { "style": "keyword-fiends", "link": "standard/insider" },
+
+    "wiki.article.standard.spiral.title": { "style": "keyword-fiends", "link": "standard/spiral" },
+    "wiki.article.standard.douse.title": { "style": "keyword-fiends", "link": "standard/douse" },
+    "wiki.article.standard.frame.title": { "style": "keyword-evil", "link": "standard/frame" },
+    "wiki.article.standard.syndicateGun.title": { "style": "keyword-evil", "link": "standard/syndicateGun" },
+    "wiki.article.standard.forged.title": { "style": "keyword-evil", "link": "standard/forged" },
+    "wiki.article.standard.hypnotize.title": { "style": "keyword-evil", "link": "standard/hypnotize" },
+    "wiki.article.standard.silenced.title": { "style": "keyword-evil", "link": "standard/silenced" },
+
+    "mark": { "style": "keyword-info" },
+    "camp": { "style": "keyword-info" },
+    "track": { "style": "keyword-info" },
+    "disguise": { "style": "keyword-info", "link": "role/disguiser" },
+    "sniff": { "style": "keyword-fiends", "link": "role/werewolf" },
+    "player": { "style": "keyword-info", "link": "standard/playerList" }
 }

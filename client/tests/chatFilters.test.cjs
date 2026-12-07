@@ -236,3 +236,9 @@ test('Select renders an icon placeholder without adding it to the dropdown choic
     assert.equal(view.children[0].props['aria-label'], 'Filter messages');
     assert.deepEqual([...choices.keys()], ['text']);
 });
+
+test('text search matches spectator senders by their name', () => {
+    const spectator = { type: 'normal', text: 'hello', block: false, messageSender: { type: 'spectator', name: 'Watcher<3' } };
+    assert.equal(filterMessage({ type: 'text', text: 'watcher<3' }, spectator), true);
+    assert.equal(filterMessage({ type: 'text', text: 'role.' }, spectator), false);
+});

@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use vec1::Vec1;
 
-use crate::{client_connection::ClientConnection, game::{GameOverReason, RejectStartReason, abilities_component::ability_id::AbilityID, chat::{ChatGroup, ChatMessage, ChatMessageIndex}, components::{fast_forward::FastForwardSetting, graves::{grave::Grave, grave_reference::GraveReference}, insider_group::InsiderGroupID, tags::Tag}, controllers::{Controller, ControllerID, ControllerInput}, game_client::GameClientLocation, modifiers::ModifierSettings, phase::{PhaseState, PhaseType}, player::{PlayerIndex, PlayerReference}, role::{ClientRoleStateEnum, Role}, role_list::{RoleList, RoleOutline}, settings::PhaseTimeSettings}, lobby::lobby_client::LobbyClient, room::RoomClientID, vec_map::VecMap, vec_set::VecSet, websocket_listener::RoomCode};
+use crate::{client_connection::ClientConnection, game::{GameOverReason, RejectStartReason, abilities_component::ability_id::AbilityID, chat::{ChatGroup, ChatMessage, ChatMessageIndex}, components::{fast_forward::FastForwardSetting, graves::{grave::Grave, grave_reference::GraveReference}, insider_group::InsiderGroupID, synopsis::PlayerSynopsis, tags::Tag}, controllers::{Controller, ControllerID, ControllerInput}, game_client::GameClientLocation, game_conclusion::GameConclusion, modifiers::ModifierSettings, phase::{PhaseState, PhaseType}, player::{PlayerIndex, PlayerReference}, role::{ClientRoleStateEnum, Role}, role_list::{RoleList, RoleOutline}, settings::PhaseTimeSettings}, lobby::lobby_client::LobbyClient, room::RoomClientID, vec_map::VecMap, vec_set::VecSet, websocket_listener::RoomCode};
 
 
 #[derive(Serialize, Debug, Clone)]
@@ -107,6 +107,7 @@ pub enum ToClientPacket{
     BackToLobby,
     #[serde(rename_all = "camelCase")]
     YourPlayerIndex{player_index: PlayerIndex},
+    YourSpectatorName{name: String},
     #[serde(rename_all = "camelCase")]
     YourFellowInsiders{fellow_insiders: VecSet<PlayerReference>},
     #[serde(rename_all = "camelCase")]
@@ -137,6 +138,8 @@ pub enum ToClientPacket{
     #[serde(rename_all = "camelCase")]
     YourCrossedOutOutlines{crossed_out_outlines: Vec<u8>},
     #[serde(rename_all = "camelCase")]
+    YourCrossedOutRoles{crossed_out_roles: VecMap<Role, String>},
+    #[serde(rename_all = "camelCase")]
     YourCallingCard{calling_card: Option<String>},
     #[serde(rename_all = "camelCase")]
     YourRole{role: Role},
@@ -156,6 +159,14 @@ pub enum ToClientPacket{
     NightMessages{chat_messages: Vec<ChatMessage>},
 
     GameOver{reason: GameOverReason},
+
+    #[serde(rename_all = "camelCase")]
+    GameResults {
+        player_names: Vec<String>,
+        conclusions: VecSet<GameConclusion>,
+        role_list: RoleList,
+        player_synopsis: PlayerSynopsis
+    },
 }
 
 #[derive(Serialize, Debug, Clone, Copy)]
@@ -226,9 +237,13 @@ pub enum ToServerPacket{
     HostForceSetPlayerName { id: RoomClientID, name: String },
 
     // Game
+    SendSpectatorMessage{text: String},
     SaveNotes{notes: Vec<String>},
     #[serde(rename_all = "camelCase")]
     SaveCrossedOutOutlines{crossed_out_outlines: Vec<u8>},
+    /// Crosses out a role in the game mode overview, or restores it if `reason` is null.
+    SetCrossedOutRole{role: Role, reason: Option<String>},
+    RestoreCrossedOutRoles,
     #[serde(rename_all = "camelCase")]
     SaveCallingCard{calling_card: Option<String>},
 

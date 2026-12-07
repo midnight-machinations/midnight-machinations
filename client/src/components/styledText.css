@@ -114,7 +114,7 @@
     filter: drop-shadow(0 0 .2em var(--spiral-shine))
             drop-shadow(.1rem .1rem .1rem rgb(0, 0, 0));
 }
-.keyword-christmas.keyword-naughty {
+.keyword-christmas.keyword-krampus {
     --spiral-color: #47a850;
     --spiral-background-color: #a4e6a4;
 }
