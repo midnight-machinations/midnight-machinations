@@ -432,9 +432,10 @@ impl Game {
                 .filter(|(index, _)| *index != usize::from(spectator.index()))
                 .map(|(_, s)| s.name.clone())).collect::<Vec<_>>();
         let name = name_validation::sanitize_name(name, &taken_names);
-        if let Some(spectator) = spectator.deref_mut(self) {
-            spectator.name = name;
+        if let Some(spectator_data) = spectator.deref_mut(self) {
+            spectator_data.name = name.clone();
         }
+        spectator.send_packet(self, ToClientPacket::YourSpectatorName { name });
         self.resend_host_data_to_all_hosts();
     }
 

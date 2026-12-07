@@ -91,10 +91,15 @@ export function createGameManager(): GameManager {
             }
         },
         setSpectatorGameState() {
+            // Keep the lobby name until the server sends yourSpectatorName.
+            const name = GAME_MANAGER.state.stateType === "lobby"
+                ? GAME_MANAGER.state.players.get(GAME_MANAGER.state.myId!)?.clientType.name ?? ""
+                : "";
             this.setGameState();
             if(GAME_MANAGER.state.stateType === "game")
                 GAME_MANAGER.state.clientState = {
-                    type: "spectator"
+                    type: "spectator",
+                    name
                 };
         },
         async setOutsideLobbyState() {

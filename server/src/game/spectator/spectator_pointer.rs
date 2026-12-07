@@ -80,6 +80,7 @@ impl SpectatorPointer {
         self.send_packet(game, ToClientPacket::VoiceEnabled { enabled: game.settings.voice_enabled });
         // General
         self.send_packets(game, vec![
+            ToClientPacket::YourSpectatorName { name: self.name(game) },
             ToClientPacket::GamePlayers{ 
                 players: PlayerReference::all_players(game).map(|p|p.name(game).clone()).collect()
             },

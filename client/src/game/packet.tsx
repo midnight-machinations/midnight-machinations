@@ -60,6 +60,9 @@ export type ToClientPacket = {
     type: "yourPlayerIndex",
     playerIndex: PlayerIndex
 } | {
+    type: "yourSpectatorName",
+    name: UnsafeString
+} | {
     type: "yourFellowInsiders",
     fellowInsiders: PlayerIndex[]
 } | {

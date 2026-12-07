@@ -107,6 +107,7 @@ pub enum ToClientPacket{
     BackToLobby,
     #[serde(rename_all = "camelCase")]
     YourPlayerIndex{player_index: PlayerIndex},
+    YourSpectatorName{name: String},
     #[serde(rename_all = "camelCase")]
     YourFellowInsiders{fellow_insiders: VecSet<PlayerReference>},
     #[serde(rename_all = "camelCase")]

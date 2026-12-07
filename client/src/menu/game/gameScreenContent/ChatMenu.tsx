@@ -33,10 +33,10 @@ export default function ChatMenu(): ReactElement {
         (k1, k2)=>controllerIdToLinkWithPlayer(k1)===controllerIdToLinkWithPlayer(k2)
     );
 
-    const isSpectator = useGameState(
-        gameState => gameState.clientState.type === "spectator",
-        ["gameInitializationComplete"]
-    );
+    const spectatorName = useGameState(
+        gameState => gameState.clientState.type === "spectator" ? gameState.clientState.name : null,
+        ["gameInitializationComplete", "yourSpectatorName"]
+    ) ?? null;
     const filterActive = filter !== undefined && filter !== null;
 
     return <div className="chat-menu chat-menu-colors">
@@ -78,10 +78,10 @@ export default function ChatMenu(): ReactElement {
                 </div>
             })
         }
-        {isSpectator && <div className="brand chat-menu-chat-controller">
+        {spectatorName !== null && <div className="brand chat-menu-chat-controller">
             <div className="chat-menu-icons">
                 {translate("chatGroup.spectator.icon")}
-                <StyledText>{translate("chatGroup.spectator.name")}</StyledText>
+                <StyledText>{encodeString(spectatorName)}</StyledText>
             </div>
             <ChatTextInput disabled={false} isSpectator={true}/>
         </div>}
@@ -196,12 +196,12 @@ export function ChatTextInput(props: Readonly<{
     }, [playerStrings, whispering])
     
     const prependWhisper = useCallback((index: PlayerIndex) => {
-        if (gamePlayers !== undefined && index < gamePlayers.length && index !== props.controllingPlayer) {
+        if (props.isSpectator !== true && gamePlayers !== undefined && index < gamePlayers.length && index !== props.controllingPlayer) {
             setWhispering(index);
             setDrawAttentionSeconds(1.5);
             ref.current?.focus()
         }
-    }, [gamePlayers, props.controllingPlayer]);
+    }, [gamePlayers, props.controllingPlayer, props.isSpectator]);
 
     useEffect(() => {
         if (drawAttentionSeconds === 0) {
@@ -247,7 +247,8 @@ export function ChatTextInput(props: Readonly<{
 
     const handleInputChange = useCallback((event: React.ChangeEvent<HTMLTextAreaElement>) => {
         const text = event.target.value;
-        const whisperCommandMatch = RegExp(/\/w(\d+) /).exec(text);
+        // Spectators can't whisper, so /w stays plain text for them.
+        const whisperCommandMatch = props.isSpectator === true ? null : RegExp(/\/w(\d+) /).exec(text);
         if (whispering === null && whisperCommandMatch !== null) {
             const index = parseInt(whisperCommandMatch[1]) - 1;
             if (gamePlayers !== undefined && index < gamePlayers.length && index >= 0 && index !== props.controllingPlayer) {
@@ -260,7 +261,7 @@ export function ChatTextInput(props: Readonly<{
         } else {
             setChatBoxText(text);
         }
-    }, [gamePlayers, props.controllingPlayer, whispering]);
+    }, [gamePlayers, props.controllingPlayer, props.isSpectator, whispering]);
 
     const handleInputKeyDown = useCallback((event: React.KeyboardEvent<HTMLTextAreaElement>) => {
         

@@ -52,6 +52,10 @@ export type GameClient = {
     connection: ClientConnection,
     host: boolean,
 }
+export type SpectatorGameState = {
+    type: "spectator",
+    name: UnsafeString
+}
 export type GameClientType = {
     type: "spectator",
     index: number
@@ -97,7 +101,7 @@ type GameState = {
 
     ticking: boolean,
 
-    clientState: PlayerGameState | {type: "spectator"},
+    clientState: PlayerGameState | SpectatorGameState,
     host: null | {
         fastForward: FastForwardSetting,
         clients: ListMap<LobbyClientID, GameClient>
