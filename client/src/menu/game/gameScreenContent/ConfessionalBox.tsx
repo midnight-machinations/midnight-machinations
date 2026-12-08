@@ -6,16 +6,10 @@ import { TextDropdownArea } from "../../../components/TextAreaDropdown";
 import StyledText from "../../../components/StyledText";
 import DetailsSummary from "../../../components/DetailsSummary";
 import { encodeString } from "../../../components/ChatMessage";
-
-function myPlayerIndex(): number | undefined {
-    if (GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
-        return GAME_MANAGER.state.clientState.myIndex;
-}
+import { PlayerIndex } from "../../../game/gameState.d";
 
 /** Saves the confessional on the server without submitting it */
-function saveConfessional(text: string) {
-    const player = myPlayerIndex();
-    if (player === undefined) return;
+function saveConfessional(player: PlayerIndex, text: string) {
     GAME_MANAGER.sendControllerInput({
         id: { type: "confessional", player },
         selection: { type: "string", selection: text }
@@ -23,9 +17,7 @@ function saveConfessional(text: string) {
 }
 
 /** Submits the saved confessional. Save the text first. */
-function submitConfessional() {
-    const player = myPlayerIndex();
-    if (player === undefined) return;
+function submitConfessional(player: PlayerIndex) {
     GAME_MANAGER.sendControllerInput({
         id: { type: "submitConfessional", player },
         selection: { type: "unit", selection: null }
@@ -33,6 +25,7 @@ function submitConfessional() {
 }
 
 export default function ConfessionalBox(): ReactElement | null {
+    const myIndex = usePlayerState(playerState => playerState.myIndex);
     // The server only gives these controllers to players who can write a confessional right now
     const saved = usePlayerState(
         playerState => {
@@ -48,7 +41,7 @@ export default function ConfessionalBox(): ReactElement | null {
         ["yourConfessional"]
     );
 
-    if (saved === undefined || saved === null || submitted === undefined) return null;
+    if (myIndex === undefined || saved === undefined || saved === null || submitted === undefined) return null;
 
     if (submitted === null) {
         return <TextDropdownArea
@@ -56,11 +49,11 @@ export default function ConfessionalBox(): ReactElement | null {
             defaultOpen={true}
             savedText={saved}
             cantPost={false}
-            onSave={saveConfessional}
+            onSave={text => saveConfessional(myIndex, text)}
             send={{
                 icon: "assignment_turned_in",
                 label: translate("menu.will.confessional.submit"),
-                onSend: submitConfessional
+                onSend: () => submitConfessional(myIndex)
             }}
         />
     }
