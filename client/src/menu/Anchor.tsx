@@ -21,6 +21,8 @@ import GameResults from "./lobby/GameResults";
 import GameModeOverview from "../components/GameModeOverview";
 import Popover from "../components/Popover";
 import { useLobbyOrGameState } from "../components/useHooks";
+import { useAuth0 } from "@auth0/auth0-react";
+import StartMenu from "./main/StartMenu";
 
 const MobileContext = createContext<boolean | undefined>(undefined);
 const CtrlPressedContext = createContext<boolean | undefined>(undefined);
@@ -292,7 +294,20 @@ export default function Anchor(props: Readonly<{
         state => state.stateType,
         ["acceptJoin", "rejectJoin", "rejectStart", "gameInitializationComplete", "startGame", "backToLobby"]
     )!;
-    
+
+    const { isLoading, error } = useAuth0();
+
+    if (error) {
+        setTimeout(() => {
+            anchorController.setContent(<StartMenu />);
+            anchorController.pushErrorCard({ title: error.name ?? "Unknown Auth Error", body: error.message ?? "Unknown Reason" })
+        })
+        return <LoadingScreen type="login"/>
+    }
+
+    if (isLoading) {
+        return <LoadingScreen type="login"/>
+    }
 
     return <MobileContext.Provider value={mobile} >
         <AnchorControllerContext.Provider value={anchorController}>

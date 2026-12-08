@@ -24,6 +24,10 @@ FROM deps AS build
 # Declared here so a new version doesn't invalidate the dependency layers.
 ARG VERSION=dev
 ENV VITE_VERSION=${VERSION}
+# Optional: override the dev Auth0 tenant in .env for staging/prod builds.
+# Left unset, they stay out of the environment and Vite reads .env instead.
+ARG VITE_AUTH0_DOMAIN
+ARG VITE_AUTH0_CLIENT_ID
 RUN pnpm run build
 
 # 4) prod-deps: slim down to only prod deps

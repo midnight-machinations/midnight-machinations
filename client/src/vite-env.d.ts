@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly VITE_WS_ADDRESS: string
   readonly VITE_VERSION?: string
+  readonly VITE_AUTH0_DOMAIN: string
+  readonly VITE_AUTH0_CLIENT_ID: string
 }
 
 interface ImportMeta {
