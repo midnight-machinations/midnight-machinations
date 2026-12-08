@@ -9,7 +9,7 @@ use crate::{
         Game
     },
     packet::ToClientPacket,
-    strings::TidyableString
+    strings::tidy_message
 };
 
 /// Confessionals written during one phase. Repeated phases (like nomination) each get their own entry.
@@ -49,8 +49,9 @@ impl Confessionals {
         });
     }
 
-    /// Whether this player can write a confessional at all right now (ignoring whether they already have this phase)
-    fn can_write(game: &Game, player: PlayerReference) -> bool {
+    /// Whether this player gets the confessional controllers right now.
+    /// They still get them after submitting this phase, but grayed out.
+    fn has_controllers(game: &Game, player: PlayerReference) -> bool {
         Self::enabled(game) &&
         game.ticking &&
         game.current_phase().phase() != PhaseType::Recess &&
@@ -58,11 +59,11 @@ impl Confessionals {
     }
 
     /// The `Confessional` controller holds the text to submit, and `SubmitConfessional` submits it.
-    /// Both only exist while the player can write one, and are grayed out once they have this phase.
+    /// See [`Self::has_controllers`] for when they exist.
     pub fn controller_parameters_map(game: &Game) -> ControllerParametersMap {
         ControllerParametersMap::combine(
             PlayerReference::all_players(game)
-                .filter(|player| Self::can_write(game, *player))
+                .filter(|player| Self::has_controllers(game, *player))
                 .map(|player| {
                     let submitted = Self::current_confessional(game, player).is_some();
                     ControllerParametersMap::combine([
@@ -90,22 +91,21 @@ impl Confessionals {
     }
 
     fn submit(game: &mut Game, player: PlayerReference) {
-        if !Self::can_write(game, player) || Self::current_confessional(game, player).is_some() {
+        if !Self::has_controllers(game, player) || Self::current_confessional(game, player).is_some() {
             return;
         }
         let Some(StringSelection(text)) = ControllerID::Confessional { player }.get_string_selection(game) else { return };
-        let text = text.trim_newline().trim_whitespace().truncate(600).truncate_lines(35);
-        if text.replace(['\n', '\r'], "").trim().is_empty() {
-            return;
-        }
+        let Some(text) = tidy_message(text) else { return };
 
         let phase_count = game.confessionals.phase_count;
         let is_current = game.confessionals.phases.last().is_some_and(|p| p.phase_count == phase_count);
         if !is_current {
-            let phase = game.current_phase().clone();
-            // The day number already advanced when Obituary started, so this matches the phase change message
-            let day_number = game.day_number();
-            game.confessionals.phases.push(ConfessionalPhase { phase_count, phase, day_number, confessionals: Vec::new() });
+            game.confessionals.phases.push(ConfessionalPhase {
+                phase_count,
+                phase: game.current_phase().clone(),
+                day_number: game.day_number(),
+                confessionals: Vec::new()
+            });
         }
         if let Some(current) = game.confessionals.phases.last_mut() {
             current.confessionals.push((player, text));

@@ -24,14 +24,23 @@ fn enable_confessionals(game: &mut Game) {
     game.settings.modifiers.set_modifier(ModifierID::Confessionals.default_state());
 }
 
-/// Submits a confessional the way the client does: set the text, then press submit
+fn send_input(game: &mut Game, player: PlayerReference, input: ControllerInput) {
+    game.on_player_message(0, player, ToServerPacket::ControllerInput { controller_input: input });
+}
+
+/// Saves a confessional on the server without submitting it
+fn save(game: &mut Game, player: PlayerReference, text: &str) {
+    send_input(game, player, ControllerInput::new(ControllerID::Confessional { player }, StringSelection(text.to_string())));
+}
+
+/// Submits a confessional the way the client does: save the text, then press submit
 fn submit(game: &mut Game, player: PlayerReference, text: &str) {
-    for input in [
-        ControllerInput::new(ControllerID::Confessional { player }, StringSelection(text.to_string())),
-        ControllerInput::new(ControllerID::SubmitConfessional { player }, UnitSelection),
-    ] {
-        game.on_player_message(0, player, ToServerPacket::ControllerInput { controller_input: input });
-    }
+    save(game, player, text);
+    send_input(game, player, ControllerInput::new(ControllerID::SubmitConfessional { player }, UnitSelection));
+}
+
+fn saved(game: &Game, player: PlayerReference) -> Option<String> {
+    ControllerID::Confessional { player }.get_string_selection(game).map(|StringSelection(text)| text.clone())
 }
 
 fn end_game(game: &mut Game) {
@@ -179,4 +188,23 @@ fn confessionals_are_revealed_when_the_game_reaches_the_max_day() {
         Revealed::Header(PhaseType::Briefing, 1),
         Revealed::Entry(a.index(), "first".to_string()),
     ]);
+}
+
+#[test]
+fn saved_confessional_is_kept_until_it_is_submitted() {
+    let mut scenario = kit::_init::create_basic_scenario(vec![Role::Detective, Role::Mafioso, Role::Detective]);
+    let a = scenario.players[0];
+    let game = &mut scenario.game;
+    enable_confessionals(game);
+
+    // A saved draft stays on the server across phases
+    save(game, a, "draft");
+    PhaseStateMachine::next_phase(game, None);
+    assert_eq!(saved(game, a), Some("draft".to_string()));
+
+    // Submitting uses the saved text, and the draft is cleared for the next phase
+    send_input(game, a, ControllerInput::new(ControllerID::SubmitConfessional { player: a }, UnitSelection));
+    assert_eq!(Confessionals::current_confessional(game, a), Some(&"draft".to_string()));
+    PhaseStateMachine::next_phase(game, None);
+    assert_eq!(saved(game, a), Some(String::new()));
 }
