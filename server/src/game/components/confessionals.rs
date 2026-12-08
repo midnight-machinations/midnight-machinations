@@ -64,12 +64,8 @@ impl Confessionals {
         let is_current = game.confessionals.phases.last().is_some_and(|p| p.phase_count == phase_count);
         if !is_current {
             let phase = game.current_phase().clone();
-            // Matches the day number shown in the phase change message
-            let day_number = if phase.phase() == PhaseType::Obituary {
-                game.day_number().saturating_add(1)
-            } else {
-                game.day_number()
-            };
+            // The day number already advanced when Obituary started, so this matches the phase change message
+            let day_number = game.day_number();
             game.confessionals.phases.push(ConfessionalPhase { phase_count, phase, day_number, confessionals: Vec::new() });
         }
         if let Some(current) = game.confessionals.phases.last_mut() {

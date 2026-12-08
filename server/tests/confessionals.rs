@@ -15,6 +15,7 @@ use mafia_server::{
     },
     vec_set::vec_set,
 };
+use kit::game::TestGame;
 
 fn enable_confessionals(game: &mut Game) {
     game.settings.modifiers.set_modifier(ModifierID::Confessionals.default_state());
@@ -97,4 +98,33 @@ fn confessionals_do_nothing_without_the_modifier() {
 
     end_game(game);
     assert_eq!(revealed_after_game_over(game, a), vec![]);
+}
+
+#[test]
+fn obituary_confessional_header_matches_the_phase_change_day() {
+    let mut scenario = kit::_init::create_basic_scenario(vec![Role::Detective, Role::Mafioso, Role::Detective]);
+    let [a, b] = [scenario.players[0], scenario.players[1]];
+    let game = &mut scenario.game;
+    enable_confessionals(game);
+
+    TestGame::new(game).skip_to(PhaseType::Obituary, 2);
+    let phase_change_day = a.chat_messages(game).iter().rev().find_map(|m| match m.variant() {
+        ChatMessageVariant::PhaseChange { phase, day_number } if phase.phase() == PhaseType::Obituary => Some(*day_number),
+        _ => None,
+    }).expect("obituary phase change message was sent");
+
+    // Dead players can still submit
+    b.die(game);
+    Confessionals::submit(game, b, "from beyond".to_string());
+
+    // Nobody can submit during Recess
+    PhaseStateMachine::next_phase(game, Some(PhaseState::Recess));
+    Confessionals::submit(game, a, "recess".to_string());
+    assert_eq!(Confessionals::current_confessional(game, a), None);
+
+    end_game(game);
+    assert_eq!(revealed_after_game_over(game, a), vec![
+        Revealed::Header(PhaseType::Obituary, phase_change_day),
+        Revealed::Entry(b.index(), "from beyond".to_string()),
+    ]);
 }
