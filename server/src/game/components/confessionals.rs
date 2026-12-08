@@ -1,7 +1,8 @@
 use crate::{
     game::{
         chat::{ChatGroup, ChatMessageVariant, MessageSender},
-        event::on_phase_start::OnPhaseStart,
+        controllers::{AvailableStringSelection, AvailableUnitSelection, ControllerID, ControllerParametersMap, StringSelection},
+        event::{on_phase_start::OnPhaseStart, on_validated_ability_input_received::OnValidatedControllerInputReceived},
         modifiers::ModifierID,
         phase::{PhaseState, PhaseType},
         player::PlayerReference,
@@ -48,13 +49,51 @@ impl Confessionals {
         });
     }
 
-    pub fn submit(game: &mut Game, player: PlayerReference, text: String) {
-        if !Self::enabled(game) || game.current_phase().phase() == PhaseType::Recess || !game.ticking {
+    /// Whether this player can write a confessional at all right now (ignoring whether they already have this phase)
+    fn can_write(game: &Game, player: PlayerReference) -> bool {
+        Self::enabled(game) &&
+        game.ticking &&
+        game.current_phase().phase() != PhaseType::Recess &&
+        player.alive(game)
+    }
+
+    /// The `Confessional` controller holds the text to submit, and `SubmitConfessional` submits it.
+    /// Both only exist while the player can write one, and are grayed out once they have this phase.
+    pub fn controller_parameters_map(game: &Game) -> ControllerParametersMap {
+        ControllerParametersMap::combine(
+            PlayerReference::all_players(game)
+                .filter(|player| Self::can_write(game, *player))
+                .map(|player| {
+                    let submitted = Self::current_confessional(game, player).is_some();
+                    ControllerParametersMap::combine([
+                        ControllerParametersMap::builder(game)
+                            .id(ControllerID::Confessional { player })
+                            .available_selection(AvailableStringSelection)
+                            .add_grayed_out_condition(submitted)
+                            .allow_players([player])
+                            .build_map(),
+                        ControllerParametersMap::builder(game)
+                            .id(ControllerID::SubmitConfessional { player })
+                            .available_selection(AvailableUnitSelection)
+                            .add_grayed_out_condition(submitted)
+                            .allow_players([player])
+                            .build_map(),
+                    ])
+                })
+        )
+    }
+
+    pub fn on_validated_ability_input_received(game: &mut Game, event: &OnValidatedControllerInputReceived, _fold: &mut (), _priority: ()) {
+        if let ControllerID::SubmitConfessional { player } = event.input.id() {
+            Self::submit(game, player);
+        }
+    }
+
+    fn submit(game: &mut Game, player: PlayerReference) {
+        if !Self::can_write(game, player) || Self::current_confessional(game, player).is_some() {
             return;
         }
-        if Self::current_confessional(game, player).is_some() {
-            return;
-        }
+        let Some(StringSelection(text)) = ControllerID::Confessional { player }.get_string_selection(game) else { return };
         let text = text.trim_newline().trim_whitespace().truncate(600).truncate_lines(35);
         if text.replace(['\n', '\r'], "").trim().is_empty() {
             return;

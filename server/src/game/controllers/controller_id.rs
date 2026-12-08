@@ -28,6 +28,8 @@ pub enum ControllerID{
     SendWhisper{player: PlayerReference},
 
     Alibi{player: PlayerReference},
+    Confessional{player: PlayerReference},
+    SubmitConfessional{player: PlayerReference},
 
     #[serde(rename_all = "camelCase")]
     Role{
@@ -114,6 +116,8 @@ impl ControllerID{
                 ControllerID::Nominate { .. } | 
                 ControllerID::ForwardMessage { .. } |
                 ControllerID::Alibi { .. } |
+                ControllerID::Confessional { .. } |
+                ControllerID::SubmitConfessional { .. } |
                 ControllerID::Chat { .. } |
                 ControllerID::ChatIsBlock { .. } |
                 ControllerID::ChatGroup { .. } |

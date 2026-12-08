@@ -452,9 +452,16 @@ export function createGameManager(): GameManager {
             });
         },
         sendSubmitConfessionalPacket(confessional) {
-            this.server.sendPacket({
-                type: "submitConfessional",
-                confessional
+            if(this.state.stateType !== "game" || this.state.clientState.type !== "player") return;
+            const player = this.state.clientState.myIndex;
+
+            this.sendControllerInput({
+                id: { type: "confessional", player },
+                selection: { type: "string", selection: confessional }
+            });
+            this.sendControllerInput({
+                id: { type: "submitConfessional", player },
+                selection: { type: "unit", selection: null }
             });
         },
         sendSendChatMessagePacket(text, block, controllingPlayer) {

@@ -249,7 +249,6 @@ pub enum ToServerPacket{
     RestoreCrossedOutRoles,
     #[serde(rename_all = "camelCase")]
     SaveCallingCard{calling_card: Option<String>},
-    SubmitConfessional{confessional: String},
 
     // ControllerInput
     #[serde(rename_all = "camelCase")]

@@ -127,6 +127,8 @@ export type PlayerGameState = {
     callingCard: UnsafeString,
     /** The confessional submitted this phase, if any */
     confessional: UnsafeString | null,
+    /** The confessional being written, kept so it survives closing the menu */
+    confessionalDraft: string,
 
     savedControllers: ListMapData<ControllerID, SavedController>,
 

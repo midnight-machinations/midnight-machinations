@@ -205,9 +205,6 @@ impl Game {
             ToServerPacket::SaveCallingCard { calling_card } => {
                 sender_player_ref.set_calling_card(self, calling_card);
             },
-            ToServerPacket::SubmitConfessional { confessional } => {
-                crate::game::components::confessionals::Confessionals::submit(self, sender_player_ref, confessional);
-            },
             ToServerPacket::ControllerInput { controller_input: ability_input } => 
                 ability_input.on_client_message(self, sender_player_ref),
             ToServerPacket::SetConsortOptions { 

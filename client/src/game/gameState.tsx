@@ -92,6 +92,7 @@ export function createPlayerGameState(): PlayerGameState {
         crossedOutRoles: [],
         callingCard: "",
         confessional: null,
+        confessionalDraft: "",
 
         fellowInsiders: [],
 

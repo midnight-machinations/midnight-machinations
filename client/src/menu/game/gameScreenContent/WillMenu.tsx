@@ -2,7 +2,7 @@ import React, { ReactElement, useEffect, useMemo, useState } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
 import { ContentMenu, ContentTab } from "../GameScreen";
-import { useGameState, usePlayerState } from "../../../components/useHooks";
+import { usePlayerState } from "../../../components/useHooks";
 import { getSingleRoleJsonData } from "../../../game/roleState.d";
 import { TextDropdownArea } from "../../../components/TextAreaDropdown";
 import ListMap from "../../../ListMap";
@@ -144,29 +144,25 @@ export default function WillMenu(): ReactElement {
 }
 
 
-/** Kept outside the component so a draft survives closing the menu */
-let confessionalDraft = "";
-
 function ConfessionalBox(): ReactElement | null {
-    const enabled = useGameState(
-        gameState => gameState.modifierSettings.get("confessionals") !== null,
-        ["modifierSettings"]
-    )!;
-    const recess = useGameState(
-        gameState => gameState.phaseState.type === "recess",
-        ["phase"]
-    )!;
+    // The server only gives this controller to players who can write a confessional right now
+    const canWrite = usePlayerState(
+        playerState => playerState.savedControllers.some(([id]) => id.type === "submitConfessional"),
+        ["yourAllowedControllers", "yourAllowedController"]
+    );
     const submitted = usePlayerState(
         playerState => playerState.confessional,
         ["yourConfessional"]
     );
-    const [draft, setDraftState] = useState(confessionalDraft);
+    const savedDraft = usePlayerState(playerState => playerState.confessionalDraft) ?? "";
+    const [draft, setDraftState] = useState(savedDraft);
     const setDraft = (text: string) => {
-        confessionalDraft = text;
+        if (GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
+            GAME_MANAGER.state.clientState.confessionalDraft = text;
         setDraftState(text);
     };
 
-    if (!enabled || recess || submitted === undefined) return null;
+    if (!canWrite || submitted === undefined) return null;
 
     const canSubmit = submitted === null && draft.trim().length > 0;
     const submit = () => {

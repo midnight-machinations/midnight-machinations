@@ -54,6 +54,12 @@ export type ControllerID = {
     type: "alibi",
     player: PlayerIndex,
 } | {
+    type: "confessional",
+    player: PlayerIndex,
+} | {
+    type: "submitConfessional",
+    player: PlayerIndex,
+} | {
     type: "nominate",
     player: PlayerIndex,
 } | {

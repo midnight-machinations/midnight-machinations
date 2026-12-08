@@ -925,6 +925,8 @@
     "controllerId.judge.integer.1": "Guilty",
     "controllerId.judge.integer.2": "Abstain",
     "controllerId.alibi.name": "Alibi",
+    "controllerId.confessional.name": "Confessional",
+    "controllerId.submitConfessional.name": "Submit Confessional",
     "controllerId.chat.name": "Chat",
     "controllerId.chatIsBlock.name": "Chat is Block",
     "controllerId.sendChat.name": "Send Chat",
@@ -1950,7 +1952,7 @@
     "wiki.article.modifier.lessFeedback.reminder": "Players aren't told when they're transported, roleblocked, wardblocked, attacked, or protected.",
     "wiki.article.modifier.confessionals.title": "Confessionals",
     "wiki.article.modifier.confessionals.title:var.0": "Confessional",
-    "wiki.article.modifier.confessionals.text": "Confessionals is a modifier. With this modifier, players can write a confessional in the alibi menu: a private record of what they're thinking. Each player can submit one confessional per phase. Repeated phases, like nomination, allow one confessional each time they happen.\n\nAfter the game ends, every confessional is shared in chat, grouped by the phase it was written in, and shown as a message from the player who wrote it.",
+    "wiki.article.modifier.confessionals.text": "Confessionals is a modifier. With this modifier, players can write a confessional in the alibi menu: a private record of what they're thinking. Each player can submit one confessional per phase. Repeated phases, like nomination, allow one confessional each time they happen. Dead players can't write confessionals.\n\nAfter the game ends, every confessional is shared in chat, grouped by the phase it was written in, and shown as a message from the player who wrote it.",
     "wiki.article.modifier.confessionals.reminder": "Submit one private confessional per phase from the alibi menu. Everyone sees them after the game ends.",
     
     "wiki.article.standard.syndicateGun.title":"Syndicate Gun",
