@@ -103,7 +103,7 @@ Before the first deployment:
 
 5. Merge the workflow and voice changes into `prod`, or manually run **sammyserver-deploy** against the branch containing them. The workflow creates the Docker network and passes all required environment variables. No committed `.env`, client `VITE_*` variables, or manual container environment changes are needed. `VOICE_CONTROL_URL=ws://midnightmachinations-voice:9101/control` and all bind addresses are configured by the workflow. Local development `.env.local` files stay unchanged.
 
-6. Verify `https://voice.midnightmachinations.net/` returns `voice ready`, then join voice as two different players and check audio in both directions. On the host, use `docker logs midnightmachinations-voice` and `docker logs midnightmachinations-server` to investigate failures. If readiness fails, the workflow reports failure but leaves the containers running for inspection. It does not roll back automatically.
+6. Verify `https://voice.midnightmachinations.net/` returns `voice ready`, then join voice as two different players and check audio in both directions. On the host, use `docker logs midnightmachinations-voice` and `docker logs midnightmachinations-server` to investigate failures. If readiness fails, the workflow still replaces the client (the new game server is already running, and an old client would show a version mismatch), then reports failure and leaves the containers running for inspection. It does not roll back automatically.
 
 Restrictive player networks may also require a separate TURN service. The initial workflow does not configure `VOICE_ICE_SERVERS` or deploy TURN.
 

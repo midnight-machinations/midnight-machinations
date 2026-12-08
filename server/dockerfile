@@ -1,6 +1,9 @@
 FROM rust:1.89.0-slim-bookworm AS builder
 WORKDIR /app
 COPY . .
+# Baked into the binary as mafia_server::VERSION; the deploy workflow sets it.
+ARG VERSION=dev
+ENV MIDNIGHT_MACHINATIONS_VERSION=${VERSION}
 RUN cargo build --release
 
 FROM rust:1.89.0-slim-bookworm
