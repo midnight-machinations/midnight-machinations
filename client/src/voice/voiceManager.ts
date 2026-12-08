@@ -34,6 +34,11 @@ function saveStorage(key: string, value: unknown) {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Voice can work without storage. */ }
 }
 
+/** Never pass session tokens here: they are credentials. */
+function logVoice(event: string, details?: unknown, problem = false) {
+    (problem ? console.warn : console.log)(`${new Date().toISOString()} [voice] ${event}`, details ?? "");
+}
+
 export class VoiceManager {
     session: VoiceSession | null = null;
     status: "disconnected" | "connecting" | "connected" | "error" = "disconnected";
@@ -60,6 +65,7 @@ export class VoiceManager {
     private requestId = 0;
     private generation = 0;
     private wantConnected = false;
+    private connectedAt?: number;
     private retry?: ReturnType<typeof setTimeout>;
     private consumeQueue = Promise.resolve();
     private heldKey = false;
@@ -121,7 +127,7 @@ export class VoiceManager {
 
     setRoomEnabled(enabled: boolean) {
         this.roomEnabled = enabled;
-        if (!enabled) this.clearSession();
+        if (!enabled) { logVoice("room disabled voice"); this.clearSession(); }
         this.changed();
     }
     toggleSelfMute() {
@@ -184,6 +190,10 @@ export class VoiceManager {
         const previous = this.session;
         const newSession = session?.token !== previous?.token || session?.scope !== previous?.scope || session?.url !== previous?.url;
         this.session = session;
+        if (newSession) {
+            logVoice("session changed", { from: previous?.scope.slice(0, 8), to: session?.scope.slice(0, 8),
+                selfId: session?.selfId, status: this.status, wantConnected: this.wantConnected });
+        }
         if (!session) { this.leave(); return; }
         if (session.scope !== previous?.scope) {
             this.groups = readStorage(`voiceGroups:${session.scope}`, {});
@@ -229,6 +239,7 @@ export class VoiceManager {
     clearSession() { this.setSession(null); }
     private disconnect() {
         this.generation++;
+        this.connectedAt = undefined;
         clearTimeout(this.retry);
         this.retry = undefined;
         this.releaseTalk();
@@ -262,6 +273,7 @@ export class VoiceManager {
         this.error = "";
         this.changed();
         try {
+            logVoice("connecting", { generation, scope: session.scope.slice(0, 8), selfId: session.selfId });
             const socket = new WebSocket(session.url);
             this.socket = socket;
             await new Promise<void>((resolve, reject) => {
@@ -290,6 +302,7 @@ export class VoiceManager {
                 }
             };
             socket.onclose = event => {
+                logVoice("signaling closed", { generation, current: current(), code: event.code, reason: event.reason, wasClean: event.wasClean }, true);
                 if (current()) this.connectionFailed(new Error(`Voice signaling closed (${event.code}): ${event.reason}`));
             };
             const joined = await this.request<{ routerRtpCapabilities: types.RtpCapabilities; iceServers: RTCIceServer[] }>("join", { token: session.token, ...this.preferences() });
@@ -320,6 +333,8 @@ export class VoiceManager {
             this.preferencesPending = 0;
             this.updateVolumes();
             this.status = "connected";
+            this.connectedAt = Date.now();
+            logVoice("connected", { generation });
             await this.publishMicrophone();
             this.updateMicrophone();
             this.changed();
@@ -333,13 +348,21 @@ export class VoiceManager {
             this.request("connectTransport", { transportId: transport.id, dtlsParameters }).then(() => callback(), errback);
         });
         transport.on("connectionstatechange", state => {
+            logVoice("transport state", { generation, current: generation === this.generation, direction: transport.direction, state },
+                state === "failed" || state === "disconnected");
             if (state === "failed" && generation === this.generation) {
                 this.connectionFailed(new Error(`Voice ${transport.direction} transport failed`));
             }
         });
     }
     private connectionFailed(error?: unknown) {
-        console.warn("Voice connection failed", error);
+        // Read before disconnect() clears it.
+        logVoice("connection failed", {
+            error, status: this.status, generation: this.generation, selfId: this.session?.selfId,
+            connectedMs: this.connectedAt === undefined ? undefined : Date.now() - this.connectedAt,
+            socket: this.socket?.readyState, send: this.sendTransport?.connectionState, receive: this.receiveTransport?.connectionState,
+            pendingRequests: this.pending.size, playbacks: this.playbacks.size, online: navigator.onLine, hidden: document.hidden,
+        }, true);
         this.disconnect();
         this.status = "error";
         this.setError("voice.error.connection", error);
@@ -362,7 +385,7 @@ export class VoiceManager {
         if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Voice disconnected"));
         const id = ++this.requestId;
         return new Promise<T>((resolve, reject) => {
-            const timeout = setTimeout(() => { this.pending.delete(id); reject(new Error("Voice request timeout")); }, 10000);
+            const timeout = setTimeout(() => { logVoice("request timeout", { action }, true); this.pending.delete(id); reject(new Error("Voice request timeout")); }, 10000);
             this.pending.set(id, { resolve: value => resolve(value as T), reject, timeout });
             socket.send(JSON.stringify({ id, action, ...data }));
         });
@@ -531,7 +554,7 @@ export class VoiceManager {
                 this.updateMicrophone();
                 this.updateVolumes();
                 this.changed();
-            }).catch(() => { if (generation === this.generation) this.connectionFailed(); });
+            }).catch(error => { if (generation === this.generation) this.connectionFailed(error); });
         }
         this.updateMicrophone(); this.changed();
     }

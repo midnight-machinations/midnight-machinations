@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use super::{WebsocketListener, client::ClientLocation};
 use crate::{
+    log,
     client_connection::ClientConnection,
     game::{
         abilities::role_abilities::RoleAbility,
@@ -25,8 +26,15 @@ impl WebsocketListener {
         if let Some(voice) = &self.voice {
             voice.freeze();
         }
+        let started = std::time::Instant::now();
         let result = action(self);
+        let action_time = started.elapsed();
         self.sync_voice();
+        let total = started.elapsed();
+        // Voice is silent for everyone during this time.
+        if self.voice.is_some() && total >= std::time::Duration::from_millis(250) {
+            log!(error "Voice"; "Slow game update: {total:?} with voice frozen, {action_time:?} of it in the game action");
+        }
         result
     }
 
@@ -193,6 +201,15 @@ impl WebsocketListener {
         for (address, client) in &mut self.clients {
             let next = policies.remove(address);
             if client.voice_session != next {
+                // A changed token makes the browser reconnect. Tokens are secret, so log the scope instead.
+                let describe = |session: &Option<VoiceSession>| session.as_ref().map_or_else(
+                    || "none".to_owned(),
+                    |s| format!("id {} in scope {}", s.self_id, s.scope.chars().take(8).collect::<String>())
+                );
+                if client.voice_session.as_ref().map(|s| &s.token) != next.as_ref().map(|s| &s.token) {
+                    let (from, to) = (describe(&client.voice_session), describe(&next));
+                    log!(info "Voice"; "Session for {address} changed: {from} -> {to}");
+                }
                 client.send(ToClientPacket::VoiceSession {
                     session: next.clone(),
                 });
