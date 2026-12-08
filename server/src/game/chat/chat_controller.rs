@@ -29,7 +29,6 @@ impl ChatComponent{
         let Some(BooleanSelection(block)) = ControllerID::chat_is_block(sender_player).get_boolean_selection(game).cloned() else {return};
 
         let Some(text) = tidy_message(&text) else { return };
-
         
         if let Some(chat_group) = sender_player.selected_send_chat_group(game){
             let message_sender = match chat_group {
