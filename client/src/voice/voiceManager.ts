@@ -35,8 +35,8 @@ function saveStorage(key: string, value: unknown) {
 }
 
 /** Never pass session tokens here: they are credentials. */
-function logVoice(event: string, details?: unknown) {
-    console.warn(`${new Date().toISOString()} [voice] ${event}`, details ?? "");
+function logVoice(event: string, details?: unknown, problem = false) {
+    (problem ? console.warn : console.log)(`${new Date().toISOString()} [voice] ${event}`, details ?? "");
 }
 
 export class VoiceManager {
@@ -302,7 +302,7 @@ export class VoiceManager {
                 }
             };
             socket.onclose = event => {
-                logVoice("signaling closed", { generation, current: current(), code: event.code, reason: event.reason, wasClean: event.wasClean });
+                logVoice("signaling closed", { generation, current: current(), code: event.code, reason: event.reason, wasClean: event.wasClean }, true);
                 if (current()) this.connectionFailed(new Error(`Voice signaling closed (${event.code}): ${event.reason}`));
             };
             const joined = await this.request<{ routerRtpCapabilities: types.RtpCapabilities; iceServers: RTCIceServer[] }>("join", { token: session.token, ...this.preferences() });
@@ -348,7 +348,8 @@ export class VoiceManager {
             this.request("connectTransport", { transportId: transport.id, dtlsParameters }).then(() => callback(), errback);
         });
         transport.on("connectionstatechange", state => {
-            logVoice("transport state", { generation, current: generation === this.generation, direction: transport.direction, state });
+            logVoice("transport state", { generation, current: generation === this.generation, direction: transport.direction, state },
+                state === "failed" || state === "disconnected");
             if (state === "failed" && generation === this.generation) {
                 this.connectionFailed(new Error(`Voice ${transport.direction} transport failed`));
             }
@@ -361,7 +362,7 @@ export class VoiceManager {
             connectedMs: this.connectedAt === undefined ? undefined : Date.now() - this.connectedAt,
             socket: this.socket?.readyState, send: this.sendTransport?.connectionState, receive: this.receiveTransport?.connectionState,
             pendingRequests: this.pending.size, playbacks: this.playbacks.size, online: navigator.onLine, hidden: document.hidden,
-        });
+        }, true);
         this.disconnect();
         this.status = "error";
         this.setError("voice.error.connection", error);
@@ -384,7 +385,7 @@ export class VoiceManager {
         if (!socket || socket.readyState !== WebSocket.OPEN) return Promise.reject(new Error("Voice disconnected"));
         const id = ++this.requestId;
         return new Promise<T>((resolve, reject) => {
-            const timeout = setTimeout(() => { logVoice("request timeout", { action }); this.pending.delete(id); reject(new Error("Voice request timeout")); }, 10000);
+            const timeout = setTimeout(() => { logVoice("request timeout", { action }, true); this.pending.delete(id); reject(new Error("Voice request timeout")); }, 10000);
             this.pending.set(id, { resolve: value => resolve(value as T), reject, timeout });
             socket.send(JSON.stringify({ id, action, ...data }));
         });
