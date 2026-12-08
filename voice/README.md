@@ -60,7 +60,7 @@ Hosts can enable or disable voice for the whole room in lobby settings or in-gam
 2. Set the same nonempty `VOICE_CONTROL_SECRET` for Rust and the service. Keep it out of the client build and source control.
 3. Set Rust's `VOICE_CONTROL_URL` to the private service address, such as `ws://voice:9101/control`. Set `VOICE_PUBLIC_URL` to the browser-facing `wss://` signaling URL.
 4. Set service `VOICE_LISTEN_ADDRESS=0.0.0.0`, `VOICE_MEDIA_ADDRESS=0.0.0.0`, and `VOICE_ANNOUNCED_ADDRESS` to its reachable public IP. When using containers, set `VOICE_CONTROL_ADDRESS=0.0.0.0` on the private container network. Never publish port 9101 to the internet.
-5. Proxy the public signaling port 9100 with WebSocket upgrades and TLS. Serve the game client over HTTPS and its game socket over WSS. Microphone access works on localhost during local development.
+5. Proxy the public signaling port 9100 with WebSocket upgrades and TLS. Browsers send a keepalive request every 25 seconds, so the proxy's idle timeout must be longer than that. Cloudflare's is long enough. Serve the game client over HTTPS and its game socket over WSS. Microphone access works on localhost during local development.
 6. Forward ports 44400–44402 over both UDP and TCP directly to the service. These media ports do not use the HTTP reverse proxy. Set `VOICE_MEDIA_PORT` to change the first port.
 7. Set `VOICE_ALLOWED_ORIGINS` to a comma-separated list of exact frontend origins. Configure `VOICE_ICE_SERVERS` with browser-compatible ICE server JSON if TURN is needed for restrictive networks. These credentials are shared with authenticated browsers, so use limited credentials and rotate them as appropriate. No TURN server is bundled.
 
