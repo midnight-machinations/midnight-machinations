@@ -180,7 +180,7 @@ function ConfessionalBox(): ReactElement | null {
         defaultOpen={true}
         summary={<div>
             <StyledText className="label-text">
-                {translate("menu.will.confessional.icon")} {translate("menu.will.confessional")}
+                {translate("menu.will.confessional")}
             </StyledText>
             {submitted === null && <Button
                 className="flush"
@@ -194,7 +194,7 @@ function ConfessionalBox(): ReactElement | null {
                 pressedChildren={() => <Icon>done</Icon>}
                 aria-label={translate("menu.will.confessional.submit")}
             >
-                <Icon>send</Icon>
+                <Icon>assignment_turned_in</Icon>
             </Button>}
         </div>}
     >
@@ -202,7 +202,6 @@ function ConfessionalBox(): ReactElement | null {
             ? <textarea
                 className="textarea"
                 value={draft}
-                placeholder={translate("menu.will.confessional.placeholder")}
                 onChange={e => setDraft(e.target.value)}
                 onKeyDown={e => {
                     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {

@@ -148,9 +148,7 @@
     "menu.will.add": "Add",
     "menu.will.subtract": "Subtract",
     "menu.will.confessional": "Confessional",
-    "menu.will.confessional.icon": "🎥",
     "menu.will.confessional.submit": "Submit",
-    "menu.will.confessional.placeholder": "What are you thinking right now? Everyone sees this after the game ends.",
     "menu.will.confessional.submitted": "Submitted. You can write another next phase.",
 
     "menu.wiki.title": "Midnight Manual",
@@ -1190,7 +1188,7 @@
     "chatMessage.phaseChange.nomination":"\\0 \\1\n{\\2|=1:Last trial|one:\\2 trial left|other:\\2 trials left}",
     "chatMessage.phaseChange.trial":"\\0 \\1\n\\2 is on trial",
     "chatMessage.phaseChange.recess":"Recess",
-    "chatMessage.confessionalsPhase":"🎥 Confessionals from \\0",
+    "chatMessage.confessionalsPhase":"Confessionals from \\0",
     "chatMessage.gameOver.conclusion.town": "The town has expelled the non-conformists!",
     "conclusion.loyalist.town": "town loyalist",
     "conclusion.loyalist.town:var.0": "town loyalists",
@@ -1951,6 +1949,7 @@
     "wiki.article.modifier.lessFeedback.text": "Less Feedback is a modifier. With this modifier, players can not receive these chat messages:\n- You were transported.\n- You were roleblocked\n- You were wardblocked.\n- You were attacked.\n- You were attacked but had defense.\n- You were guarded from at least one attack.",
     "wiki.article.modifier.lessFeedback.reminder": "Players aren't told when they're transported, roleblocked, wardblocked, attacked, or protected.",
     "wiki.article.modifier.confessionals.title": "Confessionals",
+    "wiki.article.modifier.confessionals.title:var.0": "Confessional",
     "wiki.article.modifier.confessionals.text": "Confessionals is a modifier. With this modifier, players can write a confessional in the alibi menu: a private record of what they're thinking. Each player can submit one confessional per phase. Repeated phases, like nomination, allow one confessional each time they happen.\n\nAfter the game ends, every confessional is shared in chat, grouped by the phase it was written in, and shown as a message from the player who wrote it.",
     "wiki.article.modifier.confessionals.reminder": "Submit one private confessional per phase from the alibi menu. Everyone sees them after the game ends.",
     
