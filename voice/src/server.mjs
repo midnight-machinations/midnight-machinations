@@ -4,6 +4,15 @@ import { timingSafeEqual } from 'node:crypto';
 import { createWorker } from 'mediasoup';
 import { WebSocketServer, WebSocket } from 'ws';
 
+// Never log session tokens: they are credentials. Scopes are shortened to correlate with Rust's logs.
+function log(event, details = {}, level = 'log') {
+  console[level](`${new Date().toISOString()} [voice] ${event} ${JSON.stringify(details)}`);
+}
+const warn = (event, details) => log(event, details, 'warn');
+// Observes fatal errors without changing Node's default behavior of exiting.
+process.on('uncaughtExceptionMonitor', (error, origin) => warn('process crashing', { origin, error: error?.stack ?? String(error) }));
+process.on('exit', code => log('process exiting', { code, uptimeMs: Math.round(process.uptime() * 1000) }));
+
 const secret = process.env.VOICE_CONTROL_SECRET;
 if (!secret) throw new Error('VOICE_CONTROL_SECRET is required');
 const host = process.env.VOICE_LISTEN_ADDRESS ?? '127.0.0.1';
@@ -13,7 +22,10 @@ const basePort = Number(process.env.VOICE_MEDIA_PORT ?? 44400);
 const workers = [];
 for (let index = 0; index < 3; index++) {
   const worker = await createWorker({ logLevel: 'warn' });
-  worker.on('died', () => process.exit(1));
+  worker.on('died', error => {
+    warn('mediasoup worker died; exiting', { worker: index, pid: worker.pid, error: error?.message });
+    process.exit(1);
+  });
   const webRtcServer = await worker.createWebRtcServer({ listenInfos: [
     { protocol: 'udp', ip: mediaHost, announcedAddress, port: basePort + index },
     { protocol: 'tcp', ip: mediaHost, announcedAddress, port: basePort + index },
@@ -29,9 +41,26 @@ let frozen = false;
 let nextWorker = 0;
 // All worker mutations and signaling requests share an ordered queue.
 let pending = Promise.resolve();
-function enqueue(action) {
-  const result = pending.then(action);
-  pending = result.catch(error => console.error('Voice operation failed:', error.message));
+// A slow or hung operation delays freeze acknowledgements. Rust drops everyone after two seconds without one.
+const SLOW_MS = 250;
+let running;
+let queued = 0;
+function enqueue(label, action) {
+  const queuedAt = Date.now();
+  queued++;
+  const result = pending.then(async () => {
+    const startedAt = Date.now();
+    running = { label, startedAt, warnAfter: 1000 };
+    try { return await action(); }
+    finally {
+      queued--;
+      running = undefined;
+      const waitMs = startedAt - queuedAt;
+      const runMs = Date.now() - startedAt;
+      if (waitMs + runMs >= SLOW_MS) warn('slow operation', { label, waitMs, runMs, queued });
+    }
+  });
+  pending = result.catch(error => warn('operation failed', { label, error: error.stack }));
   return result;
 }
 function send(socket, data) {
@@ -51,9 +80,12 @@ function allowed(listener, speaker) {
   const to = policies.get(listener.token);
   return canForwardVoice(from, to, listener.deafened);
 }
-function closePeer(peer) {
+function peerCount() { return [...rooms.values()].reduce((sum, room) => sum + room.peers.size, 0); }
+function describePeer(peer) { return peer ? { peer: peer.id, scope: peer.scope.slice(0, 8) } : {}; }
+function closePeer(peer, reason) {
   if (peer.closed) return;
   peer.closed = true;
+  log('peer closed', { ...describePeer(peer), reason, ageMs: Date.now() - peer.joinedAt });
   if (peer.room.peers.get(peer.id) === peer) peer.room.peers.delete(peer.id);
   for (const other of peer.room.peers.values()) {
     const entry = other.consumers.get(peer.id);
@@ -64,15 +96,19 @@ function closePeer(peer) {
     }
   }
   for (const transport of peer.transports.values()) transport.close();
-  peer.socket.close(1000, 'Voice session ended');
+  // The browser logs this reason, so it must not reveal game state.
+  peer.socket.close(1000, reason);
   reportPresence();
 }
-function failClosed() {
+function failClosed(reason) {
+  warn('DROPPING ALL PEERS', { reason, rooms: rooms.size, peers: peerCount(),
+    sinceHeartbeatMs: lastHeartbeat ? Date.now() - lastHeartbeat : null, version, frozen, queued,
+    running: running && { label: running.label, runMs: Date.now() - running.startedAt } });
   policies = new Map();
   for (const room of rooms.values()) {
     // Closing the router stops forwarding without waiting for browser cooperation.
     room.router.close();
-    for (const peer of [...room.peers.values()]) closePeer(peer);
+    for (const peer of [...room.peers.values()]) closePeer(peer, `All peers dropped: ${reason}`);
   }
   rooms.clear();
 }
@@ -118,7 +154,7 @@ async function applyPolicy(message) {
   for (const [scope, room] of rooms) {
     for (const peer of [...room.peers.values()]) {
       const policy = policies.get(peer.token);
-      if (!policy || policy.scope !== scope || policy.id !== peer.id) closePeer(peer);
+      if (!policy || policy.scope !== scope || policy.id !== peer.id) closePeer(peer, 'Session no longer authorized');
     }
     await reconcile(room);
     if (![...policies.values()].some(policy => policy.scope === scope)) {
@@ -151,12 +187,13 @@ async function handle(socket, state, request) {
     if (!policy) throw new Error('Invalid session');
     const room = await getRoom(policy.scope);
     const previous = room.peers.get(policy.id);
-    if (previous) closePeer(previous);
-    const peer = { id: policy.id, token: request.token, socket, room, closed: false,
+    if (previous) closePeer(previous, 'Replaced by a newer connection');
+    const peer = { id: policy.id, token: request.token, scope: policy.scope, joinedAt: Date.now(), socket, room, closed: false,
       deafened: groupSet(request.deafened ?? []),
       transports: new Map(), consumers: new Map() };
     state.peer = peer;
     room.peers.set(peer.id, peer);
+    log('peer joined', { ...describePeer(peer), roomPeers: room.peers.size });
     reportPresence();
     return { routerRtpCapabilities: room.router.rtpCapabilities, iceServers: JSON.parse(process.env.VOICE_ICE_SERVERS ?? '[]') };
   }
@@ -174,7 +211,12 @@ async function handle(socket, state, request) {
         enableUdp: true, enableTcp: true, preferUdp: true, initialAvailableOutgoingBitrate: 600000 });
       peer.transports.set(transport.id, transport);
       peer[request.direction] = transport;
-      transport.on('dtlsstatechange', value => { if (value === 'closed') socket.close(); });
+      const transportState = (kind, value) => log(`transport ${kind} state`, { ...describePeer(peer), direction: request.direction, value });
+      transport.on('icestatechange', value => transportState('ICE', value));
+      transport.on('dtlsstatechange', value => {
+        transportState('DTLS', value);
+        if (value === 'closed') socket.close(1000, 'DTLS closed');
+      });
       return { id: transport.id, iceParameters: transport.iceParameters,
         iceCandidates: transport.iceCandidates, dtlsParameters: transport.dtlsParameters };
     }
@@ -213,72 +255,121 @@ const publicServer = http.createServer((_, response) => {
 const publicSockets = new WebSocketServer({ server: publicServer, maxPayload: 65536 });
 publicSockets.on('connection', (socket, request) => {
   const origins = process.env.VOICE_ALLOWED_ORIGINS?.split(',');
-  if (origins && !origins.includes(request.headers.origin)) { socket.close(1008); return; }
+  if (origins && !origins.includes(request.headers.origin)) {
+    warn('signaling rejected', { reason: 'origin not allowed', origin: request.headers.origin });
+    socket.close(1008);
+    return;
+  }
   const state = {};
+  const reject = reason => {
+    // Messages already in flight can arrive after the first rejection.
+    if (socket.readyState === WebSocket.OPEN) warn('signaling rejected', { ...describePeer(state.peer), reason, requests, outstanding });
+    socket.close(1008, reason);
+  };
   let outstanding = 0;
   let windowStart = Date.now();
   let requests = 0;
-  const authTimeout = setTimeout(() => { if (!state.peer) socket.close(1008); }, 10000);
+  const authTimeout = setTimeout(() => { if (!state.peer) reject('Join timeout'); }, 10000);
   socket.on('message', raw => {
     if (Date.now() - windowStart >= 1000) { windowStart = Date.now(); requests = 0; }
     // A room can initialize 30 consumers at once; bound abuse without blocking that burst.
-    if (++requests > 150 || ++outstanding > 150) { socket.close(1008); return; }
+    if (++requests > 150 || ++outstanding > 150) { reject('Rate limited'); return; }
     let message;
-    try { message = JSON.parse(raw.toString()); } catch { socket.close(1008); return; }
-    if (!Number.isSafeInteger(message.id)) { socket.close(1008); return; }
-    enqueue(async () => {
+    try { message = JSON.parse(raw.toString()); } catch { reject('Invalid JSON'); return; }
+    // JSON.parse accepts 'null', and reading a property of null here would crash the service.
+    if (!Number.isSafeInteger(message?.id)) { reject('Invalid request'); return; }
+    const action = String(message.action).slice(0, 32);
+    enqueue(`request ${action}`, async () => {
       if (socket.readyState !== WebSocket.OPEN) return;
       try { send(socket, { id: message.id, data: await handle(socket, state, message) }); }
       catch (error) {
-        console.warn(`Voice ${message.action} request failed:`, error.message);
+        warn('request failed', { ...describePeer(state.peer), action, error: error.message });
         send(socket, { id: message.id, error: 'Voice request failed. Reconnect to retry.' });
       }
     }).finally(() => { outstanding--; });
   });
-  socket.on('close', () => {
+  socket.on('close', (code, reason) => {
     clearTimeout(authTimeout);
-    enqueue(() => { if (state.peer) closePeer(state.peer); });
+    log('signaling closed', { ...describePeer(state.peer), code, reason: reason.toString() });
+    enqueue('peer disconnect', () => { if (state.peer) closePeer(state.peer, 'Signaling closed'); });
   });
-  socket.on('error', () => socket.close());
+  socket.on('error', error => {
+    warn('signaling error', { ...describePeer(state.peer), error: error.message });
+    socket.close();
+  });
 });
 const controlServer = http.createServer();
 const controlSockets = new WebSocketServer({ server: controlServer, path: '/control', maxPayload: 2 * 1024 * 1024,
   verifyClient: ({ req }, done) => {
     const supplied = Buffer.from(req.headers.authorization ?? '');
     const expected = Buffer.from(`Bearer ${secret}`);
-    done(supplied.length === expected.length && timingSafeEqual(supplied, expected), 401);
+    const authorized = supplied.length === expected.length && timingSafeEqual(supplied, expected);
+    if (!authorized) warn('control rejected', { reason: 'wrong secret' });
+    done(authorized, 401);
   },
 });
 controlSockets.on('connection', socket => {
   // There is one game-server authority. Never merge policies from two authorities.
-  if (control?.readyState === WebSocket.OPEN) { socket.close(1008); return; }
-  failClosed();
+  if (control?.readyState === WebSocket.OPEN) {
+    warn('control rejected', { reason: 'another control connection is open', sinceHeartbeatMs: lastHeartbeat ? Date.now() - lastHeartbeat : null });
+    socket.close(1008);
+    return;
+  }
+  const connectedAt = Date.now();
+  log('control connected');
+  failClosed('New control connection');
   control = socket;
   version = 0;
   lastHeartbeat = 0;
   socket.on('message', raw => {
     let message;
-    try { message = JSON.parse(raw.toString()); } catch { socket.close(1008); return; }
+    try { message = JSON.parse(raw.toString()); } catch { warn('control sent invalid JSON'); socket.close(1008); return; }
     if (socket !== control) return;
+    if (lastHeartbeat && Date.now() - lastHeartbeat >= 2000) warn('late control heartbeat', { gapMs: Date.now() - lastHeartbeat });
     lastHeartbeat = Date.now();
-    enqueue(async () => {
+    enqueue(Number.isSafeInteger(message?.freeze) ? 'control freeze' : 'control policy', async () => {
       if (socket !== control) return;
       if (Number.isSafeInteger(message.freeze)) {
         frozen = true;
         await Promise.all([...rooms.values()].map(reconcile));
         send(socket, { frozen: message.freeze });
       } else await applyPolicy(message);
-    }).catch(() => socket.close());
+    }).catch(error => {
+      warn('closing control after a failed operation', { error: error.message });
+      socket.close();
+    });
   });
-  socket.on('close', () => { if (control === socket) { control = undefined; failClosed(); } });
-  socket.on('error', () => socket.close());
+  socket.on('close', (code, reason) => {
+    warn('control closed', { code, reason: reason.toString(), ageMs: Date.now() - connectedAt, current: control === socket });
+    if (control === socket) { control = undefined; failClosed('Control connection closed'); }
+  });
+  socket.on('error', error => {
+    warn('control error', { error: error.message });
+    socket.close();
+  });
 });
-setInterval(() => { if (lastHeartbeat && !healthy()) { lastHeartbeat = 0; failClosed(); } }, 500).unref();
+let lastCheck = Date.now();
+setInterval(() => {
+  const now = Date.now();
+  // A blocked event loop can't read heartbeats, so it can look like a lost control connection.
+  const lagMs = now - lastCheck - 500;
+  lastCheck = now;
+  if (lagMs >= SLOW_MS) warn('event loop blocked', { lagMs });
+  if (running && now - running.startedAt >= running.warnAfter) {
+    warn('operation stalled', { label: running.label, runMs: now - running.startedAt, queued });
+    running.warnAfter *= 2;
+  }
+  if (lastHeartbeat && !healthy()) {
+    // Log the drop before clearing the heartbeat time it reports.
+    failClosed('Control heartbeat expired');
+    lastHeartbeat = 0;
+  }
+}, 500).unref();
 publicServer.listen(Number(process.env.VOICE_PORT ?? 9100), host);
 controlServer.listen(Number(process.env.VOICE_CONTROL_PORT ?? 9101), process.env.VOICE_CONTROL_ADDRESS ?? '127.0.0.1');
-console.log('Voice service started');
-function shutdown() {
-  failClosed();
+log('service started', { pid: process.pid });
+function shutdown(signal) {
+  failClosed(`Voice service shutdown (${signal})`);
   for (const { worker } of workers) worker.close();
   process.exit(0);
 }

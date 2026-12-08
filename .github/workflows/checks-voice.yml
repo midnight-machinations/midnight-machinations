@@ -1,0 +1,39 @@
+name: Voice
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - '.github/workflows/checks-voice.yml'
+      - 'voice/**'
+  pull_request:
+    branches:
+      - 'main'
+    paths:
+      - '.github/workflows/checks-voice.yml'
+      - 'voice/**'
+
+jobs:
+  test_voice:
+    name: Test Voice
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./voice
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          # Matches voice/Dockerfile.
+          node-version: 22.x
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Check
+        run: pnpm run check
+      - name: Test
+        run: pnpm test
