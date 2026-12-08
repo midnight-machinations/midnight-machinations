@@ -48,6 +48,8 @@ pub enum ToClientPacket{
     VoiceEnabled { enabled: bool },
     VoiceSession { session: Option<crate::voice::VoiceSession> },
     Pong,
+    /// Sent once when a client connects. See [`crate::VERSION`].
+    ServerVersion { version: &'static str },
     
     #[serde(rename_all = "camelCase")]
     RateLimitExceeded,

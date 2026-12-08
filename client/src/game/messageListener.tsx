@@ -24,6 +24,7 @@ import ListMap from "../ListMap";
 import { controllerIdToLinkWithPlayer, sortControllerIdCompare } from "./controllerInput";
 import { getNamesForPlayerPoolFromLobbyClients } from "../components/gameModeSettings/OutlineSelector";
 import GameResults from "../menu/lobby/GameResults";
+import { onServerVersion } from "./version";
 
 function sendDefaultName() {
     const defaultName = loadSettingsParsed().defaultName;
@@ -48,6 +49,9 @@ export default function messageListener(packet: ToClientPacket){
                     type: "ping"
                 });
             }
+        break;
+        case "serverVersion":
+            onServerVersion(packet.version);
         break;
         case "rateLimitExceeded":
             ANCHOR_CONTROLLER?.pushErrorCard({ title: translate("notification.rateLimitExceeded"), body: "" });

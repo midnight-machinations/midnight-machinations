@@ -23,6 +23,15 @@ pub mod voice;
 pub mod vec_map;
 pub mod vec_set;
 
+/// The version string of this build, sent to clients when they connect.
+/// Production deploys set it to `<date>/<update number>` through the
+/// `MIDNIGHT_MACHINATIONS_VERSION` environment variable at compile time.
+/// Clients compare it with their own version and refresh if it differs.
+pub const VERSION: &str = match option_env!("MIDNIGHT_MACHINATIONS_VERSION") {
+    Some(version) => version,
+    None => "dev",
+};
+
 pub mod log {
     #[macro_export]
     /// Log a statement to the console. 

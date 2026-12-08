@@ -182,6 +182,8 @@
     "notification.connectionFailed": "Connection failed",
     "notification.serverNotFound": "Server not found, it could be offline",
     "notification.rateLimitExceeded": "Rate Limit Exceeded",
+    "notification.versionMismatch": "A new version is available",
+    "notification.versionMismatch.body": "Refresh the page to update. (Your version: \\0, server version: \\1)",
     
     "notification.rejectJoin": "Couldn't join lobby",
     "notification.rejectJoin.roomFull": "Lobby is full",

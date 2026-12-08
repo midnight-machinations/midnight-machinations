@@ -24,6 +24,9 @@ export type ToClientPacket = {
 } | {
     type: "pong",
 } | {
+    type: "serverVersion",
+    version: string
+} | {
     type: "hostData",
     fastForward: FastForwardSetting,
     clients: ListMapData<LobbyClientID, GameClient>
