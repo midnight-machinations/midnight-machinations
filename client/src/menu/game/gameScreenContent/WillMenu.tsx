@@ -1,4 +1,4 @@
-import React, { ReactElement, useEffect, useMemo, useState } from "react";
+import React, { ReactElement, useEffect, useMemo } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
 import { ContentMenu, ContentTab } from "../GameScreen";
@@ -12,8 +12,7 @@ import { DragAndDrop } from "../../../components/DragAndDrop";
 import { Button } from "../../../components/Button";
 import Icon from "../../../components/Icon";
 import StyledText from "../../../components/StyledText";
-import DetailsSummary from "../../../components/DetailsSummary";
-import { encodeString } from "../../../components/ChatMessage";
+import ConfessionalBox from "./ConfessionalBox";
 import "./willMenu.css";
 
 export function defaultAlibi(): string {
@@ -143,74 +142,3 @@ export default function WillMenu(): ReactElement {
     </div>
 }
 
-
-function ConfessionalBox(): ReactElement | null {
-    // The server only gives this controller to players who can write a confessional right now
-    const canWrite = usePlayerState(
-        playerState => playerState.savedControllers.some(([id]) => id.type === "submitConfessional"),
-        ["yourAllowedControllers", "yourAllowedController"]
-    );
-    const submitted = usePlayerState(
-        playerState => playerState.confessional,
-        ["yourConfessional"]
-    );
-    const savedDraft = usePlayerState(playerState => playerState.confessionalDraft) ?? "";
-    const [draft, setDraftState] = useState(savedDraft);
-    const setDraft = (text: string) => {
-        if (GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
-            GAME_MANAGER.state.clientState.confessionalDraft = text;
-        setDraftState(text);
-    };
-
-    if (!canWrite || submitted === undefined) return null;
-
-    const canSubmit = submitted === null && draft.trim().length > 0;
-    const submit = () => {
-        if (!canSubmit) return;
-        GAME_MANAGER.sendSubmitConfessionalPacket(draft);
-        setDraft("");
-    };
-
-    return <DetailsSummary
-        className="text-area-dropdown"
-        defaultOpen={true}
-        summary={<div>
-            <StyledText className="label-text">
-                {translate("menu.will.confessional")}
-            </StyledText>
-            {submitted === null && <Button
-                className="flush"
-                disabled={!canSubmit}
-                highlighted={canSubmit}
-                onClick={(e) => {
-                    e.stopPropagation();
-                    submit();
-                    return true;
-                }}
-                pressedChildren={() => <Icon>done</Icon>}
-                aria-label={translate("menu.will.confessional.submit")}
-            >
-                <Icon>assignment_turned_in</Icon>
-            </Button>}
-        </div>}
-    >
-        {submitted === null
-            ? <textarea
-                className="textarea"
-                value={draft}
-                onChange={e => setDraft(e.target.value)}
-                onKeyDown={e => {
-                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-                        e.preventDefault();
-                        submit();
-                    }
-                }}
-            />
-            : <div className="textarea">
-                <StyledText noLinks={true}>{encodeString(submitted)}</StyledText>
-                <br/>
-                <StyledText>{translate("menu.will.confessional.submitted")}</StyledText>
-            </div>
-        }
-    </DetailsSummary>
-}

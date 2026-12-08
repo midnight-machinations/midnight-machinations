@@ -90,7 +90,6 @@ export type GameManager = {
     sendSetCrossedOutRolePacket(role: Role, reason: string | null): void;
     sendRestoreCrossedOutRolesPacket(): void;
     sendSaveCallingCardPacket(notes: string): void;
-    sendSubmitConfessionalPacket(confessional: string): void;
     sendSendChatMessagePacket(text: string, block: boolean, controllingPlayer?: PlayerIndex): void;
     sendSendWhisperPacket(playerIndex: number, text: string, controllingPlayer?: PlayerIndex): void;
     sendEnabledRolesPacket(roles: Role[]): void;
