@@ -30,8 +30,9 @@ jobs:
           done
           exit "$missing"
 
-      # Baked into both the server and the client. The server sends its version
-      # when a client connects, and a client with a different version refreshes.
+      # Baked into the server, which sends it when a client connects. A client
+      # with a different version refreshes. The client is built and deployed by
+      # Cloudflare Pages, not by this workflow.
       - name: Generate version string
         id: version
         run: echo "version=$(date -u +%Y-%m-%d)/${{ github.run_number }}" >> "$GITHUB_OUTPUT"
@@ -54,18 +55,6 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/midnightmachinations-server:latest
           build-args: |
             WS_ADDRESS=0.0.0.0:80
-            VERSION=${{ steps.version.outputs.version }}
-
-      - name: Build and push client image
-        uses: docker/build-push-action@v4
-        with:
-          context: ./client
-          file: ./client/dockerfile
-          push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/midnightmachinations-client:latest
-          build-args: |
-            VITE_WS_ADDRESS=wss://wss.midnightmachinations.net
             VERSION=${{ steps.version.outputs.version }}
 
       - name: Set up Docker Buildx for voice cache
@@ -112,7 +101,6 @@ jobs:
 
             # Fetch all images before interrupting the running game.
             docker pull "$DOCKERHUB_USERNAME/midnightmachinations-server:latest"
-            docker pull "$DOCKERHUB_USERNAME/midnightmachinations-client:latest"
             docker pull "$DOCKERHUB_USERNAME/midnightmachinations-voice:latest"
             docker network inspect midnightmachinations >/dev/null 2>&1 || docker network create midnightmachinations
 
@@ -145,7 +133,6 @@ jobs:
               "$DOCKERHUB_USERNAME/midnightmachinations-server:latest"
 
             # Readiness requires a live authenticated connection from the game server.
-            # Wait for it before replacing the client, so the new client starts with voice working.
             voice_ready=0
             for _ in $(seq 1 30); do
               if docker exec midnightmachinations-voice node -e \
@@ -155,15 +142,6 @@ jobs:
               fi
               sleep 2
             done
-
-            # Replace the client even if voice isn't ready. The new server is already
-            # running, and an old client would keep showing a version mismatch.
-            docker stop midnightmachinations-client || true
-            docker rm midnightmachinations-client || true
-            docker run -d --name midnightmachinations-client \
-              --restart unless-stopped \
-              -p 2000:3000 \
-              "$DOCKERHUB_USERNAME/midnightmachinations-client:latest"
 
             if [ "$voice_ready" -ne 1 ]; then
               echo 'Voice did not become ready. Check docker logs for both containers.' >&2
