@@ -1,4 +1,4 @@
-import React, { ReactElement } from "react";
+import { ReactElement, useContext, useState } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
 import { ContentMenu, ContentTab } from "../GameScreen";
@@ -10,13 +10,29 @@ import { translateRoleOutline } from "../../../game/roleListState.d";
 import { Button } from "../../../components/Button";
 import DetailsSummary from "../../../components/DetailsSummary";
 import { ModifierSettingsDisplay } from "../../../components/gameModeSettings/ModifiersSelector";
+import Icon from "../../../components/Icon";
+import { AnchorControllerContext } from "../../Anchor";
+import GameModeOverview from "../../../components/GameModeOverview";
 
 export default function GraveyardMenu(): ReactElement {
+    const playerCount = useLobbyOrGameState(
+        gameState => gameState.roleList.length,
+        ["roleList"]
+    )!;
+    const anchorController = useContext(AnchorControllerContext)!;
+
     return <div className="graveyard-menu graveyard-menu-colors">
-        <ContentTab close={ContentMenu.GraveyardMenu} helpMenu={"standard/gameMode"}>{translate("menu.gameMode.title")}</ContentTab>
-            
+        <ContentTab close={ContentMenu.GraveyardMenu}>{translate("menu.gameMode.title")}</ContentTab>
+
+        <Button
+            className="graveyard-menu-overview-button"
+            onClick={() => anchorController.setCoverCard(<GameModeOverview/>)}
+        >
+            <Icon>menu_book</Icon>
+            {translate("menu.gameMode.overview.title")}
+        </Button>
         <DetailsSummary
-            summary={translate("menu.lobby.roleList")}
+            summary={translate("menu.lobby.roleList") + ": " + playerCount}
             defaultOpen={true}
         >
             <RoleListDisplay />
@@ -81,11 +97,24 @@ function EnabledRoles(): ReactElement {
         ["enabledRoles"]
     )!
 
+    const [hideDisabled, setHideDisabled] = useState(true);
+
     return <div className="graveyard-menu-excludedRoles">
         <DetailsSummary
-            summary={translate("menu.enabledRoles.enabledRoles")}
+            summary={<span className="enabled-roles-summary-span">
+                {translate("menu.enabledRoles.enabledRoles")}
+                <Button
+                    className="flush"
+                    onClick={e => {
+                        e.stopPropagation();
+                        setHideDisabled(hideDisabled => !hideDisabled)
+                    }}
+                >
+                    <Icon>{hideDisabled ? "visibility" : "visibility_off"}</Icon>
+                </Button>
+            </span>}
         >
-            <EnabledRolesDisplay enabledRoles={enabledRoles}/>
+            <EnabledRolesDisplay enabledRoles={enabledRoles} hideDisabled={hideDisabled}/>
         </DetailsSummary>
     </div>
 }
@@ -96,11 +125,24 @@ function EnabledModifiers(): ReactElement {
         ["modifierSettings"]
     )!
 
+    const [hideDisabled, setHideDisabled] = useState(true);
+
     return <div className="graveyard-menu-excludedRoles">
         <DetailsSummary
-            summary={translate("modifiers")}
+            summary={<span className="enabled-roles-summary-span">
+                {translate("modifiers")}
+                <Button
+                    className="flush"
+                    onClick={e => {
+                        e.stopPropagation();
+                        setHideDisabled(hideDisabled => !hideDisabled)
+                    }}
+                >
+                    <Icon>{hideDisabled ? "visibility" : "visibility_off"}</Icon>
+                </Button>
+            </span>}
         >
-            <ModifierSettingsDisplay disabled={true} modifierSettings={modifierSettings}/>
+            <ModifierSettingsDisplay disabled={true} modifierSettings={modifierSettings} hideDisabled={hideDisabled}/>
         </DetailsSummary>
     </div>
 }

@@ -1,21 +1,11 @@
-use std::collections::HashSet;
-
 use serde::Serialize;
-
-use crate::game::controllers::{AvailableBooleanSelection, AvailableStringSelection};
-use crate::game::attack_power::DefensePower;
-use crate::game::chat::{ChatGroup, ChatMessageVariant};
-use crate::game::components::insider_group::InsiderGroupID;
-use crate::game::components::silenced::Silenced;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
+use crate::game::prelude::*;
 
 
 use crate::game::Game;
 use super::{
     ControllerID, ControllerParametersMap,
-    PlayerListSelection, Role, RoleStateImpl
+    PlayerListSelection, Role, RoleStateTrait
 };
 
 #[derive(Clone, Debug, Serialize, Default)]
@@ -28,9 +18,9 @@ pub struct Reporter {
 pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Reporter {
-    type ClientRoleState = Reporter;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Reporter {
+    type ClientAbilityState = Reporter;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if 
             priority == OnMidnightPriority::Investigative &&
             Self::get_public(game, actor_ref) && 
@@ -70,28 +60,34 @@ impl RoleStateImpl for Reporter {
                 .build_map()
         ])
     }
-    fn get_current_send_chat_groups(self,  game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup> {
-        crate::game::role::common_role::get_current_send_chat_groups(game, actor_ref, 
-            if 
-                game.current_phase().phase() == PhaseType::Night &&
-                !actor_ref.ability_deactivated_from_death(game) &&
-                self.interviewed_target.map_or_else(||false, |p|p.alive(game))
-            {
-                vec![ChatGroup::Interview]
-            }else{
-                vec![]
-            }
-        )
-    }
-    fn get_current_receive_chat_groups(self,  game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup> {
-        let mut out = crate::game::role::common_role::get_current_receive_chat_groups(game, actor_ref);
+    fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
+        let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
             !actor_ref.ability_deactivated_from_death(game) &&
-            self.interviewed_target.map_or_else(||false, |p|p.alive(game))
+            self.interviewed_target.is_some()
         {
-            out.insert(ChatGroup::Interview);
+            out.insert(actor_ref, ChatGroup::Interview);
         }
+        if let Some(target) = self.interviewed_target && game.current_phase().phase() == PhaseType::Night {
+            out.insert(target, ChatGroup::Interview);
+        }
+        
+        out
+    }
+    fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
+        let mut out = PlayerChatGroupMap::new();
+        if 
+            game.current_phase().phase() == PhaseType::Night &&
+            !actor_ref.ability_deactivated_from_death(game) &&
+            self.interviewed_target.is_some()
+        {
+            out.insert(actor_ref, ChatGroup::Interview);
+        }
+        if let Some(target) = self.interviewed_target && game.current_phase().phase() == PhaseType::Night {
+            out.insert(target, ChatGroup::Interview);
+        }
+        
         out
     }
     fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
@@ -106,18 +102,18 @@ impl RoleStateImpl for Reporter {
                 
                 self.interviewed_target = Some(target);
                 
-                actor_ref.set_role_state(game, self);
+                actor_ref.edit_role_ability_helper(game, self);
 
                 InsiderGroupID::send_message_in_available_insider_chat_or_private(
                     game,
                     target,
-                    ChatMessageVariant::PlayerIsBeingInterviewed { player_index: target.index() },
+                    ChatMessageVariant::PlayerIsBeingInterviewed { player_index: target },
                     true
                 );
             },
             PhaseType::Obituary => {
                 self.interviewed_target = None;
-                actor_ref.set_role_state(game, self);
+                actor_ref.edit_role_ability_helper(game, self);
             },
             _ => {}
         }

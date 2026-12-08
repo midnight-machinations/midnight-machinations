@@ -1,23 +1,25 @@
 use crate::game::{
-    components::graves::grave_reference::GraveReference, modifiers::ModifierSettings, player::PlayerReference, Game
+    abilities_component::Abilities, components::{graves::{Graves, grave_reference::GraveReference}, synopsis::SynopsisTracker}, event::EventData, modifiers::ModifierSettings
 };
-
 
 #[must_use = "Event must be invoked"]
 pub struct OnGraveAdded{
-    grave: GraveReference,
+    pub grave: GraveReference,
 }
 impl OnGraveAdded{
-    pub fn new(grave: GraveReference) -> Self{
-        Self{grave}
+    pub fn new(grave: GraveReference) -> (Self, ()) {
+        (Self{grave}, ())
     }
-    pub fn invoke(self, game: &mut Game){
-        for player in PlayerReference::all_players(game){
-            player.on_grave_added(game, self.grave)
-        }
+}
+impl EventData for OnGraveAdded{
+    type FoldValue = ();
 
-        ModifierSettings::on_grave_added(game, self.grave);
+    type Priority = ();
 
-        game.on_grave_added(self.grave);
-    }
+    fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![
+        Abilities::on_grave_added,
+        ModifierSettings::on_grave_added,
+        Graves::on_grave_added,
+        SynopsisTracker::on_grave_added
+    ]}
 }

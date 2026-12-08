@@ -1,0 +1,6 @@
+packages:
+  - '.'
+
+allowBuilds:
+  browser-tabs-lock: false
+  esbuild: false

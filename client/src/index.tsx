@@ -9,7 +9,7 @@ import { Auth0Provider } from '@auth0/auth0-react';
 import { UnsafeString } from './game/gameState.d';
 import { RoleList, RoleOutline, translateRoleOutline } from './game/roleListState.d';
 
-export const DEV_ENV = process.env.NODE_ENV !== 'production';
+export const DEV_ENV = import.meta.env.MODE !== 'production';
 
 export type Theme = "chat-menu-colors" | "player-list-menu-colors" | "will-menu-colors" | "role-specific-colors" | "graveyard-menu-colors" | "wiki-menu-colors"
 
@@ -45,10 +45,16 @@ new MutationObserver(mutations => {
     }
 }).observe(document.body, { subtree: true, childList: true });
 
+const AUTH0_DOMAIN = import.meta.env.VITE_AUTH0_DOMAIN;
+const AUTH0_CLIENT_ID = import.meta.env.VITE_AUTH0_CLIENT_ID;
+if (!AUTH0_DOMAIN || !AUTH0_CLIENT_ID) {
+    throw new Error("Missing env var VITE_AUTH0_DOMAIN or VITE_AUTH0_CLIENT_ID, make sure you defined them in .env");
+}
+
 ROOT.render(
     <Auth0Provider
-        domain="dev-kzbamocv0cpw3ix1.us.auth0.com"
-        clientId="siwf4DrHZHYqQd1wCyAxAxNeCGaisgQ1"
+        domain={AUTH0_DOMAIN}
+        clientId={AUTH0_CLIENT_ID}
         authorizationParams={{
             redirect_uri: `${window.location.origin}/loginSuccess`
         }}

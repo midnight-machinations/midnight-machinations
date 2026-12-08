@@ -1,26 +1,13 @@
-
 use rand::seq::IndexedRandom;
 use serde::Serialize;
-
-use crate::game::controllers::AvailablePlayerListSelection;
-use crate::game::attack_power::{AttackPower, DefensePower};
-use crate::game::chat::{ChatGroup, ChatMessageVariant};
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::phase::{PhaseType, PhaseState};
-use crate::game::player::PlayerReference;
-
-use crate::game::verdict::Verdict;
-
-use crate::game::Game;
-use super::{
-    ControllerID, ControllerParametersMap, GetClientRoleState, Role, RoleStateImpl
-};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*, verdict::Verdict};
 
 #[derive(Clone, Debug, Default)]
 pub struct Jester {
     executed_yesterday: bool,
     won: bool,
+
+    num_deaths_before_lose: u8,
 }
 
 #[derive(Clone, Serialize, Debug)]
@@ -30,9 +17,21 @@ pub struct ClientRoleState;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Jester {
-    type ClientRoleState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Jester {
+    type ClientAbilityState = ClientRoleState;
+    fn new_state(game: &mut Game) -> Self {
+        Self {
+            executed_yesterday: false,
+            won: false,
+            num_deaths_before_lose: PlayerReference::all_players(game)
+                .filter(|p|p.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_enemies())
+                .count()
+                .div_ceil(3)
+                .try_into()
+                .unwrap_or(u8::MAX),
+            }
+    }
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::TopPriority {return;}
         if actor_ref.alive(game) {return;}
         if !self.executed_yesterday {return}
@@ -52,15 +51,17 @@ impl RoleStateImpl for Jester {
                 .collect();
 
             let Some(target_ref) = all_killable_players
-                .choose(&mut rand::rng()) else {return};
+                .choose(&mut game.rng) else {return};
             
             *target_ref
         };
         
-        
-        target_ref.try_night_kill_single_attacker(actor_ref, game, midnight_variables,
-            GraveKiller::Role(super::Role::Jester), AttackPower::ProtectionPiercing, true
-        );
+        NightAttack::new()
+            .attackers([actor_ref])
+            .grave_killer(Role::Jester)
+            .power(AttackPower::ProtectionPiercing)
+            .leave_calling_card()
+            .attack(game, midnight_variables, target_ref);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -83,16 +84,15 @@ impl RoleStateImpl for Jester {
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
         match game.current_phase() {
-            PhaseState::FinalWords { player_on_trial } => {
-                if *player_on_trial == actor_ref {
-                    actor_ref.set_role_state(game, Jester { 
-                        executed_yesterday: true,
-                        won: true
-                    });
-                }
+            PhaseState::FinalWords { player_on_trial } if *player_on_trial == actor_ref => {
+                actor_ref.edit_role_ability_helper(game, Jester { 
+                    executed_yesterday: true,
+                    won: true,
+                    ..self
+                });
             }
             PhaseState::Obituary { .. } => {
-                actor_ref.set_role_state(game, Jester { 
+                actor_ref.edit_role_ability_helper(game, Jester { 
                     executed_yesterday: false,
                     ..self
                 });
@@ -100,17 +100,22 @@ impl RoleStateImpl for Jester {
             _ => {}
         }
     }
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
-        if 
-            actor_ref == dead_player_ref && 
-            game.current_phase().phase() == PhaseType::FinalWords
-        {
-            game.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::JesterWon);
+    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference) {
+        if dead_player_ref.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_friends() {return}
+
+        let new_num_deaths_before_lose = self.num_deaths_before_lose.saturating_sub(1);
+        actor_ref.edit_role_ability_helper(game, Jester { 
+            num_deaths_before_lose: new_num_deaths_before_lose,
+            ..self
+        });
+        
+        if new_num_deaths_before_lose == 0 {
+            actor_ref.die_and_add_grave(game, Grave::from_player_suicide(game, actor_ref));
         }
     }
 }
-impl GetClientRoleState<ClientRoleState> for Jester {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
+impl GetClientAbilityState<ClientRoleState> for Jester {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
         ClientRoleState
     }
 }

@@ -1,5 +1,5 @@
 
-use mafia_server::{log, websocket_connections::websocket_server::create_ws_server};
+use mafia_server::{log, VERSION, websocket_connections::websocket_server::create_ws_server};
 use std::{thread, time::Duration};
 
 
@@ -12,8 +12,11 @@ use std::{thread, time::Duration};
 #[tokio::main]
 async fn main() -> ! {
 
+    // .env.local (untracked) takes precedence over .env, e.g. to give each git worktree its own port
+    dotenv::from_filename(".env.local").ok();
     dotenv::dotenv().ok();
     let address = std::env::var("WS_ADDRESS").expect("Missing environment variabled WS_ADDRESS");
+    log!(important "Server"; "Version {}", VERSION);
 
     loop {
         create_ws_server(&address).await;

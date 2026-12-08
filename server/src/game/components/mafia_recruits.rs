@@ -1,10 +1,10 @@
 use std::collections::HashSet;
 
 use crate::{game::{
-    attack_power::AttackPower, chat::ChatMessageVariant, components::{graves::grave::GraveKiller, insider_group::InsiderGroupID}, event::{
-        on_add_insider::OnAddInsider, on_midnight::{MidnightVariables, OnMidnight, OnMidnightPriority},
+    Game, attack_power::AttackPower, chat::ChatMessageVariant, components::{attack::night_attack::NightAttack, insider_group::InsiderGroupID}, event::{
+        on_add_insider::OnAddInsider, on_midnight::{OnMidnight, OnMidnightFold, OnMidnightPriority},
         on_remove_insider::OnRemoveInsider
-    }, game_conclusion::GameConclusion, player::PlayerReference, role::Role, role_list::RoleSet, Game
+    }, game_conclusion::GameConclusion, player::PlayerReference, role::Role, role_list::RoleSet
 }, vec_set::VecSet};
 
 use super::{tags::Tags, win_condition::WinCondition};
@@ -23,7 +23,7 @@ pub struct MafiaRecruits{
     recruits: HashSet<PlayerReference>,
 }
 impl MafiaRecruits{
-    pub fn recruit(game: &mut Game, midnight_variables: &mut MidnightVariables, player: PlayerReference)->bool{
+    pub fn recruit(game: &mut Game, midnight_variables: &mut OnMidnightFold, player: PlayerReference)->bool{
         let mut recruiter_recruits = game.mafia_recruits().clone();
 
         if InsiderGroupID::Mafia.contains_player(game, player) {return false;}
@@ -36,13 +36,13 @@ impl MafiaRecruits{
 
 
         for mafia in MafiaRecruits::mafia_and_recruits(game){
-            mafia.push_night_message(midnight_variables, ChatMessageVariant::RecruiterPlayerIsNowRecruit{player: player.index()});
+            mafia.push_night_message(midnight_variables, ChatMessageVariant::RecruiterPlayerIsNowRecruit{player});
         }
 
         true
     }
 
-    pub fn kill_recruits(game: &mut Game, midnight_variables: &mut MidnightVariables){
+    pub fn kill_recruits(game: &mut Game, midnight_variables: &mut OnMidnightFold){
         let marionettes = 
             game.mafia_recruits()
                 .recruits
@@ -53,14 +53,18 @@ impl MafiaRecruits{
 
                 MafiaRecruits::attack_players(game, midnight_variables, marionettes, AttackPower::ProtectionPiercing);
     }
-    fn attack_players(game: &mut Game, midnight_variables: &mut MidnightVariables, players: Vec<PlayerReference>, attack_power: AttackPower){
+    fn attack_players(game: &mut Game, midnight_variables: &mut OnMidnightFold, players: Vec<PlayerReference>, attack_power: AttackPower){
         
         let recruiters: VecSet<_> = PlayerReference::all_players(game)
             .filter(|p|p.role(game)==Role::Recruiter)
             .collect();
 
         for player in players{
-            player.try_night_kill(&recruiters, game, midnight_variables, GraveKiller::RoleSet(RoleSet::Mafia), attack_power, false);
+            NightAttack::new()
+                .attackers(recruiters.clone())
+                .grave_killer(RoleSet::Mafia)
+                .power(attack_power)
+                .attack(game, midnight_variables, player);
         }
     }
 
@@ -94,7 +98,7 @@ impl MafiaRecruits{
     pub fn on_remove_insider(game: &mut Game, _event: &OnRemoveInsider, _fold: &mut (), _priority: ()){
         Tags::set_viewers(game, super::tags::TagSetID::SyndicateRecruit, &InsiderGroupID::Mafia.players(game).clone());
     }
-    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut MidnightVariables, priority: OnMidnightPriority){
+    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
         if priority == OnMidnightPriority::Kill{
             MafiaRecruits::kill_recruits(game, midnight_variables);
         }

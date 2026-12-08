@@ -1,7 +1,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::game::{player::PlayerReference, role::Role, Game};
+use crate::game::{Game, abilities_component::{Abilities, ability_id::AbilityID}, components::blocked::BlockedComponent, controllers::ControllerID, role::Role};
 
 use super::{ModifierStateImpl, ModifierID};
 
@@ -18,8 +18,16 @@ impl ModifierStateImpl for HiddenVerdictVotes{}
 impl HiddenVerdictVotes {
     pub fn verdict_votes_are_hidden(game: &Game)->bool{
         game.modifier_settings().is_enabled(ModifierID::HiddenVerdictVotes) ||
-        PlayerReference::all_players(game)
-            .filter(|p|p.alive(game))
-            .any(|p|matches!(p.role(game), Role::Blackmailer | Role::Cerenovous))
+        Abilities::ids(game)
+            .into_iter()
+            .any(|id|{
+                let AbilityID::Role { player, role: _ } = id else {return false};
+                if BlockedComponent::blocked(game, player) {return false}
+                if player.ability_deactivated_from_death(game) {return false}
+                ControllerID::role(player, Role::Blackmailer, 1).get_boolean_selection(game).map(|o|o.0).unwrap_or(false) ||
+                ControllerID::role(player, Role::Pyrotechnician, 1).get_boolean_selection(game).map(|o|o.0).unwrap_or(false) ||
+                ControllerID::role(player, Role::Cerenovous, 1).get_boolean_selection(game).map(|o|o.0).unwrap_or(false)
+
+            })
     }
 }

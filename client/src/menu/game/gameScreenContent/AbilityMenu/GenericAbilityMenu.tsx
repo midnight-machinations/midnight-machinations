@@ -1,4 +1,4 @@
-import { ReactElement } from "react";
+import { ReactElement, useContext, useMemo } from "react";
 import { 
     TwoPlayerOptionSelection, 
     TwoRoleOptionSelection, 
@@ -15,10 +15,9 @@ import {
     translateControllerIDNoRole,
     PlayerListSelection,
     IntegerSelection,
-    controllerIdToLink
+    controllerIdToLink,
+    GraveDeathCausesSelection
 } from "../../../../game/controllerInput";
-import React from "react";
-import { usePlayerState } from "../../../../components/useHooks";
 import { Button } from "../../../../components/Button";
 import TwoRoleOutlineOptionSelectionMenu from "./ControllerSelectionTypes/TwoRoleOutlineOptionSelectionMenu";
 import GAME_MANAGER from "../../../..";
@@ -34,16 +33,22 @@ import StringSelectionMenu from "./ControllerSelectionTypes/StringSelectionMenu"
 import ListMap from "../../../../ListMap";
 import { Role } from "../../../../game/roleState.d";
 import { PlayerIndex } from "../../../../game/gameState.d";
-import Icon from "../../../../components/Icon";
 import PlayerListSelectionMenu from "./ControllerSelectionTypes/PlayerListSelectionMenu";
 import IntegerSelectionMenu from "./ControllerSelectionTypes/IntegerSelectionMenu";
 import BooleanSelectionMenu from "./ControllerSelectionTypes/BooleanSelectionMenu";
 import "./ControllerSelectionTypes/genericListController.css"
+import { useGameState, usePlayerState } from "../../../../components/useHooks";
+import { loadSettingsParsed } from "../../../../game/localStorage";
+import { setWikiSearchPage } from "../../../../components/Wiki";
+import { AnchorControllerContext } from "../../../Anchor";
+import { MenuControllerContext } from "../../GameScreen";
+import ChatGroupSelect from "../../../../components/ChatGroupSelect";
+import GraveDeathCausesSelectionMenu from "./ControllerSelectionTypes/GraveDeathCausesSelectionMenu";
 
 type GroupName = `${PlayerIndex}/${Role}` | 
-    "syndicateGunItem" | 
-    "backup" | 
+    "syndicate" | 
     "chat" |
+    "vote" |
     "whisper" |
     ControllerID["type"];
 
@@ -52,24 +57,28 @@ type ControllerGroupsMap = ListMap<
     ListMap<ControllerID, SavedController>
 >;
 
-function getGroupNameFromControllerID(id: ControllerID): GroupName {
+export function getGroupNameFromControllerID(id: ControllerID): GroupName {
     switch (id.type){
         case "role":
-            return id.player+"/"+id.role as `${PlayerIndex}/${Role}`
-        case "syndicateGunItemGive":
-        case "syndicateGunItemShoot":
-            return "syndicateGunItem";
+            return "role/"+id.player+"/"+id.role as `${PlayerIndex}/${Role}`
+        case "syndicateGunGive":
+        case "syndicateGunShoot":
         case "syndicateBackupAttack":
         case "syndicateChooseBackup":
-            return "backup";
+            return "syndicate";
         case "chat":
         case "chatIsBlock":
+        case "chatGroup":
         case "sendChat":
             return "chat";
         case "whisper":
         case "whisperToPlayer":
         case "sendWhisper":
             return "whisper";
+        case "nominate":
+        case "pitchforkVote":
+        case "callWitness":
+            return "vote";
         default:
             return id.type;
     }
@@ -79,20 +88,23 @@ function translateGroupName(id: ControllerID): string {
     switch (id.type){
         case "role":
             return translate("role."+id.role+".name");
-        case "syndicateGunItemGive":
-        case "syndicateGunItemShoot":
-            return translate("syndicateGunItem");
+        case "syndicateGunGive":
+        case "syndicateGunShoot":
         case "syndicateBackupAttack":
         case "syndicateChooseBackup":
-            return translate("backup");
+            return translate("mafia");
+        case "nominate":
+        case "pitchforkVote":
+        case "callWitness":
+            return translate("vote");
         default:
             return translateControllerID(id);
     }
 }
 
 /// True if this controller should be in this menu
-function showThisController(id: ControllerID): boolean {
-    return (singleAbilityJsonData(controllerIdToLink(id))?.visible)??true;
+export function controllerIsVisible(id: ControllerID, controller: SavedController): boolean {
+    return ((singleAbilityJsonData(controllerIdToLink(id))?.visible)??true) && !controller.parameters.grayedOut;
 }
 
 export default function GenericAbilityMenu(): ReactElement {
@@ -101,12 +113,30 @@ export default function GenericAbilityMenu(): ReactElement {
         ["yourAllowedControllers", "yourAllowedController"]
     )!;
 
+    const myIndex = usePlayerState(
+        playerState => playerState.myIndex,
+        ["yourPlayerIndex"]
+    )!;
+
+    const phaseState = useGameState(
+        gameState => gameState.phaseState,
+        ["phase"]
+    )!;
+
     let controllerGroupsMap: ControllerGroupsMap = new ListMap();
     //build this map ^
     for(let [controllerID, controller] of savedAbilities) {
-
-        if (!showThisController(controllerID)) {continue;}
-
+        if (
+            !controllerIsVisible(controllerID, controller) && 
+            !( // Special case: hide judge abilities unless on trial, the backend doesn't do this for us.
+                controllerID.type === "judge" && loadSettingsParsed().headerEnabled === false &&
+                phaseState.type === "judgement" && phaseState.playerOnTrial !== myIndex &&
+                controllerID.player === myIndex && !controller.parameters.grayedOut &&
+                controller.parameters.allowedPlayers.includes(myIndex)
+            )
+        ) {
+            continue;
+        }
         let groupName = getGroupNameFromControllerID(controllerID);
         
         let controllers = controllerGroupsMap.get(groupName);
@@ -120,21 +150,11 @@ export default function GenericAbilityMenu(): ReactElement {
 
     return <>
         {controllerGroupsMap.entries().map(([group, controllers], i)=>{
-
-            let firstController = controllers.entries()[0]
-            if(firstController !== undefined && controllers.entries().length === 1){
-                return <SingleAbilityMenu
-                    key={i}
-                    abilityId={firstController[0]}
-                    saveData={firstController[1]}
-                />
-            }else{
-                return <MultipleControllersMenu
-                    key={i}
-                    groupName={group}
-                    controllers={controllers}
-                />
-            }
+            return <MultipleControllersMenu
+                key={i}
+                groupName={group}
+                controllers={controllers}
+            />
         })}
     </>
 }
@@ -143,11 +163,19 @@ function MultipleControllersMenu(props: Readonly<{
     groupName: string,
     controllers: ListMap<ControllerID, SavedController>
 }>): ReactElement {
+    if(props.controllers.entries().length === 0){
+        return <></>;
+    }
+    if(props.controllers.entries().length === 1){
+        let firstController = props.controllers.entries()[0];
+        return <SingleAbilityMenu
+            abilityId={firstController[0]}
+            saveData={firstController[1]}
+            key={0}
+        />
+    }
 
     const disabled = !props.controllers.values().some((controller)=>!controller.parameters.grayedOut)
-    const nightIcon = !props.controllers.keys().some(
-        (id)=>!singleAbilityJsonData(controllerIdToLink(id))?.midnight
-    );
 
 
     let anyControllerId = props.controllers.keys()[0]
@@ -163,7 +191,6 @@ function MultipleControllersMenu(props: Readonly<{
         summary={
             <div className="generic-ability-menu-tab-summary">
                 <StyledText>{groupName}</StyledText>
-                {nightIcon?<span>{translate("night.icon")}</span>:null}
             </div>
         }
         defaultOpen={true}
@@ -187,6 +214,8 @@ function SingleAbilityMenu(props: Readonly<{
     includeDropdown?: boolean
 }>): ReactElement {
     const nightIcon = singleAbilityJsonData(controllerIdToLink(props.abilityId))?.midnight;
+    const instantIcon = singleAbilityJsonData(controllerIdToLink(props.abilityId))?.instant;
+    const visitIcon = singleAbilityJsonData(controllerIdToLink(props.abilityId))?.visit;
 
     let controllerIdName = translateControllerID(props.abilityId);
     if(props.abilityId.type === "role" && props.includeDropdown === false){
@@ -196,17 +225,6 @@ function SingleAbilityMenu(props: Readonly<{
     //The chat message makes it more verbose, showing more relevant information
     // as menus get large, it makes it harder to parse. so i keep it out for now
     const inner = <>
-        {/* {props.saveData.availableAbilityData.dontSave ? null : 
-            <ChatMessage message={{
-                variant: {
-                    type: "abilityUsed",
-                    player: myIndex,
-                    abilityId: props.abilityId,
-                    selection: props.saveData.selection
-                },
-                chatGroup: "all"
-            }}/>
-        } */}
         <SwitchSingleAbilityMenuType
             id={props.abilityId}
             available={props.saveData.parameters.available}
@@ -220,7 +238,11 @@ function SingleAbilityMenu(props: Readonly<{
             summary={
                 <div className="generic-ability-menu-tab-summary">
                     <span><StyledText>{controllerIdName}</StyledText></span>
-                    {nightIcon?<span>{translate("night.icon")}</span>:null}
+                    <span>
+                        {instantIcon && <ControllerIcon icon={{ instant: true }} />}
+                        {nightIcon && <ControllerIcon icon={{ night: true }} />}
+                        {visitIcon && <ControllerIcon icon={{ visit: visitIcon }} />}
+                    </span>
                 </div>
             }
             defaultOpen={true}
@@ -230,26 +252,73 @@ function SingleAbilityMenu(props: Readonly<{
         </DetailsSummary>
         
     }else{
-        return <>
-            <div className="generic-ability-menu generic-ability-menu-tab-no-summary">
+        return <div className="generic-ability-menu generic-ability-menu-tab-no-summary">
+            <div className="generic-no-summary">
                 <span>
-                    {
-                        props.saveData.parameters.grayedOut === true ?
-                        <Icon>close</Icon>
-                        : null
-                    }
                     <StyledText>{controllerIdName}</StyledText>
                 </span>
-                {nightIcon?<span>{translate("night.icon")}</span>:null}
+                <span>
+                    {instantIcon && <ControllerIcon icon={{ instant: true }} />}
+                    {nightIcon && <ControllerIcon icon={{ night: true }} />}
+                    {visitIcon && <ControllerIcon icon={{ visit: visitIcon }} />}
+                </span>
             </div>
-            {
-                props.saveData.parameters.grayedOut === false ?
-                <>{inner}</>
-                : null
-            }
-        </>
+            {inner}
+        </div>
     }
-    
+}
+
+type ControllerIconData = {
+    instant: true
+} | {
+    night: true
+} | {
+    visit: "normal" | "abnormal" | "none"
+};
+
+function ControllerIcon(props: Readonly<{ icon: ControllerIconData }>) {
+    const anchorController = useContext(AnchorControllerContext)!;
+    const menuController = useContext(MenuControllerContext)!;
+
+
+    const children = useMemo(() => {
+        if ("instant" in props.icon) {
+            return translate("instant.icon");
+        }
+        if ("night" in props.icon) {
+            return translate("night.icon");
+        }
+        if ("visit" in props.icon) {
+            return translate("visit.icon."+props.icon.visit);
+        }
+        return null;
+    }, [props.icon]);
+
+    const tooltip = useMemo(() => {
+        if ("instant" in props.icon) {
+            return <div className="wiki-article wiki-article-tooltip">
+                {translate("wiki.article.standard.controller.tooltip.instant")}
+            </div>;
+        }
+        if ("night" in props.icon) {
+            return <div className="wiki-article wiki-article-tooltip">
+                {translate("wiki.article.standard.controller.tooltip.night")}
+            </div>;
+        }
+        if ("visit" in props.icon) {
+            return <div className="wiki-article wiki-article-tooltip">
+                {translate(`wiki.article.standard.controller.tooltip.visit.${props.icon.visit}`)}
+            </div>;
+        }
+    }, [props.icon]);
+
+    return <Button
+        className="flush controller-icon"
+        tooltip={tooltip}
+        onClick={() => setWikiSearchPage("standard/controller", anchorController, menuController)}
+    >
+        {children}
+    </Button>
 }
 
 
@@ -263,6 +332,9 @@ function SwitchSingleAbilityMenuType(props: Readonly<{
     let selected: ControllerSelection = props.selected;
 
     switch(available.type) {
+        case "chatGroup":
+            return <ChatGroupSelect id={id} groups={available.selection.groups}
+                selected={selected.type === "chatGroup" ? selected.selection : null}/>;
         case "unit":
             return <Button
                 onClick={()=>{
@@ -396,6 +468,30 @@ function SwitchSingleAbilityMenuType(props: Readonly<{
                     });
                 }}
             />;
+        }
+        case "graveDeathCauses": {
+            let input: GraveDeathCausesSelection;
+            if(
+                props.selected === null ||
+                props.selected.type !== "graveDeathCauses"
+            ){
+                input = [];
+            }else{
+                input = props.selected.selection;
+            }
+
+            return <GraveDeathCausesSelectionMenu
+                selection={input}
+                onChoose={(selection) => {
+                    GAME_MANAGER.sendControllerInput({
+                        id,
+                        selection: {
+                            type: "graveDeathCauses",
+                            selection: selection
+                        }
+                    });
+                }}
+            />
         }
         case "twoRoleOutlineOption":{
             let input: TwoRoleOutlineOptionSelection;

@@ -10,6 +10,7 @@ import DetailsSummary from "./DetailsSummary";
 import { useLobbyOrGameState, usePlayerNames, usePlayerState } from "./useHooks";
 import { PlayerIndex, UnsafeString } from "../game/gameState.d";
 import PlayerOptionDropdown from "./PlayerOptionDropdown";
+import { DragHandleProps } from "./DragAndDrop";
 
 export function TextDropdownArea(props: Readonly<{
     titleString: UnsafeString,
@@ -17,10 +18,12 @@ export function TextDropdownArea(props: Readonly<{
     defaultOpen?: boolean,
     open?: boolean,
     dropdownArrow?: boolean,
+    dragHandleProps?: DragHandleProps,
     onAdd?: () => void,
     onSubtract?: () => void,
     onSave: (text: string) => void,
     cantPost: boolean,
+    className?: string,
 
     canPostAs?: PlayerIndex[]
 }>): ReactElement {
@@ -33,14 +36,7 @@ export function TextDropdownArea(props: Readonly<{
     }, [props.savedText]);
     
 
-    const unsaved = useMemo(() => {
-        if(field==="bruh"){
-            console.log(props.savedText);
-            console.log(field);
-            console.log(props.savedText !== field);
-        }
-        return props.savedText !== field
-    }, [field, props.savedText]);
+    const unsaved = useMemo(() => props.savedText !== field, [field, props.savedText]);
 
     let canPostAs =(
         props.canPostAs===undefined ||
@@ -72,7 +68,7 @@ export function TextDropdownArea(props: Readonly<{
 
     return (
         <DetailsSummary
-            className="text-area-dropdown"
+            className={`text-area-dropdown ${props.className || ''}`}
             dropdownArrow={props.dropdownArrow}
             defaultOpen={props.defaultOpen}
             open={props.open}
@@ -80,7 +76,7 @@ export function TextDropdownArea(props: Readonly<{
                 titleString={props.titleString}
                 savedText={props.savedText}
                 field={field}
-                onAdd={props.onAdd}
+                dragHandleProps={props.dragHandleProps}
                 onSubtract={props.onSubtract}
                 onSave={save}
                 onSend={()=>send(field)}
@@ -108,7 +104,7 @@ function TextDropdownLabel(
         savedText: UnsafeString,
         field: UnsafeString,
         open?: boolean,
-        onAdd?: () => void,
+        dragHandleProps?: DragHandleProps,
         onSubtract?: () => void,
         onSave: (text: UnsafeString) => void,
         onSend: ()=>void,
@@ -141,41 +137,33 @@ function TextDropdownLabel(
     }
 
     return <div>
-        <StyledText>{encodeString(replaceMentions(props.titleString, playerNames, roleList))}</StyledText>
+        {props.dragHandleProps !== undefined && <Icon {...props.dragHandleProps}>drag_handle</Icon>}
+        <StyledText className="label-text">{encodeString(replaceMentions(props.titleString, playerNames, roleList))}</StyledText>
         <span>
             {props.onSubtract ? <Button
+                className="flush"
                 onClick={(e) => {
                     if(props.onSubtract)
                         props.onSubtract();
                     stopBubblingUpDomEvent(e);
                 }}
-                pressedChildren={() => <Icon size="small">done</Icon>}
+                pressedChildren={() => <Icon>done</Icon>}
                 aria-label={translate("menu.will.subtract")}
             >
-                <Icon size="small">remove</Icon>
-            </Button> : null}
-            {props.onAdd ? <Button
-                onClick={(e) => {
-                    if(props.onAdd)
-                        props.onAdd();
-                    stopBubblingUpDomEvent(e);
-                }}
-                pressedChildren={() => <Icon size="small">done</Icon>}
-                aria-label={translate("menu.will.add")}
-            >
-                <Icon size="small">add</Icon>
+                <Icon>delete</Icon>
             </Button> : null}
             <Button
+                className="flush"
                 highlighted={unsaved}
                 onClick={(e) => {
                     save(props.field);
                     stopBubblingUpDomEvent(e);
                     return true;
                 }}
-                pressedChildren={() => <Icon size="small">done</Icon>}
+                pressedChildren={() => <Icon>done</Icon>}
                 aria-label={translate("menu.will.save")}
             >
-                <Icon size="small">save</Icon>
+                <Icon>save</Icon>
             </Button>
             {
                 (props.canPostAs!==undefined)&&(props.canPostAs.length > 0)?
@@ -191,16 +179,17 @@ function TextDropdownLabel(
                 />:null
             }
             <Button
+                className="flush"
                 disabled={props.cantPost}
                 onClick={(e) => {
                     send(props.field);
                     stopBubblingUpDomEvent(e);
                     return true;
                 }}
-                pressedChildren={() => <Icon size="small">done</Icon>}
+                pressedChildren={() => <Icon>done</Icon>}
                 aria-label={translate("menu.will.post")}
             >
-                <Icon size="small">send</Icon>
+                <Icon>send</Icon>
             </Button>
         </span>
     </div>

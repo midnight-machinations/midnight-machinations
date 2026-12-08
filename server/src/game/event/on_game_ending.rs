@@ -1,23 +1,21 @@
-use crate::game::{
-    game_conclusion::GameConclusion, player::PlayerReference, Game
-};
+use crate::{game::{
+    event::EventData, game_conclusion::GameConclusion, Game
+}, vec_set::VecSet};
 
 #[must_use = "Event must be invoked"]
 pub struct OnGameEnding {
-    conclusion: GameConclusion
+    pub(crate) conclusions: VecSet<GameConclusion>
 }
 
 impl OnGameEnding{
-    pub fn new(conclusion: GameConclusion) -> Self {
-        OnGameEnding {
-            conclusion
-        }
+    pub fn new(conclusions: VecSet<GameConclusion>) -> (Self, ()) {
+        (Self {conclusions}, ())
     }
-    pub fn invoke(&self, game: &mut Game){
-        for player_ref in PlayerReference::all_players(game){
-            player_ref.on_game_ending(game);
-        }
-
-        game.on_game_ending(self.conclusion);
-    }
+}
+impl EventData for OnGameEnding{
+    type FoldValue = ();
+    type Priority = ();
+    fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![
+        Game::on_game_ending,
+    ]}
 }

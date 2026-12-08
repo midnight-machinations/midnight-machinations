@@ -1,13 +1,14 @@
 use rand::seq::IndexedRandom;
 
-use crate::{game::{
-    attack_power::{AttackPower, DefensePower}, chat::{ChatGroup, ChatMessageVariant}, components::{graves::grave::GraveKiller, night_visits::NightVisitsIterator}, controllers::{AvailablePlayerListSelection, ControllerParametersMap}, event::{
-        on_add_insider::OnAddInsider,
-        on_midnight::{MidnightVariables, OnMidnight, OnMidnightPriority}, on_remove_insider::OnRemoveInsider
-    }, phase::PhaseType, player::PlayerReference, role::RoleState, role_list::RoleSet, visit::{Visit, VisitTag}, ControllerID, Game, PlayerListSelection
-}, vec_set::{vec_set, VecSet}};
+use crate::game::abilities::syndicate_gun::SyndicateGun;
+use crate::game::components::attack::night_attack::NightAttack;
+use crate::game::prelude::*;
+use crate::vec_set::{vec_set, VecSet};
 
-use super::{detained::Detained, fragile_vest::FragileVests, insider_group::InsiderGroupID, night_visits::Visits, player_component::PlayerComponent, syndicate_gun_item::SyndicateGunItem, tags::Tags};
+use super::{
+    detained::Detained, fragile_vest::FragileVests, insider_group::InsiderGroupID, night_visits::Visits,
+    player_component::PlayerComponent, tags::Tags
+};
 
 #[derive(Clone)]
 pub struct Mafia;
@@ -20,15 +21,45 @@ impl Game{
     }
 }
 impl Mafia{
-    pub fn on_visit_wardblocked(_game: &mut Game, midnight_variables: &mut MidnightVariables, visit: Visit){
-        Visits::retain(midnight_variables, |v|
-            v.tag != VisitTag::SyndicateBackupAttack || v.visitor != visit.visitor
+    pub fn on_visit_wardblocked(_game: &mut Game, event: &OnVisitWardblocked, midnight_variables: &mut OnMidnightFold, _priority: ()){
+        let visitor = event.visit.visitor;
+        Visits::retain(midnight_variables, move |v|
+            v.tag != VisitTag::SyndicateBackupAttack || v.visitor != visitor
         );
     }
-    pub fn on_player_roleblocked(_game: &mut Game, midnight_variables: &mut MidnightVariables, player: PlayerReference){
-        Visits::retain(midnight_variables, |v|
+    pub fn on_player_roleblocked(_game: &mut Game, event: &OnPlayerRoleblocked, midnight_variables: &mut OnMidnightFold, _priority: ()){
+        let player = event.player;
+        Visits::retain(midnight_variables, move |v|
             v.tag != VisitTag::SyndicateBackupAttack || v.visitor != player
         );
+    }
+    pub fn on_player_possessed(game: &mut Game, event: &OnPlayerPossessed, fold: &mut OnMidnightFold, _priority: ()){
+        let Some(PlayerListSelection(backup)) = ControllerID::syndicate_choose_backup().get_player_list_selection(game) else {return};
+        let Some(backup) = backup.first().copied() else {return};
+
+        if event.possessed != backup {
+            return;
+        }
+
+        if Possession::possession_immune(&ControllerID::SyndicateBackupAttack) { return; }
+        Possession::possess_controller(game, ControllerID::SyndicateBackupAttack.clone(), event.possessed, event.possessed_into);
+
+        Visits::retain(fold, move |v|v.tag != VisitTag::SyndicateBackupAttack || v.visitor != backup);
+
+
+        let Some(PlayerListSelection(backup_target)) = ControllerID::syndicate_backup_attack().get_player_list_selection(game) else {return};
+        let Some(backup_target) = backup_target.first() else {return};
+
+        Visits::add_visit(fold, Visit {
+            visitor: backup,
+            target: *backup_target,
+            tag: VisitTag::SyndicateBackupAttack,
+            attack: true,
+            wardblock_immune: false,
+            transport_immune: false,
+            investigate_immune: false,
+            indirect: false
+        });
     }
 
     pub fn controller_parameters_map(game: &Game)->ControllerParametersMap{
@@ -58,9 +89,9 @@ impl Mafia{
         {
             let attackable_players = PlayerReference::all_players(game)
                 .filter(|p|
-                    !InsiderGroupID::Mafia.contains_player(game, *p) &&
-                    p.alive(game) &&
-                    *p != *backup
+                    // !InsiderGroupID::Mafia.contains_player(game, *p) &&
+                    p.alive(game)
+                    // *p != *backup
                 )
                 .collect::<VecSet<_>>();
 
@@ -88,13 +119,13 @@ impl Mafia{
             .filter(|p|
                 InsiderGroupID::Mafia.contains_player(game, *p) &&
                 (
-                    SyndicateGunItem::player_with_gun(&game.syndicate_gun_item).is_some_and(|f|f==*p) ||
+                    SyndicateGun::player_has_gun(game, *p) ||
                     RoleSet::MafiaKilling.get_roles().contains(&p.role(game))
                 )
             )
             .collect::<VecSet<_>>()
     }
-    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut MidnightVariables, priority: OnMidnightPriority){
+    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
         if game.day_number() <= 1 {return}
         match priority {
             OnMidnightPriority::TopPriority => {
@@ -104,7 +135,7 @@ impl Mafia{
                 let Some(PlayerListSelection(backup_target)) = ControllerID::syndicate_backup_attack().get_player_list_selection(game) else {return};
                 let Some(backup_target) = backup_target.first() else {return};
 
-                let new_visit = Visit {
+                Visits::add_visit(midnight_variables, Visit {
                     visitor: *backup,
                     target: *backup_target,
                     tag: VisitTag::SyndicateBackupAttack,
@@ -113,31 +144,28 @@ impl Mafia{
                     transport_immune: false,
                     investigate_immune: false,
                     indirect: false
-                };
-                Visits::add_visit(midnight_variables, new_visit);
+                });
             }
-            OnMidnightPriority::Deception => {
-                if Self::syndicate_killing_players(game).into_iter().any(|p|!p.night_blocked(midnight_variables) && p.alive(game)) {
-                    Visits::retain(midnight_variables, |v|v.tag != VisitTag::SyndicateBackupAttack);
-                }
+            OnMidnightPriority::Deception if Self::syndicate_killing_players(game).into_iter().any(|p|!p.night_blocked(midnight_variables) && p.alive(game)) => {
+                Visits::retain(midnight_variables, |v|v.tag != VisitTag::SyndicateBackupAttack);
             }
             OnMidnightPriority::Kill => {
                 for backup_visit in Visits::into_iter(midnight_variables)
                     .with_tag(VisitTag::SyndicateBackupAttack)
                 {
-                    backup_visit.target.try_night_kill_single_attacker(
-                        backup_visit.visitor, game, midnight_variables, GraveKiller::RoleSet(RoleSet::Mafia),
-                        AttackPower::Basic, false
-                    );
+                    NightAttack::new()
+                        .attackers([backup_visit.visitor])
+                        .grave_killer(RoleSet::Mafia)
+                        .attack(game, midnight_variables, backup_visit.target);
                     game.add_message_to_chat_group(ChatGroup::Mafia, 
-                        ChatMessageVariant::GodfatherBackupKilled { backup: backup_visit.visitor.index() }
+                        ChatMessageVariant::GodfatherBackupKilled { backup: backup_visit.visitor }
                     );
                 }
             }
             _ => {}
         }
     }
-    pub fn on_game_start(game: &mut Game) {
+    pub fn on_game_start(game: &mut Game, _event: &OnGameStart, _fold: &mut (), _priority: ()) {
 
         let killing_role_exists = PlayerReference::all_players(game).any(
             |p|
@@ -151,17 +179,17 @@ impl Mafia{
                 .filter(|p| InsiderGroupID::Mafia.contains_player(game, *p))
                 .collect::<Vec<_>>();
 
-            let Some(insider) = insiders.choose(&mut rand::rng()) else {return};
+            let Some(insider) = insiders.choose(&mut game.rng) else {return};
 
-            SyndicateGunItem::give_gun_to_player(game, *insider);
+            SyndicateGun::give_gun_to_player(game, *insider);
             PlayerComponent::<FragileVests>::add_defense_item(game, *insider, DefensePower::Armored, vec_set![*insider]);
         }
     }
 
-    pub fn on_controller_selection_changed(game: &mut Game, controller_id: ControllerID){
-        if controller_id != ControllerID::syndicate_choose_backup() {return};
+    pub fn on_controller_selection_changed(game: &mut Game, event: &OnControllerSelectionChanged, _fold: &mut (), _priority: ()){
+        if event.id != ControllerID::syndicate_choose_backup() {return};
 
-        let backup = controller_id.get_player_list_selection(game)
+        let backup = event.id.get_player_list_selection(game)
             .and_then(|b|b.0.first().copied());
 
         if let Some(backup) = backup{
@@ -171,14 +199,14 @@ impl Mafia{
 
     /// - This must go after rolestate on any death
     /// - Godfathers backup should become godfather if godfather dies as part of the godfathers ability
-    pub fn on_any_death(game: &mut Game, dead_player: PlayerReference){
-        if RoleSet::MafiaKilling.get_roles().contains(&dead_player.role(game)) {
-            Mafia::give_mafia_killing_role(game, dead_player.role_state(game).clone());
+    pub fn on_any_death(game: &mut Game, event: &OnAnyDeath, _fold: &mut (), _priority: ()){
+        if RoleSet::MafiaKilling.get_roles().contains(&event.dead_player.role(game)) {
+            Mafia::give_mafia_killing_role(game, event.dead_player.role_state(game).clone());
         }
     }
-    pub fn on_role_switch(game: &mut Game, old: RoleState, _new: RoleState) {
-        if RoleSet::MafiaKilling.get_roles().contains(&old.role()) {
-            Mafia::give_mafia_killing_role(game, old);
+    pub fn on_role_switch(game: &mut Game, event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
+        if RoleSet::MafiaKilling.get_roles().contains(&event.old.role()) {
+            Mafia::give_mafia_killing_role(game, event.old.clone());
         }
     }
     pub fn on_add_insider(game: &mut Game, _event: &OnAddInsider, _fold: &mut (), _priority: ()){
@@ -206,10 +234,10 @@ impl Mafia{
         ) {return;}
         
         //choose random mafia to be mafia killing
-        let random_mafia = living_players_to_convert.choose(&mut rand::rng());
+        let random_mafia = living_players_to_convert.choose(&mut game.rng);
         
         if let Some(random_mafia) = random_mafia {
-            random_mafia.set_role_and_win_condition_and_revealed_group(game, role);
+            random_mafia.set_new_role(game, role, true);
         }
     }
 }

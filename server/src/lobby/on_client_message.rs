@@ -14,7 +14,7 @@ use crate::{
     websocket_connections::connection::ClientSender
 };
 
-use super::{lobby_client::{LobbyClient, LobbyClientType, Ready}, Lobby};
+use super::{lobby_client::{LobbyClientType, Ready}, Lobby};
 
 pub enum LobbyClientMessageResult {
     StartGame(Box<Game>),
@@ -29,13 +29,10 @@ impl Lobby {
                 let text = text.trim_newline().trim_whitespace().truncate(100);
                 if text.is_empty() {break 'packet_match}
                 
-                let name = if let Some(
-                    LobbyClient { client_type: LobbyClientType::Player { name }, .. }
-                ) = self.clients.get(&room_client_id) {
-                    name.clone()
-                } else {
+                let Some(client) = self.clients.get(&room_client_id) else {
                     break 'packet_match
                 };
+                let name = client.name().clone();
 
                 self.send_to_all(ToClientPacket::AddChatMessages { chat_messages: vec_map![(
                     self.chat_message_index,
@@ -47,29 +44,13 @@ impl Lobby {
                 self.chat_message_index = self.chat_message_index.saturating_add(1);
             }
             ToServerPacket::SetSpectator { spectator } => {
-                let player_names = self.clients.values().filter_map(|p| {
-                    if let LobbyClientType::Player { name } = p.client_type.clone() {
-                        Some(name)
+                if let Some(client) = self.clients.get_mut(&room_client_id) {
+                    let name = client.name().clone();
+                    client.client_type = if spectator {
+                        LobbyClientType::Spectator { name }
                     } else {
-                        None
-                    }
-                }).collect::<Vec<_>>();
-
-                let new_name = name_validation::sanitize_name("".to_string(), &player_names);
-
-                if let Some(player) = self.clients.get_mut(&room_client_id){
-                    match &player.client_type {
-                        LobbyClientType::Spectator => {
-                            if !spectator {
-                                player.client_type = LobbyClientType::Player { name: new_name}
-                            }
-                        },
-                        LobbyClientType::Player { .. } => {
-                            if spectator {
-                                player.client_type = LobbyClientType::Spectator;
-                            }
-                        },
-                    }
+                        LobbyClientType::Player { name }
+                    };
                 }
 
                 self.set_rolelist_length();
@@ -124,7 +105,7 @@ impl Lobby {
                 for (room_client_id, lobby_client) in self.clients.clone() {
                     
                     game_clients.insert(room_client_id, 
-                        if let LobbyClientType::Spectator = lobby_client.client_type {
+                        if let LobbyClientType::Spectator { .. } = lobby_client.client_type {
                             GameClient {
                                 client_location: GameClientLocation::Spectator(SpectatorPointer::new(next_spectator_index)),
                                 host: lobby_client.is_host(),
@@ -153,8 +134,9 @@ impl Lobby {
                                 break 'packet_match;
                             }
                         },
-                        LobbyClientType::Spectator => {
+                        LobbyClientType::Spectator { ref name } => {
                             game_spectator_params.push(SpectatorInitializeParameters{
+                                name: name.clone(),
                                 host: lobby_client.is_host(),
                                 connection: lobby_client.connection,
                             });
@@ -215,6 +197,11 @@ impl Lobby {
                 let role_list = self.settings.role_list.clone();
 
                 self.send_to_all(ToClientPacket::RoleList { role_list });
+            }
+            ToServerPacket::SetRandomSeed { random_seed } => {
+                if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                self.settings.random_seed = random_seed;
+                self.send_to_all(ToClientPacket::RandomSeed { random_seed });
             }
             ToServerPacket::SetRoleOutline { index, role_outline } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}

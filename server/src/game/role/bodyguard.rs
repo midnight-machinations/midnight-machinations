@@ -1,26 +1,9 @@
 
 use serde::Serialize;
-
-use crate::game::attack_power::AttackPower;
-use crate::game::attack_power::DefensePower;
-use crate::game::components::transport::Transport;
-use crate::game::components::transport::TransportPriority;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-
+use crate::game::components::attack::night_attack::NightAttack;
+use crate::game::components::transport::{Transport, TransportPriority};
+use crate::game::prelude::*;
 use crate::vec_map::vec_map;
-
-use super::{
-    ControllerID, ControllerParametersMap,
-    GetClientRoleState, Role,
-    RoleStateImpl
-};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -48,37 +31,48 @@ impl Default for Bodyguard {
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Bodyguard {
-    type ClientRoleState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Bodyguard {
+    type ClientAbilityState = ClientRoleState;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() <= 1 {return};
         
         match priority {
             OnMidnightPriority::Bodyguard => {
-                let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                let Some(target_ref) = actor_visits.get(0).map(|v| v.target) else {return};
-                
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Bodyguard) else {return};
                 if actor_ref == target_ref {return}
-                
-                let redirected_player_refs = Transport::transport(
-                    midnight_variables, TransportPriority::Bodyguard,
-                    &vec_map![(target_ref, actor_ref)], |v| v.attack, false, 
-                ).iter().filter(|v|!v.indirect).map(|v| v.visitor).collect();
 
-                actor_ref.set_role_state(game, Bodyguard {
+                let players_previously_visiting_me = Visits::into_iter(midnight_variables)
+                    .with_target(actor_ref)
+                    .with_direct()
+                    .map_visitor()
+                    .collect::<Vec<_>>();
+                
+                Transport::transport(
+                    midnight_variables, TransportPriority::Bodyguard,
+                    vec_map![(target_ref, actor_ref)],
+                    |v| v.attack,
+                    false, 
+                );
+
+                let redirected_player_refs = Visits::into_iter(midnight_variables)
+                    .with_target(actor_ref)
+                    .with_direct()
+                    .map_visitor()
+                    .filter(|new|!players_previously_visiting_me.contains(new))
+                    .collect();
+
+                actor_ref.edit_role_ability_helper(game, Bodyguard {
                     redirected_player_refs,
                     ..self
                 });
                 
             },
             OnMidnightPriority::Heal => {
-                let actors_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                let Some(visit) = actors_visits.first() else {return};
-                let target_ref = visit.target;
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Bodyguard) else {return};
     
                 if actor_ref == target_ref {
                     let self_shields_remaining = self.self_shields_remaining.saturating_sub(1);
-                    actor_ref.set_role_state(game, Bodyguard{
+                    actor_ref.edit_role_ability_helper(game, Bodyguard{
                         self_shields_remaining, 
                         ..self
                     });
@@ -88,7 +82,11 @@ impl RoleStateImpl for Bodyguard {
             },
             OnMidnightPriority::Kill => {
                 for redirected_player_ref in self.redirected_player_refs {
-                    redirected_player_ref.try_night_kill_single_attacker(actor_ref, game, midnight_variables, GraveKiller::Role(Role::Bodyguard), AttackPower::ArmorPiercing, false);
+                    NightAttack::new()
+                        .attackers([actor_ref])
+                        .grave_killer(Role::Bodyguard)
+                        .power(AttackPower::ArmorPiercing)
+                        .attack(game, midnight_variables, redirected_player_ref);
                 }
             }
             _ => {}
@@ -102,7 +100,7 @@ impl RoleStateImpl for Bodyguard {
             .add_grayed_out_condition(game.day_number() <= 1)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -111,14 +109,14 @@ impl RoleStateImpl for Bodyguard {
         )
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
-        actor_ref.set_role_state(game, Bodyguard {
+        actor_ref.edit_role_ability_helper(game, Bodyguard {
             self_shields_remaining: self.self_shields_remaining,
             redirected_player_refs: Vec::new(),
         });
     }
 }
-impl GetClientRoleState<ClientRoleState> for Bodyguard {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
+impl GetClientAbilityState<ClientRoleState> for Bodyguard {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
         ClientRoleState {
             self_shields_remaining: self.self_shields_remaining
         }

@@ -1,12 +1,10 @@
 use crate::game::{
-    components::{
+    abilities_component::Abilities, components::{
         insider_group::InsiderGroupID, mafia::Mafia,
-        mafia_recruits::MafiaRecruits, puppeteer_marionette::PuppeteerMarionette,
-        syndicate_gun_item::SyndicateGunItem
-    },
-    player::PlayerReference, Game
+        mafia_recruits::MafiaRecruits, synopsis::SynopsisTracker, puppeteer_marionette::PuppeteerMarionette
+    }, player::PlayerReference
 };
-use super::Event;
+use super::EventData;
 
 #[derive(Clone)]
 pub struct OnAddInsider {
@@ -15,26 +13,25 @@ pub struct OnAddInsider {
 }
 
 impl OnAddInsider {
-    pub fn new(player: PlayerReference, group: InsiderGroupID) -> Self {
-        Self {
+    pub fn new(player: PlayerReference, group: InsiderGroupID) -> (Self, ()) {
+        (Self {
             player,
             group
-        }
+        }, ())
     }
 }
 
-impl Event for OnAddInsider {
+impl EventData for OnAddInsider {
     type FoldValue = ();
     type Priority = ();
 
     fn listeners() -> Vec<super::EventListenerFunction<Self>> {
         vec![
-            SyndicateGunItem::on_add_insider,
+            Abilities::on_add_insider,
             PuppeteerMarionette::on_add_insider,
             Mafia::on_add_insider,
             MafiaRecruits::on_add_insider,
+            SynopsisTracker::on_add_insider,
         ]
     }
-    
-    fn initial_fold_value(&self, _game: &Game) -> Self::FoldValue {}
 }

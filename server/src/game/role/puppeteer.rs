@@ -1,21 +1,5 @@
 use serde::Serialize;
-
-use crate::game::components::night_visits::Visits;
-use crate::game::controllers::{AvailableIntegerSelection, AvailablePlayerListSelection};
-use crate::game::attack_power::AttackPower;
-use crate::game::components::detained::Detained;
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::{
-    attack_power::DefensePower,
-    components::puppeteer_marionette::PuppeteerMarionette
-};
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-use crate::game::Game;
-
-use super::{ControllerID, ControllerParametersMap, IntegerSelection, Role, RoleStateImpl};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -32,19 +16,19 @@ impl Default for Puppeteer{
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 
-impl RoleStateImpl for Puppeteer {
-    type ClientRoleState = Puppeteer;
-    fn new_state(game: &Game) -> Self {
+impl RoleStateTrait for Puppeteer {
+    type ClientAbilityState = Puppeteer;
+    fn new_state(game: &mut Game) -> Self {
         Self{
             marionettes_remaining: crate::game::role::common_role::standard_charges(game),
         }
     }
-    fn on_midnight(mut self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         if priority != OnMidnightPriority::Kill {return;}
         if game.day_number() <= 1 {return;}
 
-        if let Some(visit) = Visits::default_visit(game, midnight_variables, actor_ref) {
+        if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Puppeteer) {
             let target = visit.target;
             
             if 
@@ -57,17 +41,15 @@ impl RoleStateImpl for Puppeteer {
                     if PuppeteerMarionette::string(game, midnight_variables, target){
                         self.marionettes_remaining = self.marionettes_remaining.saturating_sub(1);
                     }
-                    actor_ref.set_role_state(game, self);
+                    actor_ref.edit_role_ability_helper(game, self);
                 }
             }else{
-                target.try_night_kill_single_attacker(
-                    actor_ref,
-                    game,
-                    midnight_variables,
-                    GraveKiller::Role(Role::Puppeteer),
-                    AttackPower::ArmorPiercing,
-                    true
-                );
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Puppeteer)
+                    .power(AttackPower::ArmorPiercing)
+                    .leave_calling_card()
+                    .attack(game, midnight_variables, target);
             }
         }
     }
@@ -103,7 +85,7 @@ impl RoleStateImpl for Puppeteer {
                 .build_map()
         ])
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

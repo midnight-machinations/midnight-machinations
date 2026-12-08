@@ -1,64 +1,48 @@
-#![allow(clippy::single_match, reason = "May add more cases for more priorities later")]
-
-use std::collections::HashSet;
-use crate::game::components::graves::grave_reference::GraveReference;
+// #![allow(clippy::single_match, reason = "May add more cases for more priorities later")]
 use crate::game::role_list_generation::criteria::GenerationCriterion;
 use crate::vec_set::{vec_set, VecSet};
-
-use crate::game::player::PlayerReference;
-use crate::game::visit::Visit;
-use crate::game::Game;
-use crate::game::Settings;
-use crate::game::ModifierID;
-use crate::game::modifiers::ModifierState;
-use crate::game::chat::ChatGroup;
-use crate::game::phase::PhaseType;
-use crate::game::attack_power::DefensePower;
+use crate::game::prelude::*;
 
 use serde::{Serialize, Deserialize};
 
 use super::components::win_condition::WinCondition;
 use super::{
-    controllers::*, components::{insider_group::InsiderGroupID, night_visits::Visits},
+    controllers::*, components::insider_group::InsiderGroupID,
     event::{
-        on_midnight::{MidnightVariables, OnMidnightPriority},
+        on_midnight::{OnMidnightFold, OnMidnightPriority},
         on_whisper::{OnWhisper, WhisperFold, WhisperPriority}
     },
-    visit::VisitTag,
 };
 
-pub trait GetClientRoleState<CRS> {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> CRS;
+pub trait GetClientAbilityState<CRS> {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> CRS;
 }
 //Automatically implement this for the case where RoleState = ClientRoleState
-impl<T> GetClientRoleState<T> for T {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> T {
-        self
-    }
+impl<T: RoleStateTrait> GetClientAbilityState<T> for T {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> T {self}
 }
 
-pub trait RoleStateImpl: Clone + std::fmt::Debug + Default + GetClientRoleState<<Self as RoleStateImpl>::ClientRoleState> {
-    type ClientRoleState: Clone + std::fmt::Debug + Serialize;
-    fn on_midnight(self, _game: &mut Game, _midnight_variables: &mut MidnightVariables, _actor_ref: PlayerReference, _priority: OnMidnightPriority) {}
+pub trait RoleStateTrait: Clone + std::fmt::Debug + Default + Into<RoleState> + GetClientAbilityState<<Self as RoleStateTrait>::ClientAbilityState> {
+    type ClientAbilityState: Clone + std::fmt::Debug + Serialize;
+    fn on_midnight(self, _game: &mut Game, _id: &AbilityID, _actor_ref: PlayerReference, _midnight_variables: &mut OnMidnightFold, _priority: OnMidnightPriority) {}
 
     fn controller_parameters_map(self, _game: &Game, _actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::default()
     }
     fn on_controller_selection_changed(self, _game: &mut Game, _actor_ref: PlayerReference, _id: ControllerID) {}
     fn on_validated_ability_input_received(self, _game: &mut Game, _actor_ref: PlayerReference, _input_player: PlayerReference, _ability_input: ControllerInput) {}
-    fn on_ability_input_received(self, _game: &mut Game, _actor_ref: PlayerReference, _input_player: PlayerReference, _ability_input: ControllerInput) {}
 
-    fn convert_selection_to_visits(self, _game: &Game, _actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, _game: &Game, _id: &AbilityID, _actor_ref: PlayerReference) -> Vec<Visit> {
         vec![]
     }
 
-    fn get_current_send_chat_groups(self, game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup> {
-        crate::game::role::common_role::get_current_send_chat_groups(game, actor_ref, vec![])
+    fn send_player_chat_group_map(self, _game: &Game, _actor_ref: PlayerReference) -> PlayerChatGroupMap {
+        PlayerChatGroupMap::new()
     }
-    fn get_current_receive_chat_groups(self, game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup> {
-        crate::game::role::common_role::get_current_receive_chat_groups(game, actor_ref)
+    fn receive_player_chat_group_map(self, _game: &Game, _actor_ref: PlayerReference) -> PlayerChatGroupMap {
+        PlayerChatGroupMap::new()
     }
-    fn new_state(_game: &Game) -> Self {
+    fn new_state(_game: &mut Game) -> Self {
         Self::default()
     }
     fn default_revealed_groups(self) -> VecSet<InsiderGroupID> {
@@ -70,29 +54,21 @@ pub trait RoleStateImpl: Clone + std::fmt::Debug + Default + GetClientRoleState<
     }
 
     fn on_phase_start(self, _game: &mut Game, _actor_ref: PlayerReference, _phase: PhaseType) {}
-    fn on_role_creation(self, _game: &mut Game, _actor_ref: PlayerReference) {}
-    fn on_role_switch(self, _game: &mut Game, _actor_ref: PlayerReference, _player: PlayerReference, _new: RoleState, _old: RoleState) {}
-    fn before_role_switch(self, _game: &mut Game, _actor_ref: PlayerReference, _player: PlayerReference, _new: RoleState, _old: RoleState) {}
+    fn on_ability_creation(self, _game: &mut Game, _actor_ref: PlayerReference, _event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, _priority: OnAbilityCreationPriority) {}
+    fn on_ability_deletion(self, _game: &mut Game, _actor_ref: PlayerReference, _event: &OnAbilityDeletion, _fold: &mut (), _priority: OnAbilityDeletionPriority) {}
+    fn on_role_switch(self, _game: &mut Game, _actor_ref: PlayerReference, _event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {}
     fn on_any_death(self, _game: &mut Game, _actor_ref: PlayerReference, _dead_player_ref: PlayerReference) {}
     fn on_grave_added(self, _game: &mut Game, _actor_ref: PlayerReference, _grave: GraveReference) {}
-    fn on_game_ending(self, _game: &mut Game, _actor_ref: PlayerReference) {}
-    fn on_game_start(self, _game: &mut Game, _actor_ref: PlayerReference) {}
-    fn before_initial_role_creation(self, _game: &mut Game, _actor_ref: PlayerReference) {}
     fn on_conceal_role(self, _game: &mut Game, _actor_ref: PlayerReference, _player: PlayerReference, _concealed_player: PlayerReference) {}
-    fn on_player_roleblocked(self, _game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, player: PlayerReference, _invisible: bool) {
-        if player != actor_ref {return}
-
-        Visits::retain(midnight_variables, |v|
-            !matches!(v.tag, VisitTag::Role{..}) || v.visitor != actor_ref
-        );
+    
+    fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {
+        common_role::on_player_roleblocked(_id, _fold, _event.player);
     }
-    fn on_visit_wardblocked(self, _game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, visit: Visit) {
-        if actor_ref != visit.visitor {return};
-
-        Visits::retain(midnight_variables, |v|
-            !matches!(v.tag, VisitTag::Role{..}) || v.visitor != actor_ref
-        );
+    fn on_visit_wardblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnVisitWardblocked, _fold: &mut OnMidnightFold, _priority: ()) {
+        common_role::on_visit_wardblocked(_id, _fold, _event.visit);
     }
+    fn on_player_possessed(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerPossessed, _fold: &mut OnMidnightFold, _priority: ()) {}
+   
     fn on_whisper(self, _game: &mut Game, _actor_ref: PlayerReference, _event: &OnWhisper, _fold: &mut WhisperFold, _priority: WhisperPriority) {}
 
     fn role_list_generation_criteria() -> Vec<GenerationCriterion> {
@@ -116,6 +92,8 @@ macros::roles! {
     Snoop : snoop,
     Gossip : gossip,
     TallyClerk : tally_clerk,
+    Dreamwalker : dreamwalker,
+    Spotter : spotter,
 
     Doctor : doctor,
     Bodyguard : bodyguard,
@@ -129,36 +107,43 @@ macros::roles! {
     Veteran : veteran,
     Marksman: marksman,
     Deputy : deputy,
+    Slayer : slayer,
     Rabblerouser : rabblerouser,
 
     Escort : escort,
     Medium : medium,
-    Retributionist : retributionist,
     Reporter : reporter,
     Mayor : mayor,
     Transporter : transporter,
     Porter : porter,
     Polymath : polymath,
-    Courtesan : courtesan,
+    Nepotist : nepotist,
+    Employer : employer,
+    Intern : intern,
+
+    TownCommonWildcard : town_common_wildcard,
 
     // Mafia
     Godfather : godfather,
     Counterfeiter : counterfeiter,
     Impostor : impostor,
+    Necromancer : necromancer,
     Recruiter : recruiter,
     Mafioso : mafioso,
     MafiaKillingWildcard : mafia_killing_wildcard,
 
     Goon : made_man,
     Consort : consort,
+    Framer : framer,
+    Maverick : maverick,
     
     Hypnotist : hypnotist,
+    Pyrotechnician : pyrotechnician,
     Blackmailer : blackmailer,
     Cerenovous : cerenovous,
     Informant: informant,
-    Necromancer : necromancer,
     Mortician : mortician,
-    Framer : framer,
+    PropMaster: prop_master,
     Disguiser : disguiser,
     Forger : forger,
     Reeducator : reeducator,
@@ -169,29 +154,34 @@ macros::roles! {
     Jester : jester,
     Revolutionary : revolutionary,
     Politician : politician,
-    Doomsayer : doomsayer,
     Mercenary : mercenary,
     Wildcard : wild_card,
     TrueWildcard : true_wildcard,
     Martyr : martyr,
     SantaClaus : santa_claus,
     Krampus : krampus,
+    Chronokaiser : chronokaiser,
 
     Witch : witch,
     Scarecrow : scarecrow,
     Warper : warper,
     Kidnapper : kidnapper,
-    Chronokaiser : chronokaiser,
+    Pawn : pawn,
+    Tailor : tailor,
+    Lackey : lackey,
+    Courtesan : courtesan,
 
     Arsonist : arsonist,
     Werewolf : werewolf,
     Ojo : ojo,
     Puppeteer: puppeteer,
     Pyrolisk : pyrolisk,
+    Lich : lich,
     Spiral : spiral,
     Kira : kira,
     Warden : warden,
     Yer : yer,
+    Juggernaut : juggernaut,
     FiendsWildcard : fiends_wildcard,
     SerialKiller : serial_killer,
 
@@ -217,14 +207,14 @@ mod macros {
             }
             impl Role {
                 pub fn values() -> VecSet<Role> {
-                    return vec_set![$(Role::$name),*];
+                    vec_set![$(Role::$name),*]
                 }
                 pub fn default_state(&self) -> RoleState {
                     match self {
                         $(Self::$name => RoleState::$name($file::$name::default())),*
                     }
                 }
-                pub fn new_state(&self, game: &Game) -> RoleState {
+                pub fn new_state(&self, game: &mut Game) -> RoleState {
                     match self {
                         $(Self::$name => RoleState::$name($file::$name::new_state(game))),*
                     }
@@ -253,7 +243,7 @@ mod macros {
             #[derive(Clone, Debug, Serialize)]
             #[serde(tag = "type", rename_all = "camelCase")]
             pub enum ClientRoleStateEnum {
-                $($name(<$name as RoleStateImpl>::ClientRoleState)),*
+                $($name(<$name as RoleStateTrait>::ClientAbilityState)),*
             }
 
             // This does not need to implement Deserialize or PartialEq!
@@ -269,19 +259,24 @@ mod macros {
                     }
                 }
                 
-                pub fn on_player_roleblocked(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, player: PlayerReference, invisible: bool){
+                pub fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()){
                     match self {
-                        $(Self::$name(role_struct) => role_struct.on_player_roleblocked(game, midnight_variables, actor_ref, player, invisible)),*
+                        $(Self::$name(role_struct) => role_struct.on_player_roleblocked(_game, _id, _event, _fold, _priority)),*
                     }
                 }
-                pub fn on_visit_wardblocked(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, visit: Visit) {
+                pub fn on_visit_wardblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnVisitWardblocked, _fold: &mut OnMidnightFold, _priority: ()) {
                     match self {
-                        $(Self::$name(role_struct) => role_struct.on_visit_wardblocked(game, midnight_variables, actor_ref, visit)),*
+                        $(Self::$name(role_struct) => role_struct.on_visit_wardblocked(_game, _id, _event, _fold, _priority)),*
                     }
                 }
-                pub fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority){
+                pub fn on_player_possessed(self, game: &mut Game, id: &AbilityID, event: &OnPlayerPossessed, fold: &mut OnMidnightFold, priority: ()){
                     match self {
-                        $(Self::$name(role_struct) => role_struct.on_midnight(game, midnight_variables, actor_ref, priority)),*
+                        $(Self::$name(role_struct) => role_struct.on_player_possessed(game, id, event, fold, priority)),*
+                    }
+                }
+                pub fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
+                    match self {
+                        $(Self::$name(role_struct) => role_struct.on_midnight(game, id, actor_ref, midnight_variables, priority)),*
                     }
                 }
                 pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
@@ -299,24 +294,19 @@ mod macros {
                         $(Self::$name(role_struct) => role_struct.on_validated_ability_input_received(game, actor_ref, input_player, ability_input)),*
                     }
                 }
-                pub fn on_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: ControllerInput){
+                pub fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit>{
                     match self {
-                        $(Self::$name(role_struct) => role_struct.on_ability_input_received(game, actor_ref, input_player, ability_input)),*
+                        $(Self::$name(role_struct) => role_struct.create_visits_initialize_night(game, id, actor_ref)),*
                     }
                 }
-                pub fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit>{
+                pub fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap{
                     match self {
-                        $(Self::$name(role_struct) => role_struct.convert_selection_to_visits(game, actor_ref)),*
+                        $(Self::$name(role_struct) => role_struct.send_player_chat_group_map(game, actor_ref)),*
                     }
                 }
-                pub fn get_current_send_chat_groups(self, game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup>{
+                pub fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap{
                     match self {
-                        $(Self::$name(role_struct) => role_struct.get_current_send_chat_groups(game, actor_ref)),*
-                    }
-                }
-                pub fn get_current_receive_chat_groups(self, game: &Game, actor_ref: PlayerReference) -> HashSet<ChatGroup>{
-                    match self {
-                        $(Self::$name(role_struct) => role_struct.get_current_receive_chat_groups(game, actor_ref)),*
+                        $(Self::$name(role_struct) => role_struct.receive_player_chat_group_map(game, actor_ref)),*
                     }
                 }
                 pub fn default_revealed_groups(self) -> VecSet<InsiderGroupID>{
@@ -339,19 +329,19 @@ mod macros {
                         $(Self::$name(role_struct) => role_struct.on_conceal_role(game, actor_ref, player, concealed_player)),*
                     }
                 }
-                pub fn on_role_creation(self, game: &mut Game, actor_ref: PlayerReference){
+                pub fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority){
                     match self {
-                        $(Self::$name(role_struct) => role_struct.on_role_creation(game, actor_ref)),*
+                        $(Self::$name(role_struct) => role_struct.on_ability_creation(game, actor_ref, event, fold, priority)),*
                     }
                 }
-                pub fn on_role_switch(self, game: &mut Game, actor_ref: PlayerReference, player: PlayerReference, old: RoleState, new: RoleState){
+                pub fn on_role_switch(self, game: &mut Game, actor_ref: PlayerReference, event: &OnRoleSwitch, fold: &mut (), priority: ()){
                     match self {
-                        $(Self::$name(role_struct) => role_struct.on_role_switch(game, actor_ref, player, old, new)),*
+                        $(Self::$name(role_struct) => role_struct.on_role_switch(game, actor_ref, event, fold, priority)),*
                     }
                 }
-                pub fn before_role_switch(self, game: &mut Game, actor_ref: PlayerReference, player: PlayerReference, old: RoleState, new: RoleState){
+                pub fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, fold: &mut (), priority: OnAbilityDeletionPriority){
                     match self {
-                        $(Self::$name(role_struct) => role_struct.before_role_switch(game, actor_ref, player, old, new)),*
+                        $(Self::$name(role_struct) => role_struct.on_ability_deletion(game, actor_ref, event, fold, priority)),*
                     }
                 }
                 pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
@@ -364,24 +354,9 @@ mod macros {
                         $(Self::$name(role_struct) => role_struct.on_grave_added(game, actor_ref, grave)),*
                     }
                 }
-                pub fn on_game_start(self, game: &mut Game, actor_ref: PlayerReference){
+                pub fn get_client_ability_state(self, game: &Game, actor_ref: PlayerReference) -> ClientRoleStateEnum {
                     match self {
-                        $(Self::$name(role_struct) => role_struct.on_game_start(game, actor_ref)),*
-                    }
-                }
-                pub fn on_game_ending(self, game: &mut Game, actor_ref: PlayerReference){
-                    match self {
-                        $(Self::$name(role_struct) => role_struct.on_game_ending(game, actor_ref)),*
-                    }
-                }
-                pub fn before_initial_role_creation(self, game: &mut Game, actor_ref: PlayerReference){
-                    match self {
-                        $(Self::$name(role_struct) => role_struct.before_initial_role_creation(game, actor_ref)),*
-                    }
-                }
-                pub fn get_client_role_state(self, game: &Game, actor_ref: PlayerReference) -> ClientRoleStateEnum {
-                    match self {
-                        $(Self::$name(role_struct) => ClientRoleStateEnum::$name(role_struct.get_client_role_state(game, actor_ref))),*
+                        $(Self::$name(role_struct) => ClientRoleStateEnum::$name(role_struct.get_client_ability_state(game, actor_ref))),*
                     }
                 }
                 pub fn on_whisper(self, game: &mut Game, actor_ref: PlayerReference, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority){
@@ -391,7 +366,7 @@ mod macros {
                 }
             }
             $(
-                impl From<$file::$name> for RoleState where $name: RoleStateImpl {
+                impl From<$file::$name> for RoleState where $name: RoleStateTrait {
                     fn from(role_struct: $file::$name) -> Self {
                         RoleState::$name(role_struct)
                     }
@@ -400,28 +375,4 @@ mod macros {
         }
     }
     pub(super) use roles;
-}
-impl Role{
-    pub fn possession_immune(&self)->bool{
-        matches!(self, 
-            | Role::Bouncer
-            | Role::Veteran | Role::Medium
-            | Role::Transporter | Role::Retributionist
-            | Role::Witch | Role::Doomsayer | Role::Scarecrow | Role::Warper | Role::Porter
-            | Role::Necromancer 
-        )
-    }
-    pub fn has_innocent_aura(&self, game: &Game)->bool{
-        match self {
-            Role::Godfather => true,
-            Role::Disguiser => true,
-            Role::Pyrolisk => {
-                game.day_number() == 1
-            },
-            _ => false,
-        }
-    }
-    pub fn has_suspicious_aura(&self, _game: &Game)->bool{
-        false
-    }
 }

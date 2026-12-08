@@ -1,18 +1,20 @@
 use crate::game::{
-    components::{synopsis::SynopsisTracker, win_condition::WinCondition}, player::PlayerReference, Game
+    components::{synopsis::SynopsisTracker, win_condition::WinCondition}, event::EventData, player::PlayerReference
 };
 
 #[must_use = "Event must be invoked"]
 pub struct OnConvert{
-    player: PlayerReference,
-    old: WinCondition,
-    new: WinCondition,
+    pub player: PlayerReference,
+    pub old: WinCondition,
+    pub new: WinCondition,
 }
 impl OnConvert{
-    pub fn new(player: PlayerReference, old: WinCondition, new: WinCondition) -> Self{
-        Self{ player, old, new }
+    pub fn new(player: PlayerReference, old: WinCondition, new: WinCondition) -> (Self, ()){
+        (Self{ player, old, new }, ())
     }
-    pub fn invoke(self, game: &mut Game){
-        SynopsisTracker::on_convert(game, self.player, self.old, self.new);
-    }
+}
+impl EventData for OnConvert{
+    type FoldValue = ();
+    type Priority = ();
+    fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![SynopsisTracker::on_convert]}
 }

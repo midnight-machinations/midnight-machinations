@@ -1,14 +1,6 @@
 use serde::Serialize;
-
-use crate::game::controllers::AvailableTwoPlayerOptionSelection;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::{attack_power::DefensePower, player::PlayerReference};
-
-
-use crate::game::visit::Visit;
-use crate::game::Game;
+use crate::game::prelude::*;
 use crate::vec_set;
-use super::{ControllerID, ControllerParametersMap, Role, RoleStateImpl};
 
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Courtesan{
@@ -18,18 +10,17 @@ pub struct Courtesan{
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Courtesan {
-    type ClientRoleState = Courtesan;
-    fn on_midnight(mut self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+impl RoleStateTrait for Courtesan {
+    type ClientAbilityState = Courtesan;
+    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Roleblock {return;}
-        let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
         let mut previous = Vec::new();
-        for visit in actor_visits{
-            previous.push(visit.target);
-            visit.target.roleblock(game, midnight_variables, true);
+        for target in Visits::into_iter(midnight_variables).default_targets(actor_ref, Role::Courtesan){
+            previous.push(target);
+            target.roleblock(game, midnight_variables, true);
         }
         self.previous = previous;
-        actor_ref.set_role_state(game, self);
+        actor_ref.edit_role_ability_helper(game, self);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let available_players: vec_set::VecSet<PlayerReference> = PlayerReference::all_players(game)
@@ -51,7 +42,7 @@ impl RoleStateImpl for Courtesan {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -59,5 +50,5 @@ impl RoleStateImpl for Courtesan {
             false
         )
     }
-    fn on_player_roleblocked(self, _game: &mut Game, _midnight_variables: &mut MidnightVariables, _actor_ref: PlayerReference, _player: PlayerReference, _invisible: bool) {}
+    fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}
 }

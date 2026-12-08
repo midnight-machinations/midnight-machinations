@@ -3,9 +3,9 @@ import React, { ReactElement } from "react";
 import GAME_MANAGER, { find, replaceMentions } from "..";
 import StyledText, { KeywordDataMap, PLAYER_SENDER_KEYWORD_DATA } from "./StyledText";
 import "./chatMessage.css"
-import { ChatGroup, Conclusion, DefensePower, InsiderGroup, PhaseState, PlayerIndex, Tag, translateConclusion, translateWinCondition, UnsafeString, Verdict, WinCondition } from "../game/gameState.d";
+import { ChatGroup, Conclusion, DefensePower, InsiderGroup, PhaseState, PlayerIndex, Tag, translateConclusion, translateVisitTag, translateWinCondition, UnsafeString, Verdict, VisitTag, WinCondition } from "../game/gameState.d";
 import { Role, RoleState } from "../game/roleState.d";
-import { Grave } from "../game/graveState";
+import { Grave, translateGraveDeathCauses } from "../game/graveState";
 import GraveComponent from "./grave";
 import { RoleList, translateRoleOutline } from "../game/roleListState.d";
 import { CopyButton } from "./ClipboardButtons";
@@ -16,26 +16,40 @@ import { ControllerID, ControllerSelection, translateControllerID, controllerIdT
 import DetailsSummary from "./DetailsSummary";
 import ListMap from "../ListMap";
 import { Button } from "./Button";
+import chatMessageStylesImport from "../resources/styling/chatMessage.json" with { type: "json" };
+import { PlayerSynopsis } from "../game/packet";
+
+const chatMessageStyles = chatMessageStylesImport as Record<string, string>;
 
 
-function canCopyPasteChatMessages(roleState?: RoleState): boolean{
-    return roleState?.type === "forger" || roleState?.type === "counterfeiter" || roleState?.type === "cerenovous";
+function canCopyPasteChatMessages(roleStates?: ListMap<Role, RoleState>): boolean{
+    if(roleStates===undefined) return false;
+    for(const roleState of roleStates.values()){
+        if(roleState.type === "forger" || roleState.type === "counterfeiter" || roleState.type === "cerenovous"){
+            return true;
+        }
+    }
+    return false;
 }
 
 const ChatElement = React.memo((
     props: {
+        canCopyPaste?: boolean,
+        messageIndex?: ChatMessageIndex,
         message: ChatMessage,
         playerNames?: string[],
         playerKeywordData?: KeywordDataMap,
         playerSenderKeywordData?: KeywordDataMap
         roleList?: RoleList,
         roleListKeywordData?: KeywordDataMap,
+        noLinks?: boolean
     }, 
 ) => {
-    const roleState = usePlayerState(
-        playerState => playerState.roleState,
-        ["yourRoleState"]
+    const roleStates = usePlayerState(
+        playerState => playerState.roleStates,
+        ["abilityState"]
     );
+    const canCopyPaste = props.noLinks !== true && (props.canCopyPaste ?? canCopyPasteChatMessages(roleStates));
     const forwardButton = usePlayerState(
         playerState => {
             let controller = new ListMap(playerState.savedControllers, (a,b)=>a.type===b.type)
@@ -44,7 +58,7 @@ const ChatElement = React.memo((
             return controller!==null&&!controller.parameters.grayedOut;
         },
         ["yourPlayerIndex", "yourAllowedControllers", "yourAllowedController"]
-    );
+    ) && props.noLinks !== true;
     const myIndex = usePlayerState(
         playerState => playerState.myIndex,
         ["yourPlayerIndex"]
@@ -61,7 +75,6 @@ const ChatElement = React.memo((
     const realPlayerNames = usePlayerNames();
     const playerNames = props.playerNames ?? realPlayerNames;
     const roleList = props.roleList ?? realRoleList ?? [];
-    const chatMessageStyles = require("../resources/styling/chatMessage.json");
     if(message.variant === undefined){
         console.error("ChatElement message with undefined variant:");
         console.error(message);
@@ -91,14 +104,16 @@ const ChatElement = React.memo((
                 playerKeywordData={props.playerKeywordData}
                 playerSenderKeywordData={props.playerSenderKeywordData}
                 roleListKeywordData={props.roleListKeywordData}
+                noLinks={props.noLinks}
             />
         case "normal":
-            return <NormalChatMessage 
+            return <NormalChatMessage
+                messageIndex={props.messageIndex}
                 message={message as any}
                 style={style}
                 chatGroupIcon={chatGroupIcon!}
                 playerNames={playerNames}
-                roleState={roleState}
+                canCopyPaste={canCopyPaste}
                 playerKeywordData={props.playerKeywordData}
                 playerSenderKeywordData={props.playerSenderKeywordData}
                 roleListKeywordData={props.roleListKeywordData}
@@ -107,6 +122,7 @@ const ChatElement = React.memo((
                 myIndex={myIndex}
                 forwardButton={forwardButton}
                 roleList={roleList}
+                noLinks={props.noLinks}
             />
         case "playerForwardedMessage":
         case "targetsMessage":
@@ -115,6 +131,7 @@ const ChatElement = React.memo((
                     <StyledText className={"chat-message " + style}
                         playerKeywordData={props.playerKeywordData}
                         roleListKeywordData={props.roleListKeywordData}
+                        noLinks={props.noLinks}
                     >
                         {(chatGroupIcon??"")} {translateChatMessage(message.variant, playerNames, roleList)}
                     </StyledText>
@@ -135,6 +152,7 @@ const ChatElement = React.memo((
                             className="chat-message result"
                             playerKeywordData={props.playerKeywordData}
                             roleListKeywordData={props.roleListKeywordData}
+                            noLinks={props.noLinks}
                         >{chatGroupIcon ?? ""} {translate("chatMessage.kiraSelection")}</StyledText>
                         <KiraResultDisplay 
                             map={{
@@ -143,6 +161,7 @@ const ChatElement = React.memo((
                             }}
                             playerKeywordData={props.playerKeywordData}
                             playerNames={playerNames}
+                            noLinks={props.noLinks}
                         />
                     </div>
                 case "string":
@@ -155,6 +174,7 @@ const ChatElement = React.memo((
                     className="chat-message result"
                     playerKeywordData={props.playerKeywordData}
                     roleListKeywordData={props.roleListKeywordData}
+                    noLinks={props.noLinks}
                 >{chatGroupIcon ?? ""} {translate("chatMessage.kiraResult")}</StyledText>
                 <KiraResultDisplay 
                     map={{
@@ -163,6 +183,7 @@ const ChatElement = React.memo((
                     }}
                     playerKeywordData={props.playerKeywordData}
                     playerNames={playerNames}
+                    noLinks={props.noLinks}
                 />
             </div>
         case "playerDied":
@@ -174,6 +195,7 @@ const ChatElement = React.memo((
                 playerNames={playerNames}
                 roleList={roleList}
                 message={message as any}
+                noLinks={props.noLinks}
             />
     }
 
@@ -185,6 +207,7 @@ const ChatElement = React.memo((
         <StyledText className={"chat-message " + style} 
             playerKeywordData={props.playerKeywordData}
             roleListKeywordData={props.roleListKeywordData}
+            noLinks={props.noLinks}
         >
             {(chatGroupIcon??"")} {translateChatMessage(message.variant, playerNames, roleList)}
         </StyledText>
@@ -192,20 +215,20 @@ const ChatElement = React.memo((
             className="chat-message-div-small-button-div"
         >
             {
-                canCopyPasteChatMessages(roleState)
+                canCopyPaste
                 && <CopyButton
                     className="chat-message-div-small-button"
                     text={translateChatMessage(message.variant, playerNames, roleList)}
                 />
             }
             {
-                myIndex!==undefined && mouseHovering && forwardButton
-                && <Button
-                    className="chat-message-div-small-button material-icons-round"
-                    onClick={()=>GAME_MANAGER.sendControllerInput({
+                myIndex!==undefined && mouseHovering && forwardButton && props.messageIndex !== undefined && 
+                <Button
+                    className="chat-message-div-small-button material-symbols-rounded"
+                    onClick={()=>props.messageIndex !== undefined?GAME_MANAGER.sendControllerInput({
                         id: {type: "forwardMessage", player: myIndex}, 
-                        selection: {type: "chatMessage", selection: props.message}
-                    })}
+                        selection: {type: "chatMessage", selection: props.messageIndex}
+                    }):null}
                 >forward</Button>
             }
         </div>}
@@ -221,6 +244,7 @@ function PlayerDiedChatMessage(props: Readonly<{
     playerNames: UnsafeString[],
     roleList: RoleList,
     message: ChatMessage & { variant: { type: "playerDied" } }
+    noLinks?: boolean
 }>): ReactElement {
     let graveRoleString: string;
     switch (props.message.variant.grave.information.type) {
@@ -240,6 +264,7 @@ function PlayerDiedChatMessage(props: Readonly<{
                 <StyledText className={"chat-message " + props.style}
                     playerKeywordData={props.playerKeywordData}
                     roleListKeywordData={props.roleListKeywordData}
+                    noLinks={props.noLinks}
                 >
                     {(props.chatGroupIcon ?? "")} {translate("chatMessage.playerDied",
                         encodeString(props.playerNames[props.message.variant.grave.player]), graveRoleString
@@ -248,7 +273,7 @@ function PlayerDiedChatMessage(props: Readonly<{
             }
             defaultOpen={spectator}
         >
-            <GraveComponent grave={props.message.variant.grave} playerNames={props.playerNames} roleList={props.roleList}/>
+            <GraveComponent noLinks={props.noLinks} grave={props.message.variant.grave} playerNames={props.playerNames} roleList={props.roleList}/>
         </DetailsSummary>
     </div>;
 }
@@ -262,6 +287,7 @@ function LobbyChatMessage(props: Readonly<{
     playerSenderKeywordData: KeywordDataMap | undefined,
     roleListKeywordData: KeywordDataMap | undefined,
     chatGroupIcon: string
+    noLinks?: boolean
 }>): ReactElement {
     let style = props.style;
 
@@ -273,20 +299,23 @@ function LobbyChatMessage(props: Readonly<{
         <StyledText
             playerKeywordData={props.playerSenderKeywordData ?? PLAYER_SENDER_KEYWORD_DATA}
             roleListKeywordData={props.roleListKeywordData}
+            noLinks={props.noLinks}
         >{props.chatGroupIcon ?? ""} {encodeString(props.message.variant.sender)}: </StyledText>
         <StyledText
             playerKeywordData={props.playerKeywordData}
             roleListKeywordData={props.roleListKeywordData}
+            noLinks={props.noLinks}
         >{translateChatMessage(props.message.variant, props.playerNames, props.roleList)}</StyledText>
     </span></div>;
 }
 
 function NormalChatMessage(props: Readonly<{
+    messageIndex?: ChatMessageIndex,
     message: ChatMessage & { variant: { type: "normal" } }
     style: string,
     chatGroupIcon: string,
     playerNames: UnsafeString[],
-    roleState: RoleState | undefined,
+    canCopyPaste: boolean,
     playerKeywordData: KeywordDataMap | undefined,
     playerSenderKeywordData: KeywordDataMap | undefined,
     roleListKeywordData?: KeywordDataMap,
@@ -294,12 +323,13 @@ function NormalChatMessage(props: Readonly<{
     setMouseHovering: (hovering: boolean) => void,
     myIndex: PlayerIndex | undefined,
     forwardButton: boolean | undefined,
-    roleList: RoleList
+    roleList: RoleList,
+    noLinks?: boolean
 }>): ReactElement {
     let style = props.style;
     let chatGroupIcon = props.chatGroupIcon;
 
-    if(props.message.variant.messageSender.type !== "player" && props.message.variant.messageSender.type !== "livingToDead"){
+    if(props.message.variant.messageSender.type !== "player" && props.message.variant.messageSender.type !== "livingToDead" && props.message.variant.messageSender.type !== "spectator"){
         style += " discreet";
     } else if (props.message.chatGroup === "dead") {
         style += " dead player";
@@ -312,8 +342,16 @@ function NormalChatMessage(props: Readonly<{
     }
 
     let messageSender = "";
+    let senderKeywordData = props.playerSenderKeywordData ?? PLAYER_SENDER_KEYWORD_DATA;
     if (props.message.variant.messageSender.type === "player" || props.message.variant.messageSender.type === "livingToDead") {
         messageSender = encodeString(props.playerNames[props.message.variant.messageSender.player]);
+    }else if(props.message.variant.messageSender.type === "spectator"){
+        messageSender = encodeString(props.message.variant.messageSender.name);
+        // Spectator names aren't player keywords, so style this sender's name like a player's.
+        senderKeywordData = {
+            ...senderKeywordData,
+            [messageSender]: [{ style: "keyword-player-sender", replacement: messageSender }]
+        };
     }else if(props.message.variant.messageSender.type === "jailor" || props.message.variant.messageSender.type === "reporter"){
         messageSender = translate("role."+props.message.variant.messageSender.type+".name");
     }
@@ -333,15 +371,17 @@ function NormalChatMessage(props: Readonly<{
         onMouseOver={() => props.setMouseHovering(true)}
         onMouseOut={() => props.setMouseHovering(false)}
     >
-        <span className={`chat-message ${style}`}>
+        <span className={`chat-message ${style} will-menu-colors`}>
             <StyledText
-                playerKeywordData={props.playerSenderKeywordData ?? PLAYER_SENDER_KEYWORD_DATA}
+                playerKeywordData={senderKeywordData}
                 roleListKeywordData={props.roleListKeywordData}
+                noLinks={props.noLinks}
             >
                 {chatGroupIcon ?? ""} {messageSender}: </StyledText>
             <StyledText
                 playerKeywordData={props.playerKeywordData}
                 roleListKeywordData={props.roleListKeywordData}
+                noLinks={props.noLinks}
             >
                 {translateChatMessage(props.message.variant, props.playerNames, props.roleList)}
             </StyledText>
@@ -350,20 +390,20 @@ function NormalChatMessage(props: Readonly<{
             className="chat-message-div-small-button-div"
         >
             {
-                canCopyPasteChatMessages(props.roleState)
+                props.canCopyPaste
                 && <CopyButton
                     className="chat-message-div-small-button"
                     text={translateChatMessage(props.message.variant, props.playerNames, props.roleList)}
                 />
             }
             {
-                props.myIndex!==undefined && props.mouseHovering && props.forwardButton
+                props.myIndex!==undefined && props.mouseHovering && props.forwardButton && props.messageIndex !== undefined
                 && <Button
-                    className="chat-message-div-small-button material-icons-round"
-                    onClick={()=>GAME_MANAGER.sendControllerInput({
+                    className="chat-message-div-small-button material-symbols-rounded"
+                    onClick={()=>props.messageIndex !== undefined?GAME_MANAGER.sendControllerInput({
                         id: {type: "forwardMessage", player: props.myIndex?props.myIndex:0}, 
-                        selection: {type: "chatMessage", selection: props.message}
-                    })}
+                        selection: {type: "chatMessage", selection: props.messageIndex}
+                    }):null}
                 >forward</Button>
             }
         </div>}
@@ -387,11 +427,22 @@ function useContainsMention(message: ChatMessageVariant & { text: string | Unsaf
         ["lobbyClients", "yourId", "yourPlayerIndex", "gamePlayers"]
     );
 
-    if (myName === undefined) {
-        return false;
-    }
+    const myRole = useLobbyOrGameState(
+        state => {
+            if (state.stateType === "game" && state.clientState.type === "player") {
+                return state.clientState.myRole
+            } else {
+                return undefined
+            }
+        },
+        ["yourPlayerIndex", "yourRole", "abilityState"]
+    );
+
+    const text = encodeString(replaceMentions(message.text, playerNames, roleList));
+
     return (
-        find(encodeString(myName)).test(encodeString(replaceMentions(message.text, playerNames, roleList)))
+        (myName !== undefined && find(encodeString(myName)).test(text)) ||
+        (myRole !== undefined && find('@' + translate('role.' + myRole + '.name')).test(text))
     )
 }
 
@@ -405,7 +456,14 @@ function playerListToString(playerList: PlayerIndex[], playerNames: UnsafeString
         return encodeString(playerNames[playerIndex]);
     }).join(", ");
 }
-
+function visitTagListToString(visitTags: VisitTag[]): string {
+    if (visitTags === null || visitTags.length === 0) {
+        return translate("none");
+    }
+    return visitTags.map((vT) => {
+        return translateVisitTag(vT);
+    }).join(", ");
+}
 function roleListToString(roleList: Role[]): string {
     if (roleList === null || roleList.length === 0) {
         return translate("none");
@@ -451,6 +509,10 @@ export function translateChatMessage(
             return translate("chatMessage.roleAssignment", 
                 translate("role."+message.role+".name")
             );
+        case "gainedRoleAbility":
+            return translate("chatMessage.gainedRoleAbility", 
+                translate("role."+message.role+".name")
+            );
         case "playersRoleRevealed":
             return translate("chatMessage.playersRoleRevealed",
                 encodeString(playerNames[message.player]),
@@ -491,18 +553,11 @@ export function translateChatMessage(
         case "phaseChange":
             switch (message.phase.type) {
                 case "nomination":
-                    if (message.phase.trialsLeft === 1) {
-                        return translate("chatMessage.phaseChange.nomination.lastTrial",
-                            translate("phase."+message.phase.type),
-                            message.dayNumber,
-                        );
-                    } else {
-                        return translate("chatMessage.phaseChange.nomination",
-                            translate("phase."+message.phase.type),
-                            message.dayNumber,
-                            message.phase.trialsLeft
-                        );
-                    }
+                    return translate("chatMessage.phaseChange.nomination",
+                        translate("phase."+message.phase.type),
+                        message.dayNumber,
+                        message.phase.trialsLeft
+                    );
                 case "testimony":
                 case "judgement":
                 case "finalWords":
@@ -519,7 +574,12 @@ export function translateChatMessage(
                         message.dayNumber
                     );
             }
-            
+        case "votesHidden":
+            if(message.value){
+                return translate("chatMessage.votesHidden.true");
+            }else{
+                return translate("chatMessage.votesHidden.false");
+            }
         case "trialInformation":
             return translate("chatMessage.trialInformation",
                 message.requiredVotes,
@@ -571,6 +631,9 @@ export function translateChatMessage(
             let out;
 
             switch (message.selection.type) {
+                case "chatGroup":
+                    out = message.selection.selection === null ? translate("none") : translate(`chatGroup.${message.selection.selection}.name`);
+                    break;
                 case "unit":
                     out = translate("chatMessage.abilityUsed.selection.unit");
                     break;
@@ -613,6 +676,11 @@ export function translateChatMessage(
                         message.selection.selection[1]===null?translate("none"):translate("role."+message.selection.selection[1]+".name"),
                     );
                     break;
+                case "graveDeathCauses":
+                    out = translate("chatMessage.abilityUsed.selection.graveDeathCauses",
+                        translateGraveDeathCauses(message.selection.selection)
+                    );
+                    break;
                 case "twoRoleOutlineOption":                    
                     let first = message.selection.selection[0] === null ? 
                         translate("none") :
@@ -649,8 +717,8 @@ export function translateChatMessage(
             let abilityIdString = translateControllerID(message.abilityId);
 
             return translate("chatMessage.abilityUsed", encodeString(playerNames[message.player]), abilityIdString, out);
-        case "mayorRevealed":
-            return translate("chatMessage.mayorRevealed",
+        case "playerEnfranchised":
+            return translate("chatMessage.playerEnfranchised",
                 encodeString(playerNames[message.playerIndex]),
             );
         case "martyrRevealed":
@@ -679,7 +747,7 @@ export function translateChatMessage(
             )
         case "deputyKilled":
             return translate("chatMessage.deputyKilled",
-                encodeString(playerNames[message.shotIndex])
+                encodeString(playerNames[message.shot])
             );
         case "puppeteerPlayerIsNowMarionette":
             return translate("chatMessage.puppeteerPlayerIsNowMarionette",
@@ -708,12 +776,22 @@ export function translateChatMessage(
             return translate("chatMessage.gossipResult." + (message.enemies ? "enemies" : "none"));
         case "tallyClerkResult":
             return translate("chatMessage.tallyClerkResult", message.evilCount);
+        case "dreamwalkerTarget":
+            return translate("chatMessage.dreamwalkerTarget", encodeString(playerNames[message.target]));
+        case "dreamwalkerResult":
+            if (message.result.length == 0) {
+                return translate("chatMessage.dreamwalkerResult.none");
+            }else{
+                return encodeString(replaceMentions(translate("chatMessage.dreamwalkerResult",
+                    message.result.map((role)=>translate("role."+role+".name")).join(", ")
+                ), playerNames, roleList))
+            }
         case "lookoutResult":
             return translate("chatMessage.lookoutResult", playerListToString(message.players, playerNames));
         case "spyMafiaVisit":
             return translate("chatMessage.spyMafiaVisit", playerListToString(message.players, playerNames));
         case "spyBug":
-            return translate("chatMessage.spyBug", roleListToString(message.roles));
+            return translate("chatMessage.spyBug", visitTagListToString(message.visitTags));
         case "trackerResult":
             return translate("chatMessage.trackerResult", playerListToString(message.players, playerNames));
         case "seerResult":
@@ -734,8 +812,6 @@ export function translateChatMessage(
                 message.outlineIndex+1,
                 message.result.map((role)=>translate("role."+role+".name")).join(", ")
             ), playerNames, roleList));
-        case "engineerVisitorsRole":
-            return translate("chatMessage.engineerVisitorsRole", translate("role."+message.role+".name"));
         case "trapState":
             return translate("chatMessage.trapState."+message.state.type);
         case "trapStateEndOfNight":
@@ -751,7 +827,8 @@ export function translateChatMessage(
                 encodeString(playerNames[message.player]),
                 translate("role."+message.role+".name"),
                 translate("chatMessage.informantResult.visited", playerListToString(message.visited, playerNames)),
-                translate("chatMessage.informantResult.visitedBy", playerListToString(message.visitedBy, playerNames))
+                translate("chatMessage.informantResult.visitedBy", playerListToString(message.visitedBy, playerNames)),
+                translate("chatMessage.informantResult.winCondition", translateWinCondition(message.winCondition))
             );
         case "ambusherCaught":
             return translate("chatMessage.ambusherCaught",
@@ -766,7 +843,7 @@ export function translateChatMessage(
         case "mediumSeance":
             return translate("chatMessage.mediumSeance", encodeString(playerNames[message.medium]), encodeString(playerNames[message.player]));
         case "youWerePossessed":
-            return translate("chatMessage.youWerePossessed" + (message.immune ? ".immune" : ""));
+            return translate("chatMessage.youWerePossessed");
         case "targetHasRole":
             return translate("chatMessage.targetHasRole", translate("role."+message.role+".name"));
         case "targetHasWinCondition":
@@ -780,63 +857,49 @@ export function translateChatMessage(
             return translate("chatMessage.wildcardConvertFailed", translate("role."+message.role+".name"));
         case "chronokaiserSpeedUp":
             return translate("chatMessage.chronokaiserSpeedUp", message.percent);
-        case "addedToNiceList":
-            return translate("chatMessage.addedToNiceList");
-        case "nextSantaAbility":
-            return translate(`chatMessage.nextSantaAbility.${message.ability}`);
         case "nextKrampusAbility":
             return translate(`chatMessage.nextKrampusAbility.${message.ability}`);
-        case "addedToNaughtyList":
-            return translate("chatMessage.addedToNaughtyList");
-        case "santaAddedPlayerToNaughtyList":
-            return translate("chatMessage.santaAddedPlayerToNaughtyList", encodeString(playerNames[message.player]));
         case "gameOver": {
-            const conclusionString = 
-                translateChecked(`chatMessage.gameOver.conclusion.${message.synopsis.conclusion}`)
-                ?? translate(`chatMessage.gameOver.conclusion.unknown`, translateConclusion(message.synopsis.conclusion))
-            
-            return conclusionString + '\n'
-                + message.synopsis.playerSynopses.map((synopsis, index) => 
-                    translate(`chatMessage.gameOver.player.won.${synopsis.won}`, encodeString(playerNames![index]))
-                        + ` (${synopsis.outlineAssignment + 1}: ${translateRoleOutline(roleList[synopsis.outlineAssignment], playerNames)}`
-                        + `: ${synopsis.crumbs.map(crumb => 
-                            translate("chatMessage.gameOver.player.crumb",
-                                crumb.insiderGroups.map(group => translate("chatGroup."+group+".icon")).join("|") || translate("chatGroup.all.icon"),
-                                translateWinCondition(crumb.winCondition), 
-                                translate(`role.${crumb.role}.name`)
-                            )
-                        ).join(" → ")}`
-                        + `)`
-                ).join('\n');
+            return translateGameOverConclusions(message.synopsis.conclusions) + '\n'
+                + message.synopsis.playerSynopses
+                    .map((synopsis, index) => 
+                        translate(`chatMessage.gameOver.player.won.${synopsis.won}`, encodeString(playerNames![index]))
+                            + ` (${synopsis.outlineAssignment.roleOutlineIndex + 1}: ${translateRoleOutline(roleList[synopsis.outlineAssignment.roleOutlineIndex], playerNames)}`
+                            + `: ${getPlayerSynopsisStates(synopsis)
+                                .map(crumb => 
+                                    translate("chatMessage.gameOver.player.crumb",
+                                        crumb.insiderGroups.map(group => translate("chatGroup."+group+".icon")).join("|") || translate("chatGroup.all.icon"),
+                                        translateWinCondition(crumb.winCondition), 
+                                        translate(`role.${crumb.role}.name`)
+                                    )
+                                )
+                                .join(" → ")}`
+                            + `)`
+                    ).join('\n');
         }
         case "playerForwardedMessage":
             return translate(`chatMessage.playerForwardedMessage`, encodeString(playerNames[message.forwarder]));
         case "fragileVestBreak":
-            console.log(playerNames);
             return translate(
                 `chatMessage.fragileVestBreak`,
                 translate("defense."+message.defense),
                 encodeString(playerNames[message.playerWithVest])
             );
+        case "cultSacrificeCount":
+            return translate(`chatMessage.cultSacrificeCount`, message.count);
         case "mercenaryYouAreAHit":
         case "deputyShotYou":
         case "mediumExists":
         case "youGuardedSomeone":
         case "youWereGuarded":
         case "revolutionaryWon":
-        case "jesterWon":
         case "wardblocked":
         case "roleBlocked":
         case "yourConvertFailed":
-        case "cultConvertsNext":
-        case "cultKillsNext":
         case "someoneSurvivedYourAttack":
         case "transported":
-        case "targetIsPossessionImmune":
         case "youSurvivedAttack":
         case "youArePoisoned":
-        case "doomsayerFailed":
-        case "doomsayerWon":
         case "silenced":
         case "brained":
         case "martyrFailed":
@@ -844,6 +907,7 @@ export function translateChatMessage(
         case "targetsMessage":
         case "psychicFailed":
         case "phaseFastForwarded":
+        case "pawnVisitedYou":
         case "invalidWhisper":
         case "politicianCountdownStarted":
         case "youAttackedSomeone":
@@ -858,8 +922,42 @@ export function translateChatMessage(
             return "FIXME: " + translate("chatMessage." + message);
     }
 }
+interface PlayerSynopsisState {
+    night: number | null,
+    role: Role,
+    winCondition: WinCondition,
+    insiderGroups: InsiderGroup[]
+}
+export function getPlayerSynopsisStates(playerSynopsis: PlayerSynopsis): PlayerSynopsisState[] {
+    const states: PlayerSynopsisState[] = [
+        { ...playerSynopsis.outlineAssignment, night: null }
+    ];
+    for (const crumb of playerSynopsis.crumbs) {
+        const previous = states.at(-1)!;
+        const modify = previous.night !== null && previous.night === crumb.night; 
+        const state = modify ? previous : { ...previous };
+        state.night = crumb.night;
+        if ("roleChange" in crumb)
+            state.role = crumb.roleChange
+        else if ("winConditionChange" in crumb)
+            state.winCondition = crumb.winConditionChange
+        else if ("insiderGroupChange" in crumb)
+            state.insiderGroups = crumb.insiderGroupChange
+        else {
+            // We probably don't care about what happened
+            continue;
+        }
+
+        if (!modify) {
+            states.push(state)
+        }
+    }
+    return states;
+}
+
 export type ChatMessageIndex = number;
 export type ChatMessage = {
+    nightResult?: boolean
     variant: ChatMessageVariant
     chatGroup: ChatGroup | null
 }
@@ -887,6 +985,9 @@ export type ChatMessageVariant = {
     type: "roleAssignment", 
     role: Role
 } | {
+    type: "gainedRoleAbility", 
+    role: Role
+} | {
     type: "playerDied", 
     grave: Grave
 } | {
@@ -907,17 +1008,8 @@ export type ChatMessageVariant = {
 } | {
     type: "gameOver"
     synopsis: {
-        playerSynopses: {
-            outlineAssignment: number // role outline index
-            crumbs: {
-                night: number | null,
-                role: Role,
-                winCondition: WinCondition,
-                insiderGroups: InsiderGroup[]
-            }[],
-            won: boolean
-        }[],
-        conclusion: Conclusion
+        playerSynopses: PlayerSynopsis[],
+        conclusions: Conclusion[]
     }
 } | {
     type: "playerWonOrLost",
@@ -935,6 +1027,9 @@ export type ChatMessageVariant = {
 } | 
 // Trial
 {
+    type: "votesHidden",
+    value: boolean
+} | {
     type: "trialInformation", 
     requiredVotes: number, 
     trialsLeft: number
@@ -972,7 +1067,7 @@ export type ChatMessageVariant = {
 } |
 // Role-specific
 {
-    type: "mayorRevealed", 
+    type: "playerEnfranchised", 
     playerIndex: PlayerIndex
 } | {
     type: "invalidWhisper"
@@ -996,10 +1091,6 @@ export type ChatMessageVariant = {
 } | {
     type: "yourConvertFailed"
 } | {
-    type: "cultConvertsNext"
-} | {
-    type: "cultKillsNext"
-} | {
     type: "mediumHauntStarted",
     medium: PlayerIndex,
     player: PlayerIndex
@@ -1011,7 +1102,7 @@ export type ChatMessageVariant = {
     type: "mediumExists"
 } | {
     type: "deputyKilled",
-    shotIndex: PlayerIndex
+    shot: PlayerIndex
 } | {
     type: "deputyShotYou"
 } | {
@@ -1059,7 +1150,7 @@ export type ChatMessageVariant = {
     players: PlayerIndex[]
 } | {
     type: "spyBug", 
-    roles: Role[]
+    visitTags: VisitTag[]
 } | {
     type: "trackerResult",
     players: PlayerIndex[]
@@ -1079,6 +1170,12 @@ export type ChatMessageVariant = {
     type: "auditorResult",
     outlineIndex: number,
     result: AuditorResult,
+} | {
+    type: "dreamwalkerResult",
+    result: Role[],
+} | {
+    type: "dreamwalkerTarget",
+    target: PlayerIndex,
 } | {
     type: "engineerVisitorsRole",
     role: Role
@@ -1124,15 +1221,13 @@ export type ChatMessageVariant = {
     player: PlayerIndex
     role: Role,
     visitedBy: PlayerIndex[],
-    visited: PlayerIndex[]
+    visited: PlayerIndex[],
+    winCondition: WinCondition
 } | {
     type: "ambusherCaught",
     ambusher: PlayerIndex
 } | {
-    type: "targetIsPossessionImmune"
-} | {
-    type: "youWerePossessed",
-    immune: boolean
+    type: "youWerePossessed"
 } | {
     type: "targetHasRole",
     role: Role
@@ -1151,8 +1246,6 @@ export type ChatMessageVariant = {
     trackedPlayer: PlayerIndex
     players: PlayerIndex[]
 } | {
-    type: "jesterWon"
-} | {
     type: "wildcardConvertFailed",
     role: Role
 } | {
@@ -1161,10 +1254,6 @@ export type ChatMessageVariant = {
     type: "chronokaiserSpeedUp"
     percent: number
 } | {
-    type: "doomsayerFailed"
-} | {
-    type: "doomsayerWon"
-} | {
     type: "mercenaryHits",
     roles: Role[]
 } | {
@@ -1172,6 +1261,8 @@ export type ChatMessageVariant = {
     hit: boolean
 } | {
     type: "mercenaryYouAreAHit"
+} | {
+    type: "pawnVisitedYou"
 } | {
     type: "kiraResult",
     result: {
@@ -1185,28 +1276,44 @@ export type ChatMessageVariant = {
     type: "martyrRevealed",
     martyr: PlayerIndex
 } | {
-    type: "addedToNiceList"
-} | {
-    type: "nextSantaAbility"
-    ability: "nice" | "naughty"
-} | {
     type: "nextKrampusAbility",
     ability: "doNothing" | "kill"
 } | {
-    type: "addedToNaughtyList"
-} | {
-    type: "santaAddedPlayerToNaughtyList",
-    player: PlayerIndex
-} | {
     type: "werewolfTracked"
+} | {
+    type: "cultSacrificeCount",
+    count: number
 }
 
 export type MessageSender = {
     type: "player", 
     player: PlayerIndex
 } | {
+    type: "spectator",
+    name: string
+} | {
     type: "livingToDead",
     player: PlayerIndex,
 } | {
     type: "jailor" | "reporter"
+}
+
+function translateGameOverConclusions(conclusions: Conclusion[]): string {
+    if (conclusions.length === 1) {
+        const conclusion = conclusions[0];
+        return translateChecked(`chatMessage.gameOver.conclusion.${conclusion}`)
+            ?? translate(`chatMessage.gameOver.conclusion.unknown`, translateConclusion(conclusion));
+    }
+
+    // The nice list paired with one other conclusion can have its own message
+    if (conclusions.length === 2 && conclusions.includes("niceList")) {
+        const other = conclusions.find(conclusion => conclusion !== "niceList")!;
+        const special = translateChecked(`chatMessage.gameOver.conclusions.niceList.${other}`);
+        if (special !== null) return special;
+    }
+
+    return translate(
+        "chatMessage.gameOver.conclusions.multiple",
+        conclusions.map(conclusion => translateConclusion(conclusion)).join(", ")
+    );
 }

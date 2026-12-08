@@ -138,6 +138,11 @@ impl<K, V> VecMap<K, V> where K: Eq {
     pub fn shuffle<R: Rng + ?Sized>(&mut self, rng: &mut R){
         self.vec.shuffle(rng);
     }
+    pub fn sort(&mut self)
+        where K: Ord + Clone
+    {
+        self.vec.sort_by_key(|(k, _)|k.clone());
+    }
 }
 
 impl<K, V> PartialEq for VecMap<K, V> where K: Eq, V: Eq {
@@ -178,8 +183,6 @@ impl<'de, K, V> Deserialize<'de> for VecMap<K, V> where K: Eq, K: Deserialize<'d
         Ok(VecMap { vec })
     }
 }
-
-
 
 
 

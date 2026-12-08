@@ -1,3 +1,4 @@
+import { VOICE } from "../voice/voiceManager";
 
 import { createPlayer } from "./gameState";
 import { ANCHOR_CONTROLLER, chatMessageToAudio } from "./../menu/Anchor";
@@ -22,6 +23,8 @@ import StartMenu from "../menu/main/StartMenu";
 import ListMap from "../ListMap";
 import { controllerIdToLinkWithPlayer, sortControllerIdCompare } from "./controllerInput";
 import { getNamesForPlayerPoolFromLobbyClients } from "../components/gameModeSettings/OutlineSelector";
+import GameResults from "../menu/lobby/GameResults";
+import { onServerVersion } from "./version";
 
 function sendDefaultName() {
     const defaultName = loadSettingsParsed().defaultName;
@@ -31,15 +34,24 @@ function sendDefaultName() {
 } 
 
 export default function messageListener(packet: ToClientPacket){
-    console.log(JSON.stringify(packet, null, 2));
+    if (packet.type !== "voiceSession") console.log(JSON.stringify(packet, null, 2));
 
     switch(packet.type) {
+        case "voiceEnabled":
+            VOICE.setRoomEnabled(packet.enabled);
+        break;
+        case "voiceSession":
+            VOICE.setSession(packet.session);
+        break;
         case "pong":
             if (GAME_MANAGER.state.stateType !== "disconnected") {
                 GAME_MANAGER.server.sendPacket({
                     type: "ping"
                 });
             }
+        break;
+        case "serverVersion":
+            onServerVersion(packet.version);
         break;
         case "rateLimitExceeded":
             ANCHOR_CONTROLLER?.pushErrorCard({ title: translate("notification.rateLimitExceeded"), body: "" });
@@ -152,6 +164,7 @@ export default function messageListener(packet: ToClientPacket){
                 if (packet.hosts.includes(GAME_MANAGER.state.myId ?? -1)) {
                     if (GAME_MANAGER.state.host === null) {
                         GAME_MANAGER.state.host = {
+                            fastForward: { type: "none" },
                             clients: new ListMap()
                         }
                     }
@@ -192,6 +205,10 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "lobby")
                 GAME_MANAGER.state.myId = packet.playerId;
         break;
+        case "yourSpectatorName":
+            if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "spectator")
+                GAME_MANAGER.state.clientState.name = packet.name;
+        break;
         case "yourPlayerIndex":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
                 GAME_MANAGER.state.clientState.myIndex = packet.playerIndex;
@@ -205,24 +222,15 @@ export default function messageListener(packet: ToClientPacket){
         break;
         case "lobbyClients":
             if(GAME_MANAGER.state.stateType === "lobby"){
-                const oldMySpectator = GAME_MANAGER.state.players.get(GAME_MANAGER.state.myId!)?.clientType.type === "spectator";
 
                 GAME_MANAGER.state.players = new ListMap();
                 for(const [clientId, lobbyClient] of packet.clients){
                     GAME_MANAGER.state.players.insert(clientId, lobbyClient);
                 }
-                const newMySpectator = GAME_MANAGER.state.players.get(GAME_MANAGER.state.myId!)?.clientType.type === "spectator";
-
-                
-                if (oldMySpectator && !newMySpectator){
-                    sendDefaultName();
-                }
-
-                // Recompute keyword data, since player names are keywords.
+                // Recompute keyword data, since player and spectator names are keywords.
                 computePlayerKeywordDataForLobby(
                     Array.from(GAME_MANAGER.state.players.values())
-                        .filter(client => client.clientType.type === "player")
-                        .map(client => (client.clientType as { type: "player", name: string }).name)
+                        .map(client => client.clientType.name)
                 );
                 // Recompute keyword data, since role list entries are keywords.
                 const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)
@@ -232,6 +240,7 @@ export default function messageListener(packet: ToClientPacket){
         case "hostData":
             if (GAME_MANAGER.state.stateType === "game") {
                 GAME_MANAGER.state.host = {
+                    fastForward: packet.fastForward,
                     clients: new ListMap<number, GameClient>(packet.clients)
                 }
             } 
@@ -268,7 +277,10 @@ export default function messageListener(packet: ToClientPacket){
             break;
         case "backToLobby":
             GAME_MANAGER.setLobbyState();
-            ANCHOR_CONTROLLER?.setContent(<LobbyMenu/>);
+            ANCHOR_CONTROLLER?.setContent(<LobbyMenu />);
+        break;
+        case "gameResults":
+            ANCHOR_CONTROLLER?.setCoverCard(<GameResults playerSynopsis={packet.playerSynopsis} playerNames={packet.playerNames} conclusions={packet.conclusions} roleList={packet.roleList}/>);
         break;
         case "gamePlayers":
             if(GAME_MANAGER.state.stateType === "game"){
@@ -311,6 +323,11 @@ export default function messageListener(packet: ToClientPacket){
                 }
             }
         break;
+        case "randomSeed":
+            if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game") {
+                GAME_MANAGER.state.randomSeed = packet.randomSeed;
+            }
+        break;
         case "roleOutline":
             //role list entriy
             if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game") {
@@ -351,7 +368,7 @@ export default function messageListener(packet: ToClientPacket){
                 GAME_MANAGER.state.dayNumber = packet.dayNumber;
         
                 if(packet.phase.type === "briefing" && GAME_MANAGER.state.clientState.type === "player"){
-                    const role = GAME_MANAGER.state.clientState.roleState?.type;
+                    const role = GAME_MANAGER.state.clientState.myRole;
                     if(role !== undefined){
                         ANCHOR_CONTROLLER?.setCoverCard(<WikiArticle article={"role/"+role as WikiArticleLink}/>);
                     }
@@ -364,10 +381,12 @@ export default function messageListener(packet: ToClientPacket){
         break;
         case "playerAlive":
             if(GAME_MANAGER.state.stateType === "game"){
-                for(let i = 0; i < GAME_MANAGER.state.players.length && i < packet.alive.length; i++){
-                    GAME_MANAGER.state.players[i].alive = packet.alive[i];
-                }
-                GAME_MANAGER.state.players = [...GAME_MANAGER.state.players];
+                GAME_MANAGER.state.players = GAME_MANAGER.state.players.map((player, i) => {
+                    if (i < packet.alive.length && player.alive !== packet.alive[i]) {
+                        return { ...player, alive: packet.alive[i] };
+                    }
+                    return player;
+                });
             }
         break;
         case "playerVotes":
@@ -375,11 +394,13 @@ export default function messageListener(packet: ToClientPacket){
 
                 let listMapVotes = new ListMap<PlayerIndex, number>(packet.votesForPlayer);
 
-                for(let i = 0; i < GAME_MANAGER.state.players.length; i++){
+                GAME_MANAGER.state.players = GAME_MANAGER.state.players.map((player, i) => {
                     let numVoted = listMapVotes.get(i)??0;
-                    GAME_MANAGER.state.players[i].numVoted = numVoted;
-                }
-                GAME_MANAGER.state.players = [...GAME_MANAGER.state.players];
+                    if (player.numVoted !== numVoted) {
+                        return { ...player, numVoted };
+                    }
+                    return player;
+                });
             }
         break;
         case "yourSendChatGroups":
@@ -413,33 +434,29 @@ export default function messageListener(packet: ToClientPacket){
         break;
         case "yourRoleLabels":
             if(GAME_MANAGER.state.stateType === "game"){
-                for (const player of GAME_MANAGER.state.players) {
-                    player.roleLabel = null;
-                }
-                for (const [key, value] of packet.roleLabels) { 
-                    if(
-                        GAME_MANAGER.state.players !== undefined && 
-                        GAME_MANAGER.state.players[key] !== undefined
-                    )
-                        GAME_MANAGER.state.players[key].roleLabel = value as Role;
-                }
-                GAME_MANAGER.state.players = [...GAME_MANAGER.state.players];
+                const roleLabelMap = new Map(packet.roleLabels);
+                GAME_MANAGER.state.players = GAME_MANAGER.state.players.map((player) => {
+                    const newRoleLabel = roleLabelMap.get(player.index) as Role ?? null;
+                    if (player.roleLabel !== newRoleLabel) {
+                        return { ...player, roleLabel: newRoleLabel };
+                    }
+                    return player;
+                });
             }
         break;
         case "yourPlayerTags":
             if(GAME_MANAGER.state.stateType === "game"){
-                for(let i = 0; i < GAME_MANAGER.state.players.length; i++){
-                    GAME_MANAGER.state.players[i].playerTags = [];
-                }
-
-                for(const [key, value] of packet.playerTags){
-                    if(
-                        GAME_MANAGER.state.players !== undefined && 
-                        GAME_MANAGER.state.players[key] !== undefined
-                    )
-                        GAME_MANAGER.state.players[key].playerTags = value as Tag[];
-                }
-                GAME_MANAGER.state.players = [...GAME_MANAGER.state.players];
+                const playerTagsMap = new Map(packet.playerTags);
+                GAME_MANAGER.state.players = GAME_MANAGER.state.players.map((player) => {
+                    const newPlayerTags = playerTagsMap.get(player.index) as Tag[] ?? [];
+                    // Check if tags array has changed
+                    const tagsChanged = player.playerTags.length !== newPlayerTags.length ||
+                        player.playerTags.some((tag, idx) => tag !== newPlayerTags[idx]);
+                    if (tagsChanged) {
+                        return { ...player, playerTags: newPlayerTags };
+                    }
+                    return player;
+                });
             }
         break;
         case "yourNotes":
@@ -451,13 +468,26 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
                 GAME_MANAGER.state.clientState.crossedOutOutlines = packet.crossedOutOutlines;
         break;
-        case "yourDeathNote":
+        case "yourCrossedOutRoles":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
-                GAME_MANAGER.state.clientState.deathNote = packet.deathNote ?? "";
+                GAME_MANAGER.state.clientState.crossedOutRoles = packet.crossedOutRoles;
         break;
-        case "yourRoleState":
+        case "yourCallingCard":
+            if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
+                GAME_MANAGER.state.clientState.callingCard = packet.callingCard ?? "";
+        break;
+        case "yourRole":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player"){
-                GAME_MANAGER.state.clientState.roleState = packet.roleState;
+                GAME_MANAGER.state.clientState.myRole = packet.role;
+            }
+        break;
+        case "abilityState":
+            if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player"){
+                if(packet.abilityState !== null){
+                    GAME_MANAGER.state.clientState.abilityStates.insert(packet.abilityId, packet.abilityState);
+                }else{
+                    GAME_MANAGER.state.clientState.abilityStates.delete(packet.abilityId);
+                }
             }
         break;
         case "yourVoteFastForwardPhase":

@@ -1,12 +1,12 @@
-import { PhaseType, PlayerIndex, PhaseTimes, Tag, LobbyClientID, ChatGroup, PhaseState, LobbyClient, InsiderGroup, GameClient, UnsafeString, FastForwardSetting } from "./gameState.d"
+import { VoiceSession } from "../voice/types";
+import { PhaseType, PlayerIndex, PhaseTimes, Tag, LobbyClientID, ChatGroup, PhaseState, LobbyClient, InsiderGroup, GameClient, UnsafeString, FastForwardSetting, WinCondition, Conclusion } from "./gameState.d"
 import { Grave, GraveIndex } from "./graveState"
 import { ChatMessage, ChatMessageIndex } from "../components/ChatMessage"
 import { RoleList, RoleOutline } from "./roleListState.d"
-import { Role, RoleState } from "./roleState.d"
-import { DoomsayerGuess } from "../menu/game/gameScreenContent/AbilityMenu/RoleSpecificMenus/LargeDoomsayerMenu"
+import { AbilityID, Role, RoleState } from "./roleState.d"
 import { KiraGuess } from "../menu/game/gameScreenContent/AbilityMenu/ControllerSelectionTypes/KiraSelectionMenu"
 import { ControllerInput, ControllerID, SavedController } from "./controllerInput"
-import ListMap, { ListMapData } from "../ListMap"
+import { ListMapData } from "../ListMap"
 import { ModifierID, ModifierState } from "./modifiers"
 
 export type LobbyPreviewData = {
@@ -16,9 +16,19 @@ export type LobbyPreviewData = {
 }
 
 export type ToClientPacket = {
+    type: "voiceEnabled",
+    enabled: boolean
+} | {
+    type: "voiceSession",
+    session: VoiceSession | null
+} | {
     type: "pong",
 } | {
+    type: "serverVersion",
+    version: string
+} | {
     type: "hostData",
+    fastForward: FastForwardSetting,
     clients: ListMapData<LobbyClientID, GameClient>
 } | {
     type: "rateLimitExceeded",
@@ -53,6 +63,9 @@ export type ToClientPacket = {
     type: "yourPlayerIndex",
     playerIndex: PlayerIndex
 } | {
+    type: "yourSpectatorName",
+    name: UnsafeString
+} | {
     type: "yourFellowInsiders",
     fellowInsiders: PlayerIndex[]
 } | {
@@ -79,6 +92,9 @@ export type ToClientPacket = {
 } | {
     type: "roleList",
     roleList: RoleList,
+} | {
+    type: "randomSeed", 
+    randomSeed: number | null,
 } | {
     type: "roleOutline",
     index: number,
@@ -139,11 +155,21 @@ export type ToClientPacket = {
     type: "yourCrossedOutOutlines",
     crossedOutOutlines: number[]
 } | {
-    type: "yourDeathNote", 
-    deathNote: UnsafeString | null
+    type: "yourCrossedOutRoles",
+    crossedOutRoles: ListMapData<Role, UnsafeString>
 } | {
-    type: "yourRoleState",
-    roleState: RoleState
+    type: "yourCallingCard", 
+    callingCard: UnsafeString | null
+} | {
+    type: "yourRole",
+    role: Role    
+} | {
+//     type: "yourRoleState",
+//     roleState: RoleState
+// } | {
+    type: "abilityState",
+    abilityId: AbilityID,
+    abilityState: RoleState | null
 } | {
     type: "yourVoteFastForwardPhase",
     fastForward: FastForwardSetting
@@ -161,11 +187,44 @@ export type ToClientPacket = {
     type: "gameOver",
     reason: string
 } | {
+    type: "gameResults",
+    playerNames: string[],
+    conclusions: Conclusion[],
+    roleList: RoleList,
+    playerSynopsis: PlayerSynopsis
+} | {
     type: "yourPitchforkVote",
     player: PlayerIndex | null
 }
 
+export type PlayerSynopsis = {
+    outlineAssignment: {
+        role: Role,
+        winCondition: WinCondition,
+        insiderGroups: InsiderGroup[],
+        roleOutlineIndex: number,
+        player: PlayerIndex
+    }
+    latestAlibi: string,
+    crumbs: SynopsisCrumb[],
+    index: number,
+    won: boolean
+}
+
+export type SynopsisCrumb = {
+    night: number | null,
+} & (
+    | { roleChange: Role, }
+    | { winConditionChange: WinCondition, }
+    | { insiderGroupChange: InsiderGroup[] }
+    | { died: null, }
+    | { grave: Grave, }
+)
+
 export type ToServerPacket = {
+    type: "setVoiceEnabled",
+    enabled: boolean
+} | {
     type: "ping",
 } | {
     type: "lobbyListRequest",
@@ -211,6 +270,9 @@ export type ToServerPacket = {
     type: "setRoleList", 
     roleList: RoleList,
 } | {
+    type: "setRandomSeed", 
+    randomSeed: number | null,
+} | {
     type: "setRoleOutline", 
     index: number,
     roleOutline: RoleOutline
@@ -240,14 +302,23 @@ export type ToServerPacket = {
 } |
 // Game
 {
+    type: "sendSpectatorMessage",
+    text: string
+} | {
     type: "saveNotes", 
     notes: string[]
 } | {
     type: "saveCrossedOutOutlines",
     crossedOutOutlines: number[]
 } | {
-    type: "saveDeathNote", 
-    deathNote: string | null
+    type: "setCrossedOutRole",
+    role: Role,
+    reason: string | null
+} | {
+    type: "restoreCrossedOutRoles"
+} | {
+    type: "saveCallingCard", 
+    callingCard: string | null
 } | {
     type: "leave",
 } | {
@@ -256,13 +327,6 @@ export type ToServerPacket = {
 } | {
     type: "setKiraGuess",
     guesses: [PlayerIndex, KiraGuess][]
-} | {
-    type: "setDoomsayerGuess",
-    guesses: [
-        [number, DoomsayerGuess],
-        [number, DoomsayerGuess],
-        [number, DoomsayerGuess]
-    ]
 } | {
     type: "setConsortOptions",
     roleblock: boolean,
@@ -282,6 +346,7 @@ export type ToServerPacket = {
     type: "hostForceEndGame",
 } | {
     type: "hostForceSkipPhase",
+    fastForward: FastForwardSetting,
 } | {
     type: "hostForceSetPlayerName",
     id: number,

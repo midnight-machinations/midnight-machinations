@@ -1,16 +1,5 @@
-
 use serde::Serialize;
-
-use crate::game::attack_power::AttackPower;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::{attack_power::DefensePower, game_conclusion::GameConclusion};
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::{ControllerID, ControllerParametersMap, Role, RoleState, RoleStateImpl};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -22,15 +11,13 @@ pub struct Vigilante {
 #[serde(rename_all = "camelCase")]
 #[serde(tag = "type")]
 pub enum VigilanteState{
-    NotLoaded,
     Loaded{bullets: u8},
-    WillSuicide,
-    Suicided,
+    KilledTownie,
 }
 
 impl Default for Vigilante {
     fn default() -> Self {
-        Self { state: VigilanteState::NotLoaded }
+        Self { state: VigilanteState::Loaded { bullets: 0 } }
     }
 }
 
@@ -38,49 +25,36 @@ impl Default for Vigilante {
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Vigilante {
-    type ClientRoleState = Vigilante;
-    fn on_midnight(mut self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
-        match priority{
-            OnMidnightPriority::TopPriority => {
-                if VigilanteState::WillSuicide == self.state {
-                    actor_ref.try_night_kill_single_attacker(actor_ref, game, midnight_variables, GraveKiller::Suicide, AttackPower::ProtectionPiercing, false);
-                    self.state = VigilanteState::Suicided;
-                }
-            },
-            OnMidnightPriority::Kill => {
-            
-                match self.state {
-                    VigilanteState::Loaded { bullets } if bullets > 0 => {
-                        let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                        if let Some(visit) = actor_visits.first(){
+impl RoleStateTrait for Vigilante {
+    type ClientAbilityState = Vigilante;
+    fn new_state(game: &mut Game) -> Self {
+        Self { state: VigilanteState::Loaded { bullets: crate::game::role::common_role::standard_charges(game) } }
+    }
+    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority != OnMidnightPriority::Kill {return}
+        if game.day_number() <= 1 {return}
 
-                            let target_ref = visit.target;
+        if 
+            let VigilanteState::Loaded { bullets } = self.state &&
+            bullets > 0 &&
+            let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Vigilante)
+        {
+            let killed = NightAttack::new()
+                .attackers([actor_ref])
+                .grave_killer(Role::Vigilante)
+                .attack(game, midnight_variables, target_ref);
+            self.state = VigilanteState::Loaded { bullets: bullets.saturating_sub(1) };
 
-                            let killed = target_ref.try_night_kill_single_attacker(actor_ref, game, midnight_variables, GraveKiller::Role(Role::Vigilante), AttackPower::Basic, false);
-                            self.state = VigilanteState::Loaded { bullets: bullets.saturating_sub(1) };
-
-                            if killed && target_ref.win_condition(game).is_loyalist_for(GameConclusion::Town) {
-                                self.state = VigilanteState::WillSuicide;
-                            }                            
-                        }
-                    }       
-
-                    VigilanteState::NotLoaded => {
-                        self.state = VigilanteState::Loaded { bullets: crate::game::role::common_role::standard_charges(game) };
-                    }
-
-                    _ => {},
-                    
-                }
-            },
-            _ => {}
+            if killed && target_ref.win_condition(game).is_loyalist_for(GameConclusion::Town) {
+                self.state = VigilanteState::KilledTownie;
+            }
         }
-    actor_ref.set_role_state(game, RoleState::Vigilante(self));
+        
+        actor_ref.edit_role_ability_helper(game, self);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let can_shoot = if let VigilanteState::Loaded { bullets } = &self.state {
-            *bullets >=1
+            *bullets >=1 && game.day_number() > 1
         } else {
             false
         };
@@ -92,7 +66,7 @@ impl RoleStateImpl for Vigilante {
             .add_grayed_out_condition(!can_shoot)
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

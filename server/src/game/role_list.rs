@@ -233,7 +233,7 @@ impl RoleSet{
             RoleSet::Any => Role::values(),
             RoleSet::Town => 
                 vec![
-                    Role::Jailor, Role::Villager, Role::Drunk
+                    Role::Jailor, Role::Villager, Role::Drunk, Role::TownCommonWildcard
                 ].into_iter().chain(
                     RoleSet::TownCommon.get_roles()
                 ).collect(),
@@ -251,8 +251,8 @@ impl RoleSet{
                 vec_set![
                     Role::Detective, Role::Philosopher, Role::Gossip, 
                     Role::Psychic, Role::Auditor, Role::Spy, 
-                    Role::Lookout, Role::Tracker, Role::Snoop,
-                    Role::TallyClerk
+                    Role::Lookout, Role::Tracker, Role::Snoop, Role::Spotter,
+                    Role::TallyClerk, Role::Dreamwalker
                 ],
             RoleSet::TownProtective => 
                 vec_set![
@@ -262,19 +262,19 @@ impl RoleSet{
                 ],
             RoleSet::TownKilling => 
                 vec_set![
-                    Role::Vigilante, Role::Veteran, Role::Deputy, Role::Marksman, Role::Rabblerouser
+                    Role::Vigilante, Role::Veteran, Role::Deputy, Role::Slayer, Role::Marksman, Role::Rabblerouser
                 ],
             RoleSet::TownSupport => 
                 vec_set![
-                    Role::Medium, Role::Retributionist,
+                    Role::Medium,
                     Role::Transporter, Role::Porter,
-                    Role::Mayor, Role::Reporter,
-                    Role::Courtesan, Role::Escort,
-                    Role::Polymath
+                    Role::Mayor, Role::Nepotist, Role::Reporter,
+                    Role::Escort,
+                    Role::Polymath, Role::Employer, Role::Intern
                 ],
             RoleSet::Mafia =>
                 vec_set![
-                    Role::Goon, Role::MafiaSupportWildcard, Role::MafiaKillingWildcard
+                    Role::Goon, Role::Maverick, Role::MafiaSupportWildcard, Role::MafiaKillingWildcard
                 ].into_iter().chain(
                     RoleSet::MafiaKilling.get_roles()
                 ).chain(
@@ -282,32 +282,34 @@ impl RoleSet{
                 ).collect(),
             RoleSet::MafiaKilling => 
                 vec_set![
-                    Role::Godfather, Role::Counterfeiter,
+                    Role::Godfather, Role::Counterfeiter, Role::Necromancer,
                     Role::Impostor, Role::Recruiter,
                     Role::Mafioso
                 ],
             RoleSet::MafiaSupport => 
                 vec_set![
-                    Role::Blackmailer, Role::Cerenovous, Role::Informant, Role::Hypnotist, Role::Consort,
+                    Role::Blackmailer, Role::Pyrotechnician, Role::Cerenovous,
+                    Role::Informant, Role::Hypnotist, Role::Consort,
                     Role::Forger, Role::Framer, Role::Mortician, Role::Disguiser,
-                    Role::Necromancer, Role::Reeducator,
-                    Role::Ambusher
+                    Role::PropMaster, Role::Reeducator, Role::Ambusher
                 ],
             RoleSet::Minions => 
                 vec_set![
-                    Role::Witch, Role::Scarecrow, Role::Warper, Role::Kidnapper
+                    Role::Witch, Role::Scarecrow, Role::Warper, Role::Courtesan,
+                    Role::Kidnapper, Role::Pawn, Role::Tailor, Role::Lackey
                 ],
             RoleSet::Neutral =>
                 vec_set![
-                    Role::Jester, Role::Revolutionary, Role::Politician, Role::Doomsayer, Role::Mercenary,
-                    Role::Martyr, Role::Chronokaiser, Role::SantaClaus, Role::Krampus
+                    Role::Jester, Role::Revolutionary, Role::Politician, Role::Mercenary,
+                    Role::Martyr, Role::Chronokaiser, Role::SantaClaus
                 ],
             RoleSet::Fiends =>
                 vec_set![
                     Role::Arsonist, Role::Werewolf, Role::Ojo,
-                    Role::Puppeteer, Role::Pyrolisk, Role::Kira,
+                    Role::Puppeteer, Role::Pyrolisk, Role::Kira, Role::Lich,
                     Role::SerialKiller, Role::FiendsWildcard,
-                    Role::Spiral, Role::Warden, Role::Yer
+                    Role::Spiral, Role::Warden, Role::Juggernaut, Role::Yer,
+                    Role::Krampus
                 ],
             RoleSet::Cult =>
                 vec_set![

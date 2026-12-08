@@ -1,3 +1,5 @@
+import { ChatFilter } from "./chatFilter";
+import { VOICE } from "../voice/voiceManager";
 import { ANCHOR_CONTROLLER } from "./../menu/Anchor";
 import StartMenu from "./../menu/main/StartMenu";
 import GAME_MANAGER from "./../index";
@@ -75,11 +77,13 @@ export function createGameManager(): GameManager {
             if (lobbyState !== null && GAME_MANAGER.state.stateType === "game") {
                 GAME_MANAGER.state.roomCode = lobbyState.roomCode;
                 GAME_MANAGER.state.lobbyName = lobbyState.lobbyName;
+                GAME_MANAGER.state.randomSeed = lobbyState.randomSeed;
                 GAME_MANAGER.state.roleList = lobbyState.roleList;
                 GAME_MANAGER.state.phaseTimes = lobbyState.phaseTimes;
                 GAME_MANAGER.state.enabledRoles = lobbyState.enabledRoles;
                 if (lobbyState.players.get(lobbyState.myId!)?.ready === "host") {
                     GAME_MANAGER.state.host = {
+                        fastForward: { type: "none" },
                         clients: new ListMap()
                     };
                 }
@@ -87,10 +91,15 @@ export function createGameManager(): GameManager {
             }
         },
         setSpectatorGameState() {
+            // Keep the lobby name until the server sends yourSpectatorName.
+            const name = GAME_MANAGER.state.stateType === "lobby"
+                ? GAME_MANAGER.state.players.get(GAME_MANAGER.state.myId!)?.clientType.name ?? ""
+                : "";
             this.setGameState();
             if(GAME_MANAGER.state.stateType === "game")
                 GAME_MANAGER.state.clientState = {
-                    type: "spectator"
+                    type: "spectator",
+                    name
                 };
         },
         async setOutsideLobbyState() {
@@ -115,12 +124,9 @@ export function createGameManager(): GameManager {
             stateType: "disconnected"
         },
 
-        updateChatFilter(filter: PlayerIndex | null) {
+        updateChatFilter(filter: ChatFilter) {
             if(GAME_MANAGER.state.stateType === "game"){
-                GAME_MANAGER.state.chatFilter = filter===null?null:{
-                    type: "playerNameInMessage",
-                    player: filter
-                };
+                GAME_MANAGER.state.chatFilter = filter;
                 GAME_MANAGER.invokeStateListeners("filterUpdate");
             }
         },
@@ -294,6 +300,12 @@ export function createGameManager(): GameManager {
                 text: text
             });
         },
+        sendSendSpectatorMessagePacket(text) {
+            this.server.sendPacket({
+                type: "sendSpectatorMessage",
+                text: text
+            });
+        },
 
         sendSetLobbyNamePacket(name) {
             this.server.sendPacket({
@@ -347,6 +359,12 @@ export function createGameManager(): GameManager {
             this.server.sendPacket({
                 type: "setRoleList",
                 roleList: roleListEntries
+            });
+        },
+        sendSetRandomSeedPacket(randomSeed: number | null) {
+            this.server.sendPacket({
+                type: "setRandomSeed",
+                randomSeed: randomSeed
             });
         },
         sendSetRoleOutlinePacket(index: number, roleOutline: RoleOutline) {
@@ -415,10 +433,22 @@ export function createGameManager(): GameManager {
                 crossedOutOutlines: crossedOutOutlines
             });
         },
-        sendSaveDeathNotePacket(notes) {
+        sendSetCrossedOutRolePacket(role, reason) {
             this.server.sendPacket({
-                type: "saveDeathNote",
-                deathNote: notes.trim().length === 0 ? null : notes
+                type: "setCrossedOutRole",
+                role,
+                reason
+            });
+        },
+        sendRestoreCrossedOutRolesPacket() {
+            this.server.sendPacket({
+                type: "restoreCrossedOutRoles"
+            });
+        },
+        sendSaveCallingCardPacket(notes) {
+            this.server.sendPacket({
+                type: "saveCallingCard",
+                callingCard: notes.trim().length === 0 ? null : notes
             });
         },
         sendSendChatMessagePacket(text, block, controllingPlayer) {
@@ -526,12 +556,6 @@ export function createGameManager(): GameManager {
                 controllerInput: input
             });
         },
-        sendSetDoomsayerGuess(guesses) {
-            this.server.sendPacket({
-                type: "setDoomsayerGuess",
-                guesses: guesses
-            });
-        },
         sendSetConsortOptions(
             roleblock: boolean,
             youWereRoleblockedMessage: boolean,
@@ -571,9 +595,10 @@ export function createGameManager(): GameManager {
                 type: "hostForceEndGame"
             })
         },
-        sendHostSkipPhase() {
+        sendHostSkipPhase(fastForward) {
             this.server.sendPacket({
-                type: "hostForceSkipPhase"
+                type: "hostForceSkipPhase",
+                fastForward
             })
         },
         sendHostSetPlayerNamePacket(playerId, name) {
@@ -611,9 +636,9 @@ function createServer(){
         ws: null,
 
         open : () => {
-            let address = process.env.REACT_APP_WS_ADDRESS;
+            let address = import.meta.env.VITE_WS_ADDRESS;
             if(!address){
-                throw new Error("Missing env var REACT_APP_WS_ADDRES, make sure you defined it in .env");
+                throw new Error("Missing env var VITE_WS_ADDRESS, make sure you defined it in .env");
             }
             try {
                 Server.ws = new WebSocket(address);
@@ -638,7 +663,9 @@ function createServer(){
                 console.log("Connected to server.");
             };
             Server.ws.onclose = (event: CloseEvent)=>{
-                console.log("Disconnected from server.");
+                VOICE.clearSession();
+                // Losing the game socket also drops voice.
+                console.log(`${new Date().toISOString()} Disconnected from server.`, { code: event.code, reason: event.reason, wasClean: event.wasClean });
                 completePromise(false);
                 GAME_MANAGER.invokeStateListeners("connectionClosed");
                 if (Server.ws === null) return; // We closed it ourselves
@@ -676,6 +703,7 @@ function createServer(){
         },
 
         close : ()=>{
+            VOICE.clearSession();
             if(Server.ws === null) return;
             
             Server.ws.close();

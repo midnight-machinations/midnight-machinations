@@ -5,7 +5,6 @@ pub mod phase;
 pub mod player;
 pub mod chat;
 pub mod role;
-pub mod visit;
 pub mod verdict;
 pub mod role_list;
 pub mod role_list_generation;
@@ -22,29 +21,37 @@ pub mod role_outline_reference;
 pub mod controllers;
 pub mod room_state;
 pub mod new_game;
+pub mod abilities_component;
+pub mod abilities;
+pub mod prelude;
 
 use std::collections::VecDeque;
 use std::time::Instant;
+use crate::game::abilities_component::Abilities;
+use crate::game::chat::PlayerChatGroups;
+use crate::game::components::blocked::BlockedComponent;
 use crate::game::components::fast_forward::FastForwardComponent;
+use crate::game::components::hide_votes_message::HideVotesMessage;
+use crate::game::components::pitchfork_item::PitchforkItemComponent;
+use crate::game::components::role::RoleComponent;
+use crate::game::components::role_reveal::RevealedPlayersComponent;
 use crate::game::controllers::Controllers;
 use crate::game::modifiers::ModifierID;
 use controllers::ControllerID;
 use controllers::PlayerListSelection;
 use components::confused::Confused;
-use components::drunk_aura::DrunkAura;
-use components::enfranchise::Enfranchise;
+use components::enfranchise::EnfranchiseComponent;
 use components::forfeit_vote::ForfeitNominationVote;
 use components::mafia::Mafia;
-use components::pitchfork::Pitchfork;
 use components::mafia_recruits::MafiaRecruits;
 use components::poison::Poison;
 use components::detained::Detained;
 use components::insider_group::InsiderGroups;
 use components::silenced::Silenced;
-use components::syndicate_gun_item::SyndicateGunItem;
 use components::synopsis::SynopsisTracker;
 use components::tags::Tags;
 use components::verdicts_today::VerdictsToday;
+use rand::rngs::SmallRng;
 use serde::Serialize;
 use crate::client_connection::ClientConnection;
 use crate::game::chat::ChatComponent;
@@ -85,11 +92,11 @@ use self::verdict::Verdict;
 
 pub struct Game {
     room_name: String,
-    clients: VecMap<RoomClientID, GameClient>,
+    pub(crate) clients: VecMap<RoomClientID, GameClient>,
     pub settings : Settings,
 
     pub spectators: Vec<Spectator>,
-    pub spectator_chat_messages: Vec<ChatMessageVariant>,
+    pub spectator_chat_messages: Vec<ChatMessage>,
 
     /// indexed by role outline reference
     pub assignments: Assignments,
@@ -101,29 +108,36 @@ pub struct Game {
     
     /// Whether the game is still updating phase times
     pub ticking: bool,
+    pub rng: SmallRng,
     
     
     //components with data
+    pub hide_votes_message: HideVotesMessage,
+    pub player_chat_groups: PlayerChatGroups,
+    pub revealed_players: RevealedPlayersComponent,
     pub graves: Graves,
     pub controllers: Controllers,
-    syndicate_gun_item: SyndicateGunItem,
+    pub abilities: Abilities,
     pub cult: Cult,
     pub mafia: Mafia,
     pub puppeteer_marionette: PuppeteerMarionette,
     pub mafia_recruits: MafiaRecruits,
     pub verdicts_today: VerdictsToday,
-    pub pitchfork: Pitchfork,
+    pub blocked: BlockedComponent,
+    pub pitchfork_item: PitchforkItemComponent,
     pub poison: Poison,
     pub insider_groups: InsiderGroups,
     pub detained: Detained,
     pub confused: Confused,
-    pub drunk_aura: DrunkAura,
     pub synopsis_tracker: SynopsisTracker,
     pub tags: Tags,
     pub silenced: Silenced,
+    pub enfranchise: EnfranchiseComponent,
     pub fragile_vests: FragileVestsComponent,
     pub win_condition: WinConditionComponent,
+    pub role: RoleComponent,
     pub fast_forward: FastForwardComponent,
+    pub host_fast_forward: components::fast_forward::FastForwardSetting,
     pub chat_messages: ChatComponent
 }
 
@@ -149,10 +163,6 @@ pub enum GameOverReason {
 type Assignments = VecMap<PlayerReference, OutlineAssignment>;
 
 impl Game {
-    pub const DISCONNECT_TIMER_SECS: u16 = 60 * 2;
-
-    
-
     #[expect(clippy::cast_possible_truncation, reason = "Game can only have 255 players maximum")]
     pub fn num_players(&self) -> u8 {
         self.players.len() as u8
@@ -162,16 +172,13 @@ impl Game {
     pub fn count_verdict_votes(&self, player_on_trial: PlayerReference)->(u8,u8){
         let mut guilty = 0u8;
         let mut innocent = 0u8;
-        for player_ref in PlayerReference::all_players(self){
-            if !player_ref.alive(self) || player_ref == player_on_trial {
+        for player in PlayerReference::all_players(self){
+            if !player.alive(self) || player == player_on_trial {
                 continue;
             }
-            let mut voting_power = 1u8;
-            if Enfranchise::enfranchised(self, player_ref) {
-                voting_power = voting_power.saturating_add(2);
-            }
+            let voting_power = EnfranchiseComponent::voting_power(self, player);
             
-            match player_ref.verdict(self) {
+            match player.verdict(self) {
                 Verdict::Innocent => innocent = innocent.saturating_add(voting_power),
                 Verdict::Abstain => {},
                 Verdict::Guilty => guilty = guilty.saturating_add(voting_power),
@@ -180,8 +187,7 @@ impl Game {
         (guilty, innocent)
     }
     
-    /// this is sent to the players whenever this function is called
-    fn create_voted_player_map(&self) -> VecMap<PlayerReference, u8> {
+    fn create_nominated_player_map(&self) -> VecMap<PlayerReference, u8> {
         let mut voted_player_votes: VecMap<PlayerReference, u8> = VecMap::new();
 
         for player in PlayerReference::all_players(self){
@@ -191,10 +197,7 @@ impl Game {
             let Some(&voted_player) = voted_players.first() else { continue };
             
 
-            let mut voting_power: u8 = 1;
-            if Enfranchise::enfranchised(self, player) {
-                voting_power = voting_power.saturating_add(2);
-            }
+            let voting_power: u8 = EnfranchiseComponent::voting_power(self, player);
 
             if let Some(num_votes) = voted_player_votes.get_mut(&voted_player) {
                 *num_votes = num_votes.saturating_add(voting_power);
@@ -213,7 +216,7 @@ impl Game {
 
         let &PhaseState::Nomination { trials_left, .. } = self.current_phase() else {return None};
 
-        let voted_player_votes = self.create_voted_player_map();
+        let voted_player_votes = self.create_nominated_player_map();
         self.send_player_votes();
 
         let mut voted_player = None;
@@ -232,8 +235,7 @@ impl Game {
         if start_trial_instantly && let Some(player_on_trial) = voted_player {
             PhaseStateMachine::next_phase(self, Some(PhaseState::Testimony {
                 trials_left: trials_left.saturating_sub(1), 
-                player_on_trial, 
-                nomination_time_remaining: self.phase_machine.get_time_remaining()
+                player_on_trial
             }));
         }
 
@@ -245,12 +247,14 @@ impl Game {
         votes >= self.nomination_votes_required()
     }
     pub fn nomination_votes_required(&self)->u8{
+        if self.modifier_settings().is_enabled(ModifierID::NoMajority) {return 0}
+
         #[expect(clippy::cast_possible_truncation, reason = "Game can only have max 255 players")]
         let eligible_voters = PlayerReference::all_players(self)
             .filter(|p| p.alive(self) && !ForfeitNominationVote::forfeited_vote(self, *p))
             .count() as u8;
 
-        if self.settings.modifiers.is_enabled(ModifierID::TwoThirdsMajority) {
+        if self.modifier_settings().is_enabled(ModifierID::TwoThirdsMajority) {
             // equivalent to x - (x - (x + 1)/3)/2 to prevent overflow issues
             eligible_voters
             .saturating_sub(
@@ -284,23 +288,23 @@ impl Game {
     }
 
     pub fn add_message_to_chat_group(&mut self, group: ChatGroup, variant: ChatMessageVariant){
-        let message = ChatMessage::new_non_private(variant.clone(), group.clone());
+        let message = ChatMessage::new_non_private(variant, group);
 
         for player_ref in group.all_players_in_group(self){
             player_ref.add_chat_message(self, message.clone());
             player_ref.send_chat_messages(self);
         }
 
-        if group == ChatGroup::All {
-            self.add_chat_message_to_spectators(variant);
+        if group == ChatGroup::All || group == ChatGroup::Spectator {
+            self.add_chat_message_to_spectators(message);
         }
     }
     pub fn add_messages_to_chat_group(&mut self, group: ChatGroup, messages: Vec<ChatMessageVariant>){
         for message in messages {
-            self.add_message_to_chat_group(group.clone(), message);
+            self.add_message_to_chat_group(group, message);
         }
     }
-    pub fn add_chat_message_to_spectators(&mut self, message: ChatMessageVariant){
+    pub fn add_chat_message_to_spectators(&mut self, message: ChatMessage){
         let new_idx = self.spectator_chat_messages.len();
         for spectator in self.spectators.iter_mut(){
             spectator.queued_chat_messages.push_back((new_idx, message.clone()));
@@ -379,9 +383,13 @@ impl Game {
     }
     
     fn resend_host_data(&self, connection: &ClientConnection) {
-        connection.send_packet(ToClientPacket::HostData { clients: self.clients.iter()
+        connection.send_packet(ToClientPacket::HostData { fast_forward: self.host_fast_forward.clone(), clients: self.clients.iter()
             .map(|(id, client)| {
                 (*id, HostDataPacketGameClient {
+                    name: match client.client_location {
+                        GameClientLocation::Player(player) => player.name(self).clone(),
+                        GameClientLocation::Spectator(spectator) => spectator.name(self),
+                    },
                     client_type: client.client_location.clone(),
                     connection: match client.client_location {
                         GameClientLocation::Player(player) => player.connection(self).clone(),
@@ -410,12 +418,25 @@ impl Game {
             ToClientPacket::PlayerVotes{
                 votes_for_player: 
                     if !HiddenNominationVotes::nomination_votes_are_hidden(self) {
-                        self.create_voted_player_map()
+                        self.create_nominated_player_map()
                     }else{
                         VecMap::new()
                     }
             }
         );
+    }
+
+    pub fn set_spectator_name(&mut self, spectator: SpectatorPointer, name: String) {
+        let taken_names = PlayerReference::all_players(self).map(|p| p.name(self).clone())
+            .chain(self.spectators.iter().enumerate()
+                .filter(|(index, _)| *index != usize::from(spectator.index()))
+                .map(|(_, s)| s.name.clone())).collect::<Vec<_>>();
+        let name = name_validation::sanitize_name(name, &taken_names);
+        if let Some(spectator_data) = spectator.deref_mut(self) {
+            spectator_data.name = name.clone();
+        }
+        spectator.send_packet(self, ToClientPacket::YourSpectatorName { name });
+        self.resend_host_data_to_all_hosts();
     }
 
     pub fn set_player_name(&mut self, player_ref: PlayerReference, name: String) {
@@ -425,6 +446,7 @@ impl Game {
             .collect();
 
         other_players.remove(player_ref.index() as usize);
+        other_players.extend(self.spectators.iter().map(|s| s.name.clone()));
         
         let new_name: String = name_validation::sanitize_name(name, &other_players);
 

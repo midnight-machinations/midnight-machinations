@@ -1,22 +1,5 @@
 use serde::Serialize;
-
-use crate::game::controllers::{AvailableIntegerSelection, AvailableStringSelection, RoleListSelection};
-use crate::game::attack_power::{AttackPower, DefensePower};
-use crate::game::chat::ChatMessageVariant;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::phase::PhaseType;
-use crate::game::player::PlayerReference;
-
-use crate::game::role_list::RoleSet;
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::godfather::Godfather;
-use super::{
-    ControllerID, ControllerParametersMap, GetClientRoleState, IntegerSelection, Role,
-    RoleStateImpl
-};
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*, role::godfather::Godfather};
 
 
 #[derive(Debug, Clone, Serialize)]
@@ -44,25 +27,21 @@ impl Default for Counterfeiter {
 pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Counterfeiter {
-    type ClientRoleState = ClientRoleState;
-    fn new_state(game: &Game) -> Self {
+impl RoleStateTrait for Counterfeiter {
+    type ClientAbilityState = ClientRoleState;
+    fn new_state(game: &mut Game) -> Self {
         Self{
             forges_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() <= 1 {return}
 
         match priority {
             OnMidnightPriority::Deception => {
                 if self.forges_remaining == 0 || chose_no_forge(game, actor_ref) {return}
-                
-                let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                let Some(visit) = actor_visits.first() else{return};
-
-                let target_ref = visit.target;
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Counterfeiter) else {return};
 
                 let fake_role = ControllerID::role(actor_ref, Role::Counterfeiter, 1)
                     .get_role_list_selection(game)
@@ -76,20 +55,17 @@ impl RoleStateImpl for Counterfeiter {
 
                 target_ref.set_night_grave_will(midnight_variables, fake_alibi);
 
-                actor_ref.set_role_state(game, Counterfeiter { 
+                actor_ref.edit_role_ability_helper(game, Counterfeiter { 
                     forges_remaining: self.forges_remaining.saturating_sub(1), 
                     forged_ref: Some(target_ref)
                 });
             },
             OnMidnightPriority::Kill => {
-                let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-                if let Some(visit) = actor_visits.first(){
-                    let target_ref = visit.target;
-            
-                    target_ref.try_night_kill_single_attacker(
-                        actor_ref, game, midnight_variables, GraveKiller::RoleSet(RoleSet::Mafia), AttackPower::Basic, false
-                    );
-                }
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Counterfeiter) else {return};
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(RoleSet::Mafia)
+                    .attack(game, midnight_variables, target_ref);
             },
             OnMidnightPriority::Investigative => {
                 if let Some(forged_ref) = self.forged_ref && forged_ref.night_died(midnight_variables) {
@@ -103,7 +79,7 @@ impl RoleStateImpl for Counterfeiter {
             _ => {}
         }
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -115,7 +91,7 @@ impl RoleStateImpl for Counterfeiter {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Counterfeiter, 0))
-                .single_player_selection_typical(actor_ref, false, false)
+                .single_player_selection_typical(actor_ref, chose_no_forge(game, actor_ref), true)
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(game.day_number() <= 1)
                 .build_map(),
@@ -123,7 +99,7 @@ impl RoleStateImpl for Counterfeiter {
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Counterfeiter, 1))
                 .single_role_selection_typical(game, |_|true)
-                .default_selection(RoleListSelection(vec!(Role::Counterfeiter)))
+                .default_selection(RoleListSelection(vec![Role::Counterfeiter]))
                 .add_grayed_out_condition(
                     self.forges_remaining == 0 ||
                     actor_ref.ability_deactivated_from_death(game)
@@ -150,7 +126,7 @@ impl RoleStateImpl for Counterfeiter {
         ])
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
-        actor_ref.set_role_state(game, Counterfeiter{
+        actor_ref.edit_role_ability_helper(game, Counterfeiter{
             forged_ref: None,
             ..self
         });
@@ -164,8 +140,8 @@ impl RoleStateImpl for Counterfeiter {
         ].into_iter().collect()
     }
 }
-impl GetClientRoleState<ClientRoleState> for Counterfeiter {
-    fn get_client_role_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
+impl GetClientAbilityState<ClientRoleState> for Counterfeiter {
+    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
         ClientRoleState{
             forges_remaining: self.forges_remaining
         }

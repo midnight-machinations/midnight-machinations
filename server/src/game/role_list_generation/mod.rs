@@ -1,12 +1,17 @@
 use std::collections::VecDeque;
 
-use rand::seq::SliceRandom;
+use rand::{rngs::SmallRng, seq::SliceRandom};
+use serde::{Deserialize, Serialize};
 
-use crate::{game::{components::{insider_group::InsiderGroupID, win_condition::WinCondition}, player::PlayerReference, role::Role, role_list::RoleOutlineOption, role_list_generation::criteria::{GenerationCriterion, GenerationCriterionResult}, role_outline_reference::RoleOutlineReference, settings::Settings}, vec_set::VecSet};
-
+use crate::{game::{prelude::*, role_list::RoleOutlineOption, role_outline_reference::RoleOutlineReference}, vec_set::VecSet};
 pub mod criteria;
+pub use criteria::{
+    GenerationCriterion,
+    GenerationCriterionResult
+};
 
 pub struct RoleListGenerator {
+    rng: SmallRng,
     settings: Settings,
     new_to_original_role_outline_indices_map: Vec<usize>,
     nodes: Vec<PartialOutlineListAssignmentNode>,
@@ -16,14 +21,15 @@ pub struct RoleListGenerator {
 impl RoleListGenerator {
 
     #[expect(clippy::indexing_slicing, reason = "Indices are guaranteed to be in-bounds")]
-    pub fn new(mut settings: Settings) -> RoleListGenerator {
+    pub fn new(mut settings: Settings, rng: &mut SmallRng) -> RoleListGenerator {
         let mut new_to_original_role_outline_indices_map: Vec<usize> = (0..settings.role_list.0.len()).collect();
-        new_to_original_role_outline_indices_map.shuffle(&mut rand::rng());
+        new_to_original_role_outline_indices_map.shuffle(rng);
         // Reorder according to the shuffled indices.
         settings.role_list.0 = new_to_original_role_outline_indices_map.iter().map(|&i| settings.role_list.0[i].clone()).collect();
 
         RoleListGenerator {
             settings,
+            rng: rng.clone(),
             new_to_original_role_outline_indices_map,
             nodes: Vec::new(),
             criteria: vec![
@@ -39,6 +45,7 @@ impl RoleListGenerator {
                 criteria::FILL_ALL_WIN_CONDITIONS,
                 criteria::FILL_ALL_INSIDER_GROUPS,
                 criteria::GAME_DOESNT_END_INSTANTLY,
+                criteria::NO_PLAYERS_INSTANTLY_ASCEND,
             ]
         }
     }
@@ -50,15 +57,7 @@ impl RoleListGenerator {
         // This is a list of indices of the nodes in self.nodes that we still need to visit.
         let mut nodes_to_visit = VecDeque::new();
         nodes_to_visit.push_back(0);
-        self.nodes.push(PartialOutlineListAssignmentNode {
-            assignments: vec![PartialOutlineAssignment {
-                outline_option: None,
-                role: None,
-                insider_groups: None,
-                win_condition: None,
-                player: None
-            }; self.settings.role_list.0.len()]
-        });
+        self.nodes.push(PartialOutlineListAssignmentNode::new(self.settings.role_list.0.len()));
         let mut seen = VecSet::new();
         let mut depth = 0;
 
@@ -132,7 +131,7 @@ impl RoleListGenerator {
         {
             let mut out = Vec::new();
 
-            neighbors_to_add.shuffle(&mut rand::rng());
+            neighbors_to_add.shuffle(&mut self.rng);
             for neighbor in neighbors_to_add {
                 out.push(self.nodes.len());
                 self.nodes.push(neighbor);
@@ -168,6 +167,19 @@ impl RoleListGenerator {
 pub struct PartialOutlineListAssignmentNode {
     pub assignments: Vec<PartialOutlineAssignment>
 }
+impl PartialOutlineListAssignmentNode {
+    pub fn new(player_count: usize)->Self{
+        PartialOutlineListAssignmentNode {
+            assignments: vec![PartialOutlineAssignment {
+                outline_option: None,
+                role: None,
+                insider_groups: None,
+                win_condition: None,
+                player: None
+            }; player_count]
+        }
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct PartialOutlineAssignment {
@@ -183,8 +195,10 @@ pub struct OutlineListAssignment {
     pub assignments: Vec<OutlineAssignment>
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct OutlineAssignment {
+    #[serde(rename = "roleOutlineIndex")]
     pub role_outline_reference: RoleOutlineReference,
     pub role: Role,
     pub insider_groups: VecSet<InsiderGroupID>,

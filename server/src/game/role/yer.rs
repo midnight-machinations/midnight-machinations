@@ -1,20 +1,5 @@
 use serde::Serialize;
-
-use crate::game::attack_power::AttackPower;
-use crate::game::chat::ChatMessageVariant;
-use crate::game::components::graves::grave::GraveKiller;
-use crate::game::components::night_visits::Visits;
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-
-use crate::game::components::win_condition::WinCondition;
-use crate::game::attack_power::DefensePower;
-use crate::game::player::PlayerReference;
-
-use crate::game::visit::Visit;
-
-use crate::game::Game;
-use super::{Role, RoleState, RoleStateImpl};
-use crate::game::controllers::*;
+use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -35,15 +20,15 @@ impl Default for Yer {
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 
-impl RoleStateImpl for Yer {
-    type ClientRoleState = Yer;
-    fn new_state(game: &Game) -> Self {
+impl RoleStateTrait for Yer {
+    type ClientAbilityState = Yer;
+    fn new_state(game: &mut Game) -> Self {
         Self{
             star_passes_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
-    fn on_midnight(mut self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
+    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() == 1 {return}
 
         let chose_to_convert = ControllerID::role(actor_ref, Role::Yer, 0)
@@ -51,20 +36,18 @@ impl RoleStateImpl for Yer {
             .map(|selection| selection.0)
             .unwrap_or(false);
 
-        if let Some(visit) = Visits::default_visit(game, midnight_variables, actor_ref) {
+        if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Yer) {
             let target_ref = visit.target;
 
             if !chose_to_convert {
                 if priority != OnMidnightPriority::Kill {return}
 
-                target_ref.try_night_kill_single_attacker(
-                    actor_ref,
-                    game,
-                    midnight_variables,
-                    GraveKiller::Role(Role::Yer),
-                    AttackPower::ArmorPiercing,
-                    true
-                );
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Yer)
+                    .power(AttackPower::ArmorPiercing)
+                    .leave_calling_card()
+                    .attack(game, midnight_variables, target_ref);
             } else {
                 if priority != OnMidnightPriority::Convert {return}
                 if self.star_passes_remaining == 0 {return}
@@ -91,16 +74,14 @@ impl RoleStateImpl for Yer {
                     old_role: target_ref.role(game),
                 })));
 
-                actor_ref.try_night_kill_single_attacker(
-                    actor_ref,
-                    game,
-                    midnight_variables,
-                    GraveKiller::Role(Role::Yer),
-                    AttackPower::ProtectionPiercing,
-                    true
-                );
+                NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Yer)
+                    .power(AttackPower::ProtectionPiercing)
+                    .leave_calling_card()
+                    .attack(game, midnight_variables, actor_ref);
 
-                actor_ref.set_role_state(game, self);
+                actor_ref.edit_role_ability_helper(game, self);
             }
         }
     }
@@ -121,7 +102,7 @@ impl RoleStateImpl for Yer {
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Yer, 2))
                 .single_role_selection_typical(game, |_|true)
-                .default_selection(RoleListSelection(vec!(self.old_role)))
+                .default_selection(RoleListSelection(vec![self.old_role]))
                 .add_grayed_out_condition(
                     self.star_passes_remaining == 0 ||
                     actor_ref.ability_deactivated_from_death(game) ||
@@ -131,7 +112,7 @@ impl RoleStateImpl for Yer {
                 .build_map()
         ])
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

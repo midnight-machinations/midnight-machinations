@@ -1,6 +1,6 @@
+import { ChatFilter } from "./chatFilter";
 import { WikiArticleLink } from "../components/WikiArticleLink";
 import ListMap from "../ListMap";
-import { DoomsayerGuess } from "../menu/game/gameScreenContent/AbilityMenu/RoleSpecificMenus/LargeDoomsayerMenu";
 import { ControllerInput } from "./controllerInput";
 import { PhaseType, PhaseTimes, PlayerIndex, State, Verdict, FastForwardSetting } from "./gameState.d";
 import { ToClientPacket, ToServerPacket } from "./packet";
@@ -29,7 +29,7 @@ export type GameManager = {
     
 
     state: State,
-    updateChatFilter(filter: PlayerIndex | null): void,
+    updateChatFilter(filter: ChatFilter): void,
 
     server: Server,
     listeners: StateListener[],
@@ -71,12 +71,14 @@ export type GameManager = {
     sendSetNamePacket(name: string): void;
     sendReadyUpPacket(ready: boolean): void;
     sendSendLobbyMessagePacket(text: string): void;
+    sendSendSpectatorMessagePacket(text: string): void;
     sendSetLobbyNamePacket(name: string): void;
     sendStartGamePacket(): Promise<boolean>;
     sendBackToLobbyPacket(): void;
     sendSetPhaseTimePacket(phase: PhaseType, time: number): void;
     sendSetPhaseTimesPacket(phaseTimeSettings: PhaseTimes): void;
     sendSetRoleListPacket(roleListEntries: RoleList): void;
+    sendSetRandomSeedPacket(randomSeed: number | null): void;
     sendSetRoleOutlinePacket(index: number, roleOutline: RoleOutline): void;
     sendSimplifyRoleListPacket(): void;
     
@@ -84,18 +86,16 @@ export type GameManager = {
     sendSaveWillPacket(will: string): void;
     sendSaveNotesPacket(notes: string[]): void;
     sendSaveCrossedOutOutlinesPacket(crossedOutOutlines: number[]): void;
-    sendSaveDeathNotePacket(notes: string): void;
+    /** Crosses out `role` in the game mode overview, or restores it if `reason` is null. */
+    sendSetCrossedOutRolePacket(role: Role, reason: string | null): void;
+    sendRestoreCrossedOutRolesPacket(): void;
+    sendSaveCallingCardPacket(notes: string): void;
     sendSendChatMessagePacket(text: string, block: boolean, controllingPlayer?: PlayerIndex): void;
     sendSendWhisperPacket(playerIndex: number, text: string, controllingPlayer?: PlayerIndex): void;
     sendEnabledRolesPacket(roles: Role[]): void;
     sendModifierSettingsPacket(modifiers: ListMap<ModifierID, ModifierState>): void;
 
     sendControllerInput(input: ControllerInput): void;
-    sendSetDoomsayerGuess(guesses: [
-        [number, DoomsayerGuess],
-        [number, DoomsayerGuess],
-        [number, DoomsayerGuess]
-    ]): void;
     sendSetConsortOptions(
         roleblock: boolean, 
         youWereRoleblockedMessage: boolean, 
@@ -109,7 +109,7 @@ export type GameManager = {
     sendVoteFastForwardPhase(fastForward: FastForwardSetting): void;
     sendHostDataRequest(): void;
     sendHostEndGamePacket(): void;
-    sendHostSkipPhase(): void;
+    sendHostSkipPhase(fastForward: FastForwardSetting): void;
     sendHostSetPlayerNamePacket(player_id: number, name: string): void;
 
     messageListener(serverMessage: ToClientPacket): void;

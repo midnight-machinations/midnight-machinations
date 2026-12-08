@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 
 use crate::{game::{
-    attack_power::AttackPower, chat::ChatMessageVariant, components::graves::grave::GraveKiller, event::{on_add_insider::OnAddInsider, on_midnight::{MidnightVariables, OnMidnight, OnMidnightPriority}, on_remove_insider::OnRemoveInsider}, game_conclusion::GameConclusion, player::PlayerReference, role::Role, Game
+    Game, attack_power::AttackPower, chat::ChatMessageVariant, components::attack::night_attack::NightAttack, event::{on_add_insider::OnAddInsider, on_midnight::{OnMidnight, OnMidnightFold, OnMidnightPriority}, on_remove_insider::OnRemoveInsider}, game_conclusion::GameConclusion, player::PlayerReference, role::Role
 }, vec_set::VecSet};
 
 use super::{insider_group::InsiderGroupID, tags::Tags, win_condition::WinCondition};
@@ -20,7 +20,7 @@ pub struct PuppeteerMarionette{
     marionettes: HashSet<PlayerReference>,
 }
 impl PuppeteerMarionette{
-    pub fn string(game: &mut Game, midnight_variables: &mut MidnightVariables, player: PlayerReference)->bool{
+    pub fn string(game: &mut Game, midnight_variables: &mut OnMidnightFold, player: PlayerReference)->bool{
         let mut puppeteer_marionette = game.puppeteer_marionette().clone();
 
         if player.role(game) == Role::Puppeteer {return false;}
@@ -32,13 +32,13 @@ impl PuppeteerMarionette{
         player.set_win_condition(game, WinCondition::GameConclusionReached { win_if_any: vec![GameConclusion::Fiends].into_iter().collect() });
 
         for fiend in PuppeteerMarionette::marionettes_and_puppeteer(game){
-            fiend.push_night_message(midnight_variables, ChatMessageVariant::PuppeteerPlayerIsNowMarionette{player: player.index()});
+            fiend.push_night_message(midnight_variables, ChatMessageVariant::PuppeteerPlayerIsNowMarionette{player});
         }
 
         true
     }
 
-    pub fn kill_marionettes(game: &mut Game, midnight_variables: &mut MidnightVariables){
+    pub fn kill_marionettes(game: &mut Game, midnight_variables: &mut OnMidnightFold){
         let marionettes = 
             game.puppeteer_marionette()
                 .marionettes
@@ -49,14 +49,19 @@ impl PuppeteerMarionette{
 
         PuppeteerMarionette::attack_players(game, midnight_variables, marionettes, AttackPower::ProtectionPiercing);
     }
-    fn attack_players(game: &mut Game, midnight_variables: &mut MidnightVariables, players: Vec<PlayerReference>, attack_power: AttackPower){
+    fn attack_players(game: &mut Game, midnight_variables: &mut OnMidnightFold, players: Vec<PlayerReference>, attack_power: AttackPower){
         
         let puppeteers: VecSet<_> = PlayerReference::all_players(game)
             .filter(|p|p.role(game)==Role::Puppeteer)
             .collect();
 
         for player in players{
-            player.try_night_kill(&puppeteers, game, midnight_variables,GraveKiller::Role(Role::Puppeteer), attack_power, true);
+            NightAttack::new()
+                .attackers(puppeteers.clone())
+                .grave_killer(Role::Puppeteer)
+                .power(attack_power)
+                .leave_calling_card()
+                .attack(game, midnight_variables, player);
         }
     }
 
@@ -90,7 +95,7 @@ impl PuppeteerMarionette{
     pub fn on_remove_insider(game: &mut Game, _event: &OnRemoveInsider, _fold: &mut (), _priority: ()){
         Tags::set_viewers(game, super::tags::TagSetID::PuppeteerMarionette, &InsiderGroupID::Puppeteer.players(game).clone());
     }
-    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut MidnightVariables, priority: OnMidnightPriority){
+    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
         if priority == OnMidnightPriority::Kill{
             PuppeteerMarionette::kill_marionettes(game, midnight_variables);
         }

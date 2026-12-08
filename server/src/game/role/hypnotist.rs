@@ -1,13 +1,5 @@
 use serde::Serialize;
-
-use crate::game::event::on_midnight::{MidnightVariables, OnMidnightPriority};
-use crate::game::{attack_power::DefensePower, chat::ChatMessageVariant};
-use crate::game::player::PlayerReference;
-
-
-use crate::game::visit::Visit;
-use crate::game::Game;
-use super::{ControllerID, ControllerParametersMap, Role, RoleState, RoleStateImpl};
+use crate::game::prelude::*;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -39,50 +31,44 @@ impl Default for Hypnotist {
 pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateImpl for Hypnotist {
-    type ClientRoleState = Hypnotist;
-    fn on_midnight(self, game: &mut Game, midnight_variables: &mut MidnightVariables, actor_ref: PlayerReference, priority: OnMidnightPriority) {
-
-        let actor_visits = actor_ref.untagged_night_visits_cloned(midnight_variables);
-        let Some(visit) = actor_visits.first() else {
-            return;
-        };
-        let target_ref = visit.target;
-        
+impl RoleStateTrait for Hypnotist {
+    type ClientAbilityState = Hypnotist;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Hypnotist) else {return};
 
         match priority {
             OnMidnightPriority::TopPriority => {
                 let mut hypnotist = self.clone();
                 hypnotist.ensure_at_least_one_message();
-                actor_ref.set_role_state(game, RoleState::Hypnotist(self));
+                actor_ref.edit_role_ability_helper(game, RoleState::Hypnotist(self));
             },
-            OnMidnightPriority::Roleblock => {
-                if self.roleblock {
-                    target_ref.roleblock(game, midnight_variables, false);
-                }
+            OnMidnightPriority::Roleblock if self.roleblock => {
+                target_ref.roleblock(game, midnight_variables, false);
             },
             OnMidnightPriority::Deception => {
-                if self.you_were_roleblocked_message {
-                    target_ref.push_night_message(midnight_variables, ChatMessageVariant::RoleBlocked);
-                }
-                if self.you_survived_attack_message {
-                    target_ref.push_night_message(midnight_variables, ChatMessageVariant::YouSurvivedAttack);
-                }
-                if self.you_were_guarded_message {
-                    target_ref.push_night_message(midnight_variables, ChatMessageVariant::YouWereGuarded);
-                }
-                if self.you_were_transported_message {
-                    target_ref.push_night_message(midnight_variables, ChatMessageVariant::Transported);
-                }
-                if self.you_were_possessed_message {
-                    if target_ref.role(game).possession_immune() {
-                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::YouWerePossessed { immune: true });
-                    } else {
-                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::YouWerePossessed { immune: false });
+                if actor_ref.night_blocked(midnight_variables) {
+                    if self.roleblock {
+                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::RoleBlocked);
                     }
-                }
-                if self.you_were_wardblocked_message {
-                    target_ref.push_night_message(midnight_variables, ChatMessageVariant::Wardblocked);
+                }else{
+                    if self.you_were_roleblocked_message {
+                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::RoleBlocked);
+                    }
+                    if self.you_survived_attack_message {
+                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::YouSurvivedAttack);
+                    }
+                    if self.you_were_guarded_message {
+                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::YouWereGuarded);
+                    }
+                    if self.you_were_transported_message {
+                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::Transported);
+                    }
+                    if self.you_were_possessed_message {
+                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::YouWerePossessed);
+                    }
+                    if self.you_were_wardblocked_message {
+                        target_ref.push_night_message(midnight_variables, ChatMessageVariant::Wardblocked);
+                    }
                 }
             },
             _ => {}
@@ -91,12 +77,12 @@ impl RoleStateImpl for Hypnotist {
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Hypnotist, 0))
-            .single_player_selection_typical(actor_ref, false, false)
+            .single_player_selection_typical(actor_ref, false, true)
             .night_typical(actor_ref)
-            .add_grayed_out_condition(false)
+            
             .build_map()
     }
-    fn convert_selection_to_visits(self, game: &Game, actor_ref: PlayerReference) -> Vec<Visit> {
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -109,7 +95,7 @@ impl RoleStateImpl for Hypnotist {
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
     }
-    fn on_player_roleblocked(self, _game: &mut Game, _midnight_variables: &mut MidnightVariables, _actor_ref: PlayerReference, _player: PlayerReference, _invisible: bool) {}
+    fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}
 }
 impl Hypnotist {
     pub fn ensure_at_least_one_message(&mut self){

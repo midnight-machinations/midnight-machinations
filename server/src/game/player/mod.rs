@@ -9,9 +9,9 @@ pub use player_reference::PlayerIndex;
 pub use player_reference::PlayerReference;
 
 use crate::{
-    vec_set::VecSet,
     client_connection::ClientConnection,
-    game::role::{Role, RoleState},
+    game::role::Role,
+    vec_map::VecMap,
     websocket_connections::connection::ClientSender,
 };
 
@@ -24,51 +24,43 @@ pub struct Player {
     connection: ClientConnection,
 
     name: String,
-    role_state: RoleState,
     alive: bool,
     notes: Vec<String>,
     crossed_out_outlines: Vec<u8>,
-    death_note: Option<String>,
-
-    role_labels: VecSet<PlayerReference>,
+    /// Roles the player has crossed out in the game mode overview, with the reason they gave.
+    crossed_out_roles: VecMap<Role, String>,
+    calling_card: Option<String>,
 }
 impl Player {
-    pub fn new(name: String, sender: ClientSender, role: Role) -> Self {
+    pub fn new(name: String, sender: ClientSender) -> Self {
         Self {
             connection: ClientConnection::Connected(sender),
 
             name,
-            role_state: role.default_state(),
             alive: true,
             notes: vec![],
             crossed_out_outlines: vec![],
-            death_note: None,
-
-            role_labels: VecSet::new(),
+            crossed_out_roles: VecMap::new(),
+            calling_card: None,
         }
     }
 }
 
 pub mod test {
-    use std::time::Duration;
-
-    use crate::{client_connection::ClientConnection, game::role::Role, vec_set::VecSet};
+    use crate::{client_connection::ClientConnection, vec_map::VecMap};
 
     use super::Player;
 
-    pub fn mock_player(name: String, role: Role) -> Player {
+    pub fn mock_player(name: String) -> Player {
         Player {
-            // Since `tick` is never called in tests, this will never decrement.
-            connection: ClientConnection::CouldReconnect { disconnect_timer: Duration::from_secs(1) },
+            connection: ClientConnection::CouldReconnect { disconnect_timer: None },
 
             name,
-            role_state: role.default_state(),
             alive: true,
             notes: vec![],
             crossed_out_outlines: vec![],
-            death_note: None,
-
-            role_labels: VecSet::new(),
+            crossed_out_roles: VecMap::new(),
+            calling_card: None,
         }
     }
 }
