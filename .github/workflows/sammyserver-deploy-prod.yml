@@ -30,13 +30,6 @@ jobs:
           done
           exit "$missing"
 
-      # Baked into the server, which sends it when a client connects. A client
-      # with a different version refreshes. The client is built and deployed by
-      # Cloudflare Pages, not by this workflow.
-      - name: Generate version string
-        id: version
-        run: echo "version=$(date -u +%Y-%m-%d)/${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-
       # 2. Log in to Docker Hub
       - name: Login to DockerHub
         uses: docker/login-action@v2
@@ -45,6 +38,9 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # 3. Build & push server image
+      # The version is the commit hash. The server sends it when a client
+      # connects, and a client with a different version refreshes. Cloudflare
+      # Pages builds the client from the same commit (see client/vite.config.ts).
       - name: Build and push server image
         uses: docker/build-push-action@v4
         with:
@@ -55,7 +51,7 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/midnightmachinations-server:latest
           build-args: |
             WS_ADDRESS=0.0.0.0:80
-            VERSION=${{ steps.version.outputs.version }}
+            VERSION=${{ github.sha }}
 
       - name: Set up Docker Buildx for voice cache
         uses: docker/setup-buildx-action@v4

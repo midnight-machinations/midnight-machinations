@@ -2,11 +2,19 @@ import { ANCHOR_CONTROLLER } from "../menu/Anchor";
 import translate from "./lang";
 
 /**
- * The version string of this build. Production deploys set it to
- * `<date>/<update number>` through `VITE_VERSION`. The server sends its own
- * version when we connect, and the two must match.
+ * The version string of this build: the commit hash in production (see
+ * vite.config.ts). The server sends its own version when we connect, and the
+ * two must match.
  */
 export const CLIENT_VERSION: string = import.meta.env.VITE_VERSION || "dev";
+
+/**
+ * The date this build was made, formatted for the user's locale, or null in
+ * the dev server. For display only: it plays no part in the version check.
+ */
+export const UPDATE_DATE: string | null = import.meta.env.VITE_UPDATE_DATE
+    ? new Date(import.meta.env.VITE_UPDATE_DATE).toLocaleDateString(undefined, { dateStyle: "long", timeZone: "UTC" })
+    : null;
 
 // Remembers which server version we last reloaded for, so a page that is still
 // stale after reloading (cached, or the new client isn't deployed yet) shows an
@@ -35,6 +43,6 @@ export function onServerVersion(serverVersion: string) {
 
     ANCHOR_CONTROLLER?.pushErrorCard({
         title: translate("notification.versionMismatch"),
-        body: translate("notification.versionMismatch.body", CLIENT_VERSION, serverVersion)
+        body: translate("notification.versionMismatch.body", CLIENT_VERSION.slice(0, 7), serverVersion.slice(0, 7))
     });
 }

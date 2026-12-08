@@ -1,10 +1,11 @@
 name: Deploy
 
-# Builds the production Docker images and checks the version plumbing, without
-# pushing or deploying anything. Runs only when something the deploy depends on
-# changes: the Dockerfiles, the deploy workflow, or a dependency manifest (the
-# images pin their own Rust and Node versions, so a dependency bump can break
-# the image build while the other checks pass).
+# Builds the production Docker images and the client the way Cloudflare Pages
+# does, and checks the version plumbing, without pushing or deploying anything.
+# Runs only when something the deploy depends on changes: the Dockerfiles, the
+# deploy workflow, the Vite config, or a dependency manifest (the images pin
+# their own Rust and Node versions, so a dependency bump can break the image
+# build while the other checks pass).
 
 on:
   push:
@@ -17,8 +18,7 @@ on:
       - 'server/dockerfile'
       - 'server/Cargo.toml'
       - 'server/Cargo.lock'
-      - 'client/dockerfile'
-      - 'client/.dockerignore'
+      - 'client/vite.config.ts'
       - 'client/package.json'
       - 'client/pnpm-lock.yaml'
       - 'client/pnpm-workspace.yaml'
@@ -38,8 +38,7 @@ on:
       - 'server/dockerfile'
       - 'server/Cargo.toml'
       - 'server/Cargo.lock'
-      - 'client/dockerfile'
-      - 'client/.dockerignore'
+      - 'client/vite.config.ts'
       - 'client/package.json'
       - 'client/pnpm-lock.yaml'
       - 'client/pnpm-workspace.yaml'
@@ -50,8 +49,8 @@ on:
       - 'voice/pnpm-workspace.yaml'
 
 env:
-  # Same shape as the deploy workflow's `<date>/<run number>`, including the slash.
-  VERSION: ci-check/${{ github.run_number }}
+  # The deploy workflow uses the commit hash, as does Cloudflare Pages.
+  VERSION: ${{ github.sha }}
 
 jobs:
   lint_workflows:
@@ -92,31 +91,27 @@ jobs:
         if: always()
         run: docker logs server || true
 
-  client_image:
-    name: Client Image
+  client_pages_build:
+    name: Client Pages Build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client
     steps:
       - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Cloudflare Pages sets CF_PAGES_COMMIT_SHA; vite.config.ts reads it.
       - name: Build
-        working-directory: ./client
-        run: |
-          docker build -f dockerfile \
-            --build-arg VITE_WS_ADDRESS=wss://wss.midnightmachinations.net \
-            --build-arg VERSION="$VERSION" \
-            -t midnightmachinations-client .
+        run: CF_PAGES_COMMIT_SHA="$VERSION" pnpm run build
       - name: Client bundle contains the version
-        run: |
-          docker run --rm --entrypoint sh midnightmachinations-client \
-            -c 'grep -rqF -- "$1" build/assets' _ "$VERSION"
-      - name: Client serves the page
-        run: |
-          docker run -d --name client -p 3000:3000 midnightmachinations-client
-          for _ in $(seq 1 30); do
-            if curl -fsS http://localhost:3000 > /dev/null; then exit 0; fi
-            sleep 1
-          done
-          docker logs client
-          exit 1
+        run: grep -rqF -- "$VERSION" build/assets
 
   voice_image:
     name: Voice Image
