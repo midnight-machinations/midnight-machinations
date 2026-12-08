@@ -43,7 +43,7 @@ To create a worktree that can run at the same time as other checkouts, use `scri
 
 ## Frontend
 
-- Components read game state through the hooks in `client/src/components/useHooks.tsx` (`useGameState`, `usePlayerState`, …) and pass values such as the player index down as arguments. Don't read `GAME_MANAGER.state` directly: hooks re-render when the state changes, and direct reads don't. Use `GAME_MANAGER` only to send packets or controller inputs, or where no hook can work, like code outside React.
+- Components read game state through the hooks in `client/src/components/useHooks.tsx` (`useGameState`, `usePlayerState`, …) and pass values such as the player index down as arguments. Don't read `GAME_MANAGER.state` directly: direct reads never re-render. A hook re-renders only on the packet types passed as its `events` argument; without them it reads the value once. Use `GAME_MANAGER` only to send packets or controller inputs, or where no hook can work, like code outside React.
 
 ## Guides
 
