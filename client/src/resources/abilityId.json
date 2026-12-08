@@ -582,5 +582,14 @@
         "midnight": false,
         "visible": false,
         "instant": true
+    },
+    "confessional": {
+        "midnight": false,
+        "visible": false
+    },
+    "submitConfessional": {
+        "midnight": false,
+        "visible": false,
+        "instant": true
     }
 }

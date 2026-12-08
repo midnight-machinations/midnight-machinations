@@ -5,7 +5,7 @@ use crate::{
 
 use super::{
     chat::{ChatGroup, ChatMessageVariant},
-    components::synopsis::SynopsisTracker,
+    components::{confessionals::Confessionals, synopsis::SynopsisTracker},
     phase::{PhaseState, PhaseStateMachine},
     Game, GameOverReason
 };
@@ -24,6 +24,7 @@ impl Game{
 
         PhaseStateMachine::next_phase(self, Some(PhaseState::Recess));
         self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { synopsis });
+        Confessionals::reveal(self);
         self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::Draw });
         
         self.ticking = false;

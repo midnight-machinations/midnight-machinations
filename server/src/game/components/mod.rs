@@ -35,3 +35,4 @@ pub mod blocked;
 pub mod ascend;
 pub mod possession;
 pub mod hide_votes_message;
+pub mod confessionals;

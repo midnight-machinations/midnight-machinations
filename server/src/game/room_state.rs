@@ -3,6 +3,7 @@ use super::event::on_tick::OnTick;
 use crate::client_connection::ClientConnection;
 use crate::game::chat::ChatGroup;
 use crate::game::chat::ChatMessageVariant;
+use crate::game::components::confessionals::Confessionals;
 use crate::game::components::synopsis::SynopsisTracker;
 use crate::game::event::on_game_ending::OnGameEnding;
 use crate::game::event::AsInvokable as _;
@@ -41,6 +42,7 @@ impl RoomState for Game {
             self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { 
                 synopsis: SynopsisTracker::get(self, vec_set![GameConclusion::Draw])
             });
+            Confessionals::reveal(self);
             self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::ReachedMaxDay });
             self.ticking = false;
             return RoomTickResult { close_room: !self.is_any_client_connected() };

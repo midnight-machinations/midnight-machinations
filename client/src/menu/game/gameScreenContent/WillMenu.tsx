@@ -12,6 +12,7 @@ import { DragAndDrop } from "../../../components/DragAndDrop";
 import { Button } from "../../../components/Button";
 import Icon from "../../../components/Icon";
 import StyledText from "../../../components/StyledText";
+import ConfessionalBox from "./ConfessionalBox";
 import "./willMenu.css";
 
 export function defaultAlibi(): string {
@@ -136,6 +137,7 @@ export default function WillMenu(): ReactElement {
                     }
                 }}
             ><Icon>add</Icon></Button>
+            <ConfessionalBox/>
         </section>
     </div>
 }

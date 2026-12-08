@@ -82,6 +82,22 @@ pub mod log {
     }
 }
 pub mod strings{
+    /// The most characters a chat message can have
+    pub const MAX_MESSAGE_CHARS: usize = 600;
+    /// The most lines a chat message can have
+    pub const MAX_MESSAGE_LINES: usize = 35;
+
+    /// Tidies and shortens player-written text the way chat messages are.
+    /// Returns `None` if nothing but whitespace is left.
+    pub fn tidy_message(text: &str) -> Option<String> {
+        let text = text.to_owned()
+            .trim_newline()
+            .trim_whitespace()
+            .truncate(MAX_MESSAGE_CHARS)
+            .truncate_lines(MAX_MESSAGE_LINES);
+        (!text.is_empty()).then_some(text)
+    }
+
     pub trait TidyableString {
         fn trim_whitespace(&self) -> Self;
         fn remove_newline(&self) -> Self;

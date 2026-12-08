@@ -6,7 +6,7 @@ use crate::{
             AvailableBooleanSelection, AvailableChatGroupSelection, AvailablePlayerListSelection, AvailableStringSelection, AvailableUnitSelection, BooleanSelection, ControllerID, ControllerParametersMap, PlayerListSelection, StringSelection
         }, event::{on_validated_ability_input_received::OnValidatedControllerInputReceived, on_whisper::OnWhisper, AsInvokable as _, Invokable as _}, player::PlayerReference, role::{Role, RoleState}, Game
     },
-    strings::TidyableString, vec_set::VecSet
+    strings::tidy_message, vec_set::VecSet
 };
 
 impl ChatComponent{
@@ -28,9 +28,7 @@ impl ChatComponent{
         let Some(StringSelection(text)) = ControllerID::chat(sender_player).get_string_selection(game).cloned() else {return};
         let Some(BooleanSelection(block)) = ControllerID::chat_is_block(sender_player).get_boolean_selection(game).cloned() else {return};
 
-        if text.replace(['\n', '\r'], "").trim().is_empty() {
-            return;
-        }
+        let Some(text) = tidy_message(&text) else { return };
         
         if let Some(chat_group) = sender_player.selected_send_chat_group(game){
             let message_sender = match chat_group {
@@ -56,7 +54,7 @@ impl ChatComponent{
                 chat_group,
                 ChatMessageVariant::Normal{
                     message_sender,
-                    text: text.trim_newline().trim_whitespace().truncate(600).truncate_lines(35), 
+                    text,
                     block
                 }
             );

@@ -1,7 +1,7 @@
 use crate::{
     game::{
         abilities::role_abilities::RoleAbility, abilities_component::{ability::Ability, ability_id::AbilityID}, chat::{ChatGroup, ChatMessageVariant, MessageSender}, components::{fast_forward::FastForwardComponent, synopsis::SynopsisTracker}, event::{AsInvokable as _, Invokable as _}, role::Role
-    }, lobby::{Lobby, lobby_client::LobbyClient}, log, packet::{ToClientPacket, ToServerPacket}, room::{RemoveRoomClientResult, RoomClientID, RoomState}, strings::TidyableString, vec_map::VecMap, websocket_connections::connection::ClientSender
+    }, lobby::{Lobby, lobby_client::LobbyClient}, log, packet::{ToClientPacket, ToServerPacket}, room::{RemoveRoomClientResult, RoomClientID, RoomState}, strings::tidy_message, vec_map::VecMap, websocket_connections::connection::ClientSender
 };
 
 use super::{
@@ -28,10 +28,7 @@ impl Game {
                 self.set_spectator_name(sender_ref, name);
             }
             ToServerPacket::SendSpectatorMessage { text } => {
-                let text = text.trim_newline().trim_whitespace().truncate(600).truncate_lines(35);
-                if text.is_empty() {
-                    return;
-                }
+                let Some(text) = tidy_message(&text) else { return };
 
                 let name = sender_ref.name(self);
 

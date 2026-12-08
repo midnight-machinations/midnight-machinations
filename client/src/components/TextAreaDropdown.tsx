@@ -12,6 +12,12 @@ import { PlayerIndex, UnsafeString } from "../game/gameState.d";
 import PlayerOptionDropdown from "./PlayerOptionDropdown";
 import { DragHandleProps } from "./DragAndDrop";
 
+type SendOverride = {
+    icon: string,
+    label: string,
+    onSend: () => void
+};
+
 export function TextDropdownArea(props: Readonly<{
     titleString: UnsafeString,
     savedText: UnsafeString,
@@ -24,6 +30,8 @@ export function TextDropdownArea(props: Readonly<{
     onSave: (text: string) => void,
     cantPost: boolean,
     className?: string,
+    /** Replaces the default send button, which posts the text in chat. The text is saved first. */
+    send?: SendOverride,
 
     canPostAs?: PlayerIndex[]
 }>): ReactElement {
@@ -59,7 +67,11 @@ export function TextDropdownArea(props: Readonly<{
 
     function send(field: UnsafeString){
         save(field);
-        GAME_MANAGER.sendSendChatMessagePacket(field as string, true, postingAsPlayer??undefined);
+        if (props.send !== undefined) {
+            props.send.onSend();
+        } else {
+            GAME_MANAGER.sendSendChatMessagePacket(field as string, true, postingAsPlayer??undefined);
+        }
     }
 
     function save(field: UnsafeString) {
@@ -81,6 +93,8 @@ export function TextDropdownArea(props: Readonly<{
                 onSave={save}
                 onSend={()=>send(field)}
                 cantPost={props.cantPost}
+                sendIcon={props.send?.icon}
+                sendLabel={props.send?.label}
 
                 postingAs={postingAsPlayer??undefined}
                 canPostAs={canPostAs}
@@ -109,6 +123,8 @@ function TextDropdownLabel(
         onSave: (text: UnsafeString) => void,
         onSend: ()=>void,
         cantPost: boolean,
+        sendIcon?: string,
+        sendLabel?: string,
 
         onSetPostingAs?: (player: PlayerIndex | null) => void,
         canPostAs?: PlayerIndex[],
@@ -187,9 +203,9 @@ function TextDropdownLabel(
                     return true;
                 }}
                 pressedChildren={() => <Icon>done</Icon>}
-                aria-label={translate("menu.will.post")}
+                aria-label={props.sendLabel ?? translate("menu.will.post")}
             >
-                <Icon>send</Icon>
+                <Icon>{props.sendIcon ?? "send"}</Icon>
             </Button>
         </span>
     </div>
