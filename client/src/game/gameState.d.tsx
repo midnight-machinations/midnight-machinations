@@ -125,6 +125,8 @@ export type PlayerGameState = {
     /// Roles crossed out in the game mode overview, with the reason given for each.
     crossedOutRoles: ListMapData<Role, UnsafeString>,
     callingCard: UnsafeString,
+    /** The confessional submitted this phase, if any */
+    confessional: UnsafeString | null,
 
     savedControllers: ListMapData<ControllerID, SavedController>,
 

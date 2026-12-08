@@ -113,6 +113,7 @@ impl Game{
                 detained: Detained::default(),
                 confused: Confused::default(),
                 synopsis_tracker: SynopsisTracker::new(num_players),
+                confessionals: crate::game::components::confessionals::Confessionals::default(),
                 tags: Tags::default(),
                 silenced: Silenced::default(),
                 fragile_vests: unsafe{FragileVestsComponent::new(num_players)},

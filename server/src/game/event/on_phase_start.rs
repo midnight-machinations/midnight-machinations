@@ -32,6 +32,7 @@ impl EventData for OnPhaseStart{
         Silenced::on_phase_start,   //silenced needs to go before call witness, I could do priority but erm
         CallWitness::on_phase_start,    //must go after silenced
         Game::on_phase_start,
+        crate::game::components::confessionals::Confessionals::on_phase_start,
         FastForwardComponent::on_phase_start,
         Ascend::on_phase_start,
     ]}

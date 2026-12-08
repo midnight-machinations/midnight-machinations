@@ -161,6 +161,9 @@ export type ToClientPacket = {
     type: "yourCallingCard", 
     callingCard: UnsafeString | null
 } | {
+    type: "yourConfessional",
+    confessional: UnsafeString | null
+} | {
     type: "yourRole",
     role: Role    
 } | {
@@ -319,6 +322,9 @@ export type ToServerPacket = {
 } | {
     type: "saveCallingCard", 
     callingCard: string | null
+} | {
+    type: "submitConfessional",
+    confessional: string
 } | {
     type: "leave",
 } | {

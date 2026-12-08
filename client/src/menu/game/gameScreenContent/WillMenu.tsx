@@ -1,8 +1,8 @@
-import React, { ReactElement, useEffect, useMemo } from "react";
+import React, { ReactElement, useEffect, useMemo, useState } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
 import { ContentMenu, ContentTab } from "../GameScreen";
-import { usePlayerState } from "../../../components/useHooks";
+import { useGameState, usePlayerState } from "../../../components/useHooks";
 import { getSingleRoleJsonData } from "../../../game/roleState.d";
 import { TextDropdownArea } from "../../../components/TextAreaDropdown";
 import ListMap from "../../../ListMap";
@@ -12,6 +12,8 @@ import { DragAndDrop } from "../../../components/DragAndDrop";
 import { Button } from "../../../components/Button";
 import Icon from "../../../components/Icon";
 import StyledText from "../../../components/StyledText";
+import DetailsSummary from "../../../components/DetailsSummary";
+import { encodeString } from "../../../components/ChatMessage";
 import "./willMenu.css";
 
 export function defaultAlibi(): string {
@@ -136,7 +138,84 @@ export default function WillMenu(): ReactElement {
                     }
                 }}
             ><Icon>add</Icon></Button>
+            <ConfessionalBox/>
         </section>
     </div>
 }
 
+
+/** Kept outside the component so a draft survives closing the menu */
+let confessionalDraft = "";
+
+function ConfessionalBox(): ReactElement | null {
+    const enabled = useGameState(
+        gameState => gameState.modifierSettings.get("confessionals") !== null,
+        ["modifierSettings"]
+    )!;
+    const recess = useGameState(
+        gameState => gameState.phaseState.type === "recess",
+        ["phase"]
+    )!;
+    const submitted = usePlayerState(
+        playerState => playerState.confessional,
+        ["yourConfessional"]
+    );
+    const [draft, setDraftState] = useState(confessionalDraft);
+    const setDraft = (text: string) => {
+        confessionalDraft = text;
+        setDraftState(text);
+    };
+
+    if (!enabled || recess || submitted === undefined) return null;
+
+    const canSubmit = submitted === null && draft.trim().length > 0;
+    const submit = () => {
+        if (!canSubmit) return;
+        GAME_MANAGER.sendSubmitConfessionalPacket(draft);
+        setDraft("");
+    };
+
+    return <DetailsSummary
+        className="text-area-dropdown"
+        defaultOpen={true}
+        summary={<div>
+            <StyledText className="label-text">
+                {translate("menu.will.confessional.icon")} {translate("menu.will.confessional")}
+            </StyledText>
+            {submitted === null && <Button
+                className="flush"
+                disabled={!canSubmit}
+                highlighted={canSubmit}
+                onClick={(e) => {
+                    e.stopPropagation();
+                    submit();
+                    return true;
+                }}
+                pressedChildren={() => <Icon>done</Icon>}
+                aria-label={translate("menu.will.confessional.submit")}
+            >
+                <Icon>send</Icon>
+            </Button>}
+        </div>}
+    >
+        {submitted === null
+            ? <textarea
+                className="textarea"
+                value={draft}
+                placeholder={translate("menu.will.confessional.placeholder")}
+                onChange={e => setDraft(e.target.value)}
+                onKeyDown={e => {
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+                        e.preventDefault();
+                        submit();
+                    }
+                }}
+            />
+            : <div className="textarea">
+                <StyledText noLinks={true}>{encodeString(submitted)}</StyledText>
+                <br/>
+                <StyledText>{translate("menu.will.confessional.submitted")}</StyledText>
+            </div>
+        }
+    </DetailsSummary>
+}

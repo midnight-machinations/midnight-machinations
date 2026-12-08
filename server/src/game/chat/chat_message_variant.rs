@@ -61,6 +61,11 @@ pub enum ChatMessageVariant {
         phase: PhaseState, 
         day_number: u8
     },
+    #[serde(rename_all = "camelCase")]
+    ConfessionalsPhase{
+        phase: PhaseState,
+        day_number: u8
+    },
     /* Trial */
     #[serde(rename_all = "camelCase")]
     TrialInformation{

@@ -451,6 +451,12 @@ export function createGameManager(): GameManager {
                 callingCard: notes.trim().length === 0 ? null : notes
             });
         },
+        sendSubmitConfessionalPacket(confessional) {
+            this.server.sendPacket({
+                type: "submitConfessional",
+                confessional
+            });
+        },
         sendSendChatMessagePacket(text, block, controllingPlayer) {
             if(controllingPlayer===undefined){
                 if(this.state.stateType==="game" && this.state.clientState.type === "player"){

@@ -87,6 +87,7 @@ impl PlayerReference{
         InsiderGroups::send_player_insider_groups_packet(game, *self);
         InsiderGroups::send_fellow_insiders_packets(game, *self);
         Tags::send_to_client(game, *self);
+        crate::game::components::confessionals::Confessionals::send_to_client(game, *self);
         let send_chat_groups = self.get_current_send_chat_groups(game);
         
         for id in AbilityID::current_used_ids(game) {

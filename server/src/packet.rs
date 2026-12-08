@@ -143,6 +143,7 @@ pub enum ToClientPacket{
     YourCrossedOutRoles{crossed_out_roles: VecMap<Role, String>},
     #[serde(rename_all = "camelCase")]
     YourCallingCard{calling_card: Option<String>},
+    YourConfessional{confessional: Option<String>},
     #[serde(rename_all = "camelCase")]
     YourRole{role: Role},
 
@@ -248,6 +249,7 @@ pub enum ToServerPacket{
     RestoreCrossedOutRoles,
     #[serde(rename_all = "camelCase")]
     SaveCallingCard{calling_card: Option<String>},
+    SubmitConfessional{confessional: String},
 
     // ControllerInput
     #[serde(rename_all = "camelCase")]

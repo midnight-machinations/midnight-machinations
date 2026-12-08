@@ -41,6 +41,7 @@ impl RoomState for Game {
             self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { 
                 synopsis: SynopsisTracker::get(self, vec_set![GameConclusion::Draw])
             });
+            crate::game::components::confessionals::Confessionals::reveal(self);
             self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::ReachedMaxDay });
             self.ticking = false;
             return RoomTickResult { close_room: !self.is_any_client_connected() };
