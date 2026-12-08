@@ -13,6 +13,7 @@ import StandaloneWiki from "./StandaloneWiki";
 import { Button } from "../../components/Button";
 import Credits from "./Credits";
 import StyledText from "../../components/StyledText";
+import { CLIENT_VERSION } from "../../game/version";
 
 export default function StartMenu(): ReactElement {
     const { setContent: setAnchorContent, setCoverCard } = useContext(AnchorControllerContext)!;
@@ -52,6 +53,7 @@ export default function StartMenu(): ReactElement {
                 </div>
             </div>
         </main>
+        <div className="version">{translate("menu.start.version", CLIENT_VERSION)}</div>
         <footer>
             <a className="button" href="https://www.github.com/ItsSammyM/mafia-rust">Github</a>
             <Button onClick={()=>{

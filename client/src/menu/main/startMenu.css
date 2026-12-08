@@ -76,6 +76,14 @@
     min-width: 13em;
 }
 
+.sm > .version {
+    flex-grow: 0;
+    align-self: flex-start;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8em;
+    opacity: 0.6;
+}
+
 .sm > footer {
     flex-grow: 0;
     display: flex;
