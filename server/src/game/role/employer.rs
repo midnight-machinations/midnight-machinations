@@ -22,11 +22,10 @@ impl RoleStateTrait for Employer {
         if priority != OnMidnightPriority::Convert {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Employer) else {return};
         let Some(&role) = ControllerID::role(actor_ref, Role::Employer, 1).get_role_list_selection_first(game) else {return};
-        if Cult::role_change_blocked(game, midnight_variables, target) {return}
+        if RoleChanges::blocked(game, midnight_variables, target) {return}
 
-        if RoleSet::TownCommon.get_roles().contains(&target.role(game)) {
-            target.set_night_convert_role_to(midnight_variables, Some(role.new_state(game)));
-        }else{
+        // A target without a town common role gains the role's ability instead.
+        if !RoleChanges::tailor(game, midnight_variables, target, role) {
             let role_state = role.new_state(game);
             AbilityID::Role { role, player: target }.new_role_ability(game, role_state)
         }

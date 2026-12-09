@@ -16,11 +16,11 @@ impl RoleStateTrait for Seer {
 
         // Count tonight's change too, so the number matches the role change messages the target will have seen.
         let changes_tonight = u8::from(target.night_convert_role_to(midnight_variables).is_some());
-        let role_changes = Cult::role_changes(game, target).saturating_add(changes_tonight);
+        let role_changes = RoleChanges::count(game, target).saturating_add(changes_tonight);
 
         actor_ref.push_night_message(midnight_variables, ChatMessageVariant::SeerRoleChanges {
             role_changes,
-            role_changes_tonight: Cult::role_changes_tonight(game, midnight_variables)
+            role_changes_tonight: RoleChanges::count_tonight(game, midnight_variables)
         });
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {

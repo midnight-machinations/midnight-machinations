@@ -23,7 +23,7 @@ impl RoleStateTrait for Robber {
         targets.sort();
         targets.dedup();
         if targets.len() != usize::from(TARGETS) {return}
-        if Cult::role_change_blocked(game, midnight_variables, actor_ref) {
+        if RoleChanges::blocked(game, midnight_variables, actor_ref) {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
             return;
         }
@@ -43,11 +43,11 @@ impl RoleStateTrait for Robber {
 
         let stolen_role = victim.role(game);
         let cult_role = Cult::random_cult_role(game);
-        if !Cult::night_change_role(game, midnight_variables, victim, cult_role) {
+        if !RoleChanges::change_role(game, midnight_variables, victim, cult_role) {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
             return;
         }
-        Cult::night_change_role(game, midnight_variables, actor_ref, stolen_role);
+        RoleChanges::change_role(game, midnight_variables, actor_ref, stolen_role);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)

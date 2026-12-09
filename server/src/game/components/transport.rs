@@ -1,4 +1,4 @@
-use crate::vec_map::VecMap;
+use crate::vec_map::{VecMap, vec_map};
 use crate::game::prelude::*;
 
 
@@ -33,6 +33,14 @@ impl TransportPriority{
 }
 pub struct Transport;
 impl Transport{
+    /// Swaps two players: every visit to one goes to the other instead. Both are told they were transported.
+    pub fn swap(midnight_variables: &mut OnMidnightFold, a: PlayerReference, b: PlayerReference) {
+        Self::transport(midnight_variables, TransportPriority::Transporter, vec_map![(a, b), (b, a)], |_| true, true);
+    }
+    /// Moves every visit to `from` onto `to`. `from` is told they were transported.
+    pub fn warp(midnight_variables: &mut OnMidnightFold, from: PlayerReference, to: PlayerReference) {
+        Self::transport(midnight_variables, TransportPriority::Warper, vec_map![(from, to)], |_| true, true);
+    }
     pub fn transport(
         midnight_variables: &mut OnMidnightFold,
         transport_priority: TransportPriority, 

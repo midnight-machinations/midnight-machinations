@@ -20,8 +20,8 @@ impl RoleStateTrait for Troublemaker {
         if a == b {return}
 
         if
-            Cult::role_change_blocked(game, midnight_variables, a) ||
-            Cult::role_change_blocked(game, midnight_variables, b)
+            RoleChanges::blocked(game, midnight_variables, a) ||
+            RoleChanges::blocked(game, midnight_variables, b)
         {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
             return;
@@ -29,8 +29,8 @@ impl RoleStateTrait for Troublemaker {
 
         let a_role = a.role(game);
         let b_role = b.role(game);
-        Cult::night_change_role(game, midnight_variables, a, b_role);
-        Cult::night_change_role(game, midnight_variables, b, a_role);
+        RoleChanges::change_role(game, midnight_variables, a, b_role);
+        RoleChanges::change_role(game, midnight_variables, b, a_role);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let available_players: VecSet<PlayerReference> = PlayerReference::all_players(game)

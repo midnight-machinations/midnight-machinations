@@ -20,8 +20,8 @@ impl RoleStateTrait for Priest {
 
         actor_ref.edit_role_ability_helper(game, Priest{used: true});
 
-        let role = Cult::random_town_role(game, target.role(game));
-        if !Cult::night_change_role(game, midnight_variables, target, role) {
+        let role = RoleChanges::random_town_role(game, target.role(game));
+        if !RoleChanges::change_role(game, midnight_variables, target, role) {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
         }
     }

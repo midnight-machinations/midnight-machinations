@@ -1,7 +1,6 @@
 use serde::Serialize;
 use crate::game::prelude::*;
 use crate::vec_set;
-use crate::vec_map::vec_map;
 
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Transwarper;
@@ -19,10 +18,7 @@ impl RoleStateTrait for Transwarper {
         let Some(a) = targets.next() else {return};
         let Some(b) = targets.next() else {return};
         
-        Transport::transport(
-            midnight_variables, TransportPriority::Transporter, 
-            vec_map![(a, b), (b, a)], |_| true, true
-        );
+        Transport::swap(midnight_variables, a, b);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let available_players: vec_set::VecSet<PlayerReference> = PlayerReference::all_players(game)

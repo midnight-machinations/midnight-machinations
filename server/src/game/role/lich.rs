@@ -1,7 +1,7 @@
 use std::{collections::HashMap, iter};
 
 use serde::Serialize;
-use crate::{game::{components::attack::night_attack::NightAttack, prelude::*}, vec_map, vec_set};
+use crate::{game::{components::attack::night_attack::NightAttack, prelude::*}, vec_set};
 
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct Lich;
@@ -40,12 +40,7 @@ impl RoleStateTrait for Lich {
                 let Some(a) = targets.next() else {return};
                 let Some(b) = targets.next() else {return};
                 
-                Transport::transport(
-                    midnight_variables, TransportPriority::Transporter,
-                    vec_map![(a, b), (b, a)],
-                    |_| true,
-                    true
-                );
+                Transport::swap(midnight_variables, a, b);
             },
             OnMidnightPriority::Warper => {
                 let mut transporter_visits = Visits::into_iter(midnight_variables)
@@ -56,12 +51,7 @@ impl RoleStateTrait for Lich {
                 let Some(first_visit) = transporter_visits.next() else {return};
                 let Some(second_visit) = transporter_visits.next() else {return};
                 
-                Transport::transport(
-                    midnight_variables, TransportPriority::Warper, 
-                    vec_map![(first_visit, second_visit)],
-                    |_| true,
-                    true, 
-                );
+                Transport::warp(midnight_variables, first_visit, second_visit);
             },
             OnMidnightPriority::Roleblock => {
                 if let Some(target_ref) = Visits::into_iter(midnight_variables)
@@ -83,12 +73,7 @@ impl RoleStateTrait for Lich {
 
                 let Some(&role) = ControllerID::role(actor_ref, Role::Lich, Self::TAILOR_ID_ROLE.cast_unsigned()).get_role_list_selection_first(game) else {return};
             
-                if
-                    RoleSet::TownCommon.get_roles().contains(&target.role(game)) &&
-                    !Cult::role_change_blocked(game, midnight_variables, target)
-                {
-                    target.set_night_convert_role_to(midnight_variables, Some(role.new_state(game)));
-                }
+                RoleChanges::tailor(game, midnight_variables, target, role);
             },
             OnMidnightPriority::Kill => {
                 if game.day_number() == 1 {return}

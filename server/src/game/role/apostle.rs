@@ -36,7 +36,7 @@ impl RoleStateTrait for Apostle {
         }
 
         let role = Cult::random_cult_role(game);
-        if !Cult::night_change_role(game, midnight_variables, target, role) {
+        if !RoleChanges::change_role(game, midnight_variables, target, role) {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
         }
     }

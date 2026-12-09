@@ -15,11 +15,7 @@ impl RoleStateTrait for Outfitter {
         if priority != OnMidnightPriority::Convert {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Outfitter) else {return};
         let Some(&role) = ControllerID::role(actor_ref, Role::Outfitter, 1).get_role_list_selection_first(game) else {return};
-        if Cult::role_change_blocked(game, midnight_variables, target) {return}
-
-        if RoleSet::TownCommon.get_roles().contains(&target.role(game)) {
-            target.set_night_convert_role_to(midnight_variables, Some(role.new_state(game)));
-        }
+        RoleChanges::tailor(game, midnight_variables, target, role);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
