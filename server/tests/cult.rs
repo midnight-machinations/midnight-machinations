@@ -86,6 +86,8 @@ fn protected_players_role_cant_change_from_tailor() {
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
+    // The tailor still learns the target's role.
+    assert_contains!(tailor.player_ref().revealed_players(&game), &detective.player_ref());
 }
 
 #[test]
