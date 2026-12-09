@@ -378,3 +378,24 @@ fn seer_doesnt_count_drunk_assignment() {
         ChatMessageVariant::SeerRoleChanges { role_changes: 0, role_changes_tonight: 0 }
     );
 }
+
+
+
+#[test]
+fn outfitter_doesnt_learn_targets_role() {
+    kit::scenario!(game in Night 1 where
+        outfitter: Outfitter,
+        detective: Detective,
+        _villager: Villager
+    );
+
+    assert!(outfitter.send_ability_input_player_list_typical(detective));
+    outfitter.send_ability_input(ControllerInput::new(
+        ControllerID::role(outfitter.player_ref(), Role::Outfitter, 1),
+        RoleListSelection(vec![Role::Lookout])
+    ));
+    game.skip_to(Obituary, 2);
+
+    assert_eq!(detective.role(), Role::Lookout);
+    assert_not_contains!(outfitter.player_ref().revealed_players(&game), &detective.player_ref());
+}
