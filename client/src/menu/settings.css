@@ -100,9 +100,79 @@
     gap: 0.5rem;
     margin-top: 0.25rem;
 }
-.user-settings-menu { width: min(70rem, 90vw); }
-.user-settings-menu > main.settings-menu > div { flex-basis: 17rem; min-width: 0; }
-.settings-voice-column .voice-menu { width: 100%; box-sizing: border-box; }
+.user-settings-menu {
+    width: min(44rem, 90vw);
+}
+
+.user-settings-menu > header {
+    flex-wrap: wrap;
+}
+
+.user-settings-menu > header > h2 {
+    margin: 0;
+}
+
+.settings-tabs {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+    justify-content: flex-end;
+}
+
+/* When the tabs wrap, each row stretches to the full width, so on narrow screens they stack. */
+.settings-tabs > .settings-tab {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+.settings-tabs > .settings-tab.depressed {
+    background-color: var(--secondary-color);
+}
+
+/* All panels share one grid cell, so the menu keeps the size of the largest panel whichever tab is open. */
+.user-settings-menu > main.settings-menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+}
+
+.user-settings-menu > main.settings-menu > .settings-tab-panel {
+    grid-area: 1 / 1;
+    max-width: none;
+    min-width: 0;
+    background-color: var(--background-color);
+}
+
+.user-settings-menu > main.settings-menu > .settings-tab-panel.inactive {
+    visibility: hidden;
+}
+
+.settings-tab-panel h3 {
+    margin: 0.25rem 0;
+}
+
+.settings-tab-panel p {
+    margin: 0.25rem 0;
+}
+
+.settings-default-name {
+    display: flex;
+    justify-content: center;
+}
+
+.settings-default-name input {
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.settings-tab-panel > .voice-menu {
+    width: 100%;
+    flex-grow: 1;
+}
 
 .host-settings-menu {
     width: min(52rem, 90vw);

@@ -106,6 +106,15 @@ export type Settings = {
     menuOrder: ListMapData<ContentMenu, boolean>,
     headerEnabled?: boolean,
     scanlineIntensity: number,
+    hideDisabledByDefault: HideDisabledByDefault,
+};
+
+/** Whether each list of roles, modifiers or wiki pages starts with its disabled entries hidden. */
+export type HideDisabledByDefault = {
+    wiki: boolean,
+    gameModeEditor: boolean,
+    lobby: boolean,
+    gameModeMenu: boolean,
 };
 
 export type RoleSpecificMenuType = "playerList" | "standalone";
@@ -145,7 +154,7 @@ export function getDefaultSettings(): Readonly<Settings> {
     }
 
     return {
-        format: "2026-10-23-add-scanline-intensity",
+        format: "2026-12-08-add-hide-disabled-by-default",
         volume: 0.5,
         fontSize: 1,
         accessibilityFont: false,
@@ -154,6 +163,12 @@ export function getDefaultSettings(): Readonly<Settings> {
         maxMenus: mobile ? 1 : 6,
         menuOrder: menuOrder,
         scanlineIntensity: 50,
+        hideDisabledByDefault: {
+            wiki: true,
+            gameModeEditor: false,
+            lobby: false,
+            gameModeMenu: true,
+        },
     }
 }
 export function loadSettings(): unknown {

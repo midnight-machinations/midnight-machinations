@@ -1,4 +1,5 @@
 import { ReactElement, useContext, useState } from "react";
+import { loadSettingsParsed } from "../../../game/localStorage";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
 import { ContentMenu, ContentTab } from "../GameScreen";
@@ -97,7 +98,7 @@ function EnabledRoles(): ReactElement {
         ["enabledRoles"]
     )!
 
-    const [hideDisabled, setHideDisabled] = useState(true);
+    const [hideDisabled, setHideDisabled] = useState(() => loadSettingsParsed().hideDisabledByDefault.gameModeMenu);
 
     return <div className="graveyard-menu-excludedRoles">
         <DetailsSummary
@@ -125,7 +126,7 @@ function EnabledModifiers(): ReactElement {
         ["modifierSettings"]
     )!
 
-    const [hideDisabled, setHideDisabled] = useState(true);
+    const [hideDisabled, setHideDisabled] = useState(() => loadSettingsParsed().hideDisabledByDefault.gameModeMenu);
 
     return <div className="graveyard-menu-excludedRoles">
         <DetailsSummary

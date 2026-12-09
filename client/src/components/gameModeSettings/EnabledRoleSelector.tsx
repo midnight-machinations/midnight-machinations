@@ -15,6 +15,7 @@ import Icon from "../Icon";
 
 export default function EnabledRoleSelector(props: Readonly<{
     disabled?: boolean,
+    hideDisabledByDefault: boolean,
     onDisableRoles: (role: Role[]) => void,
     onEnableRoles: (role: Role[]) => void,
     onIncludeAll: () => void
@@ -36,7 +37,7 @@ export default function EnabledRoleSelector(props: Readonly<{
         }
     }, [enabledRoles]);
 
-    const [hideDisabled, setHideDisabled] = useState(props.disabled ?? false);
+    const [hideDisabled, setHideDisabled] = useState(props.hideDisabledByDefault);
 
     return <div className="role-specific-colors selector-section">
         <div className="selector-section-header">

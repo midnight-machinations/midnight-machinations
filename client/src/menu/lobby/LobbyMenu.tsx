@@ -1,6 +1,7 @@
 import LobbyVoicePrompt from "../../voice/LobbyVoicePrompt";
 import RoomVoiceSetting from "../../components/gameModeSettings/RoomVoiceSetting";
 import { ReactElement, useContext, useEffect, useMemo, useState } from "react";
+import { loadSettingsParsed } from "../../game/localStorage";
 import GAME_MANAGER, { DEV_ENV } from "../../index";
 import LobbyPlayerList from "./LobbyPlayerList";
 import "./lobbyMenu.css";
@@ -122,6 +123,8 @@ function LobbyMenuSettings(props: Readonly<{
         return ()=>{GAME_MANAGER.removeStateListener(listener);}
     }, [setAnchorContent]);
 
+    const [hideDisabledByDefault] = useState(() => loadSettingsParsed().hideDisabledByDefault.lobby);
+
     const sendRoleList = (newRoleList: RoleList) => {
         const combinedRoleList = structuredClone(roleList);
         newRoleList.forEach((role, index) => {
@@ -163,9 +166,11 @@ function LobbyMenuSettings(props: Readonly<{
                 onDisableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket(enabledRoles.filter(role => !roles.includes(role)))}
                 onIncludeAll={() => GAME_MANAGER.sendEnabledRolesPacket(getAllRoles())}
                 disabled={!props.isHost}
+                hideDisabledByDefault={hideDisabledByDefault}
             />
             <ModifiersSelector
                 disabled={!props.isHost}
+                hideDisabledByDefault={hideDisabledByDefault}
                 setModifiers={modifiers => GAME_MANAGER.sendModifierSettingsPacket(new ListMap(modifiers))}
             />
             <RandomSeedSelector
