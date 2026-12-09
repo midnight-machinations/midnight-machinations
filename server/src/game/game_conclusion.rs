@@ -85,7 +85,7 @@ impl PlayerReference{
     /// If they can consistently kill then they keep the game running
     /// Town kills by voting
     /// Mafia kills with MK or gun
-    /// Cult kills / converts
+    /// Cult kills with the cult gun / converts
     pub fn keeps_game_running(&self, game: &Game) -> bool {
         GameOverCheckPlayer::from_player(game, *self).keeps_game_running()
     }
@@ -111,7 +111,7 @@ impl GameOverCheckPlayer{
     pub fn keeps_game_running(&self)->bool{
         if !self.alive {return false;}
         if self.insider_groups.contains(&InsiderGroupID::Mafia) {return true;}  //will get SK or gun
-        if self.insider_groups.contains(&InsiderGroupID::Cult) {return true;}   //will get converted to apostle, so can kill
+        if RoleSet::Cult.get_roles().contains(&self.role) {return true;}   //will get the cult gun, so can kill
         if self.win_condition.relationship_with_conclusion(GameConclusion::Town).is_allies() {return true;}  //"can vote", need this or else theres no other team
         
         //Role can kill / convert
@@ -121,7 +121,7 @@ impl GameOverCheckPlayer{
         {
             true
         }else{
-            matches!(self.role, Role::Apostle | Role::Zealot | Role::Politician)
+            matches!(self.role, Role::Politician)
         }
     }
 }

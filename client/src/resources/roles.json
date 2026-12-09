@@ -86,6 +86,18 @@
             {"type": "lookoutResult", "players": []}
         ]
     },
+    "seer": {
+        "mainRoleSet": "town",
+        "roleSets": ["town", "townCommon", "townInvestigative"],
+        "armor": false,
+        "aura": null,
+        "maxCount": null,
+        "canWriteCallingCard": false,
+        "chatMessages":[
+            {"type": "seerRoleChanges", "roleChanges": 2, "roleChangesTonight": 3},
+            {"type": "seerRoleChanges", "roleChanges": 0, "roleChangesTonight": 0}
+        ]
+    },
     "philosopher": {
         "mainRoleSet": "town",
         "roleSets": ["town", "townCommon", "townInvestigative"],
@@ -550,6 +562,28 @@
         "canWriteCallingCard": false,
         "chatMessages":[
             {"type": "gainedRoleAbility", "role":"mayor"}
+        ]
+    },
+    "priest": {
+        "mainRoleSet": "town",
+        "roleSets": ["town", "townCommon", "townSupport"],
+        "armor": false,
+        "aura": null,
+        "maxCount": null,
+        "canWriteCallingCard": false,
+        "chatMessages":[
+            {"type": "yourConvertFailed"}
+        ]
+    },
+    "insomniac": {
+        "mainRoleSet": "town",
+        "roleSets": ["town", "townCommon", "townSupport"],
+        "armor": false,
+        "aura": null,
+        "maxCount": null,
+        "canWriteCallingCard": false,
+        "chatMessages":[
+            {"type": "roleAssignment", "role": "doctor"}
         ]
     },
     "townCommonWildcard": {
@@ -1382,39 +1416,73 @@
             {"type": "wildcardConvertFailed", "role": "werewolf"}
         ]
     },
-    "apostle": {
-        "mainRoleSet": "cult",
-        "roleSets": ["cult"],
-        "armor": false,
-        "aura": null,
-        "maxCount": 1,
-        "canWriteCallingCard": true,
-        "chatMessages":[
-            {"type": "yourConvertFailed"},
-            {"type": "cultSacrificeCount", "count":0},
-            {"type": "cultSacrificeCount", "count":1}
-        ]
-    },
-    "disciple": {
+    "troublemaker": {
         "mainRoleSet": "cult",
         "roleSets": ["cult"],
         "armor": false,
         "aura": null,
         "maxCount": null,
-        "canWriteCallingCard": false,
+        "canWriteCallingCard": true,
         "chatMessages":[
             {"type": "yourConvertFailed"}
         ]
     },
-    "zealot": {
+    "outfitter": {
         "mainRoleSet": "cult",
         "roleSets": ["cult"],
         "armor": false,
         "aura": null,
-        "maxCount": 1,
+        "maxCount": null,
         "canWriteCallingCard": true,
         "chatMessages":[
-            {"type": "someoneSurvivedYourAttack"}
+            {"type": "roleAssignment", "role": "mayor"}
+        ]
+    },
+    "potionMaster": {
+        "mainRoleSet": "cult",
+        "roleSets": ["cult"],
+        "armor": false,
+        "aura": null,
+        "maxCount": null,
+        "canWriteCallingCard": true,
+        "chatMessages":[
+            {"type": "potionMasterLoyalists", "counts": [["town", 4], ["mafia", 2], ["cult", 2]]},
+            {"type": "youGuardedSomeone"},
+            {"type": "roleBlocked"}
+        ]
+    },
+    "robber": {
+        "mainRoleSet": "cult",
+        "roleSets": ["cult"],
+        "armor": false,
+        "aura": null,
+        "maxCount": null,
+        "canWriteCallingCard": true,
+        "chatMessages":[
+            {"type": "yourConvertFailed"},
+            {"type": "roleAssignment", "role": "detective"}
+        ]
+    },
+    "apostle": {
+        "mainRoleSet": "cult",
+        "roleSets": ["cult"],
+        "armor": false,
+        "aura": null,
+        "maxCount": null,
+        "canWriteCallingCard": true,
+        "chatMessages":[
+            {"type": "yourConvertFailed"}
+        ]
+    },
+    "transwarper": {
+        "mainRoleSet": "cult",
+        "roleSets": ["cult"],
+        "armor": false,
+        "aura": null,
+        "maxCount": null,
+        "canWriteCallingCard": true,
+        "chatMessages":[
+            {"type": "transported"}
         ]
     }
 }

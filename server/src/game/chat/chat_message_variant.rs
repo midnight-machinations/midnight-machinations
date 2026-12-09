@@ -136,7 +136,6 @@ pub enum ChatMessageVariant {
     #[serde(rename_all = "camelCase")]
     WardenPlayersImprisoned{players: VecSet<PlayerReference>},
     WerewolfTracked,
-    CultSacrificeCount{count: u8},
     PuppeteerPlayerIsNowMarionette{player: PlayerReference},
     RecruiterPlayerIsNowRecruit{player: PlayerReference},
 
@@ -177,6 +176,9 @@ pub enum ChatMessageVariant {
     DreamwalkerTarget{target: PlayerReference},
     SnoopResult{townie: bool},
     PolymathSnoopResult{inno: bool},
+    PotionMasterLoyalists{counts: Vec<(GameConclusion, u8)>},
+    #[serde(rename_all = "camelCase")]
+    SeerRoleChanges{role_changes: u8, role_changes_tonight: u8},
     GossipResult{enemies: bool},
     #[serde(rename_all = "camelCase")]
     TallyClerkResult{evil_count: u8},

@@ -1,0 +1,52 @@
+use serde::Serialize;
+use crate::game::prelude::*;
+use crate::vec_set;
+use crate::vec_map::vec_map;
+
+#[derive(Clone, Debug, Serialize, Default)]
+pub struct Transwarper;
+
+
+pub(super) const MAXIMUM_COUNT: Option<u8> = None;
+pub(super) const DEFENSE: DefensePower = DefensePower::None;
+
+impl RoleStateTrait for Transwarper {
+    type ClientAbilityState = Transwarper;
+    fn on_midnight(self, _game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority != OnMidnightPriority::Transporter {return;}
+    
+        let mut targets = Visits::into_iter(midnight_variables).default_targets(actor_ref, Role::Transwarper);
+        let Some(a) = targets.next() else {return};
+        let Some(b) = targets.next() else {return};
+        
+        Transport::transport(
+            midnight_variables, TransportPriority::Transporter, 
+            vec_map![(a, b), (b, a)], |_| true, true
+        );
+    }
+    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+        let available_players: vec_set::VecSet<PlayerReference> = PlayerReference::all_players(game)
+            .filter(|p| p.alive(game))
+            .collect();
+
+        ControllerParametersMap::builder(game)
+            .id(ControllerID::role(actor_ref, Role::Transwarper, 0))
+            .available_selection(AvailableTwoPlayerOptionSelection {
+                available_first_players: available_players.clone(),
+                available_second_players: available_players,
+                can_choose_duplicates: false,
+                can_choose_none: true
+            })
+            .night_typical(actor_ref)
+            .build_map()
+    }
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+        common_role::convert_controller_selection_to_visits(
+            game,
+            actor_ref,
+            ControllerID::role(actor_ref, Role::Transwarper, 0),
+            false
+        )
+    }
+    fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}
+}

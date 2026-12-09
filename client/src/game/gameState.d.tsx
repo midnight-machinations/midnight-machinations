@@ -161,14 +161,15 @@ export type PhaseState = {type: "briefing"} | {type: "dusk"} | {type: "night"} |
     playerOnTrial: PlayerIndex
 } | {type: "recess"}
 
-export type ChatGroup = "all" | "dead" | "spectator" | "mafia" | "cult" | "jail" | "kidnapper" | "interview" | "puppeteer";
+export type ChatGroup = "all" | "dead" | "spectator" | "mafia" | "jail" | "kidnapper" | "interview" | "puppeteer";
 export type InsiderGroup = (typeof INSIDER_GROUPS)[number];
-export const INSIDER_GROUPS = ["mafia", "cult", "puppeteer"] as const;
+export const INSIDER_GROUPS = ["mafia", "puppeteer"] as const;
 export type PhaseTimes = Record<Exclude<PhaseType, "recess">, number>;
 export type DefensePower = "none"|"armored"|"protected"|"invincible";
 
 export type Tag = 
     "syndicateGun" |
+    "cultGun" |
     "godfatherBackup" |
     "werewolfTracked" |
     "doused" |
@@ -194,6 +195,7 @@ export type VisitTag =
     {type: "ability", ability: AbilityID, id: number} |
     {type: "syndicateGun"} | 
     {type: "syndicateBackupAttack"} |
+    {type: "cultGun"} |
     {type: "appeared"}
 
 export function translateVisitTag(visitTag: VisitTag): string{
@@ -203,6 +205,8 @@ export function translateVisitTag(visitTag: VisitTag): string{
         case "syndicateGun":
         case "syndicateBackupAttack":
             return translate("visitTag.syndicateGun.name");
+        case "cultGun":
+            return translate("visitTag.cultGun.name");
         case "appeared":
             return translate("visitTag.appeared.name");
     }

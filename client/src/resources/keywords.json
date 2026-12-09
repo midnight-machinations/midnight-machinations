@@ -57,7 +57,6 @@
     "noAll.icon": {"link":"standard/chatGroup"},
     "chatGroup.all.icon": {"link":"standard/chatGroup"},
     "chatGroup.mafia.icon": {"link":"standard/chatGroup"},
-    "chatGroup.cult.icon": {"link":"standard/chatGroup"},
     "chatGroup.jail.icon": {"link":"standard/chatGroup"},
     "chatGroup.interview.icon": {"link":"standard/chatGroup"},
     "chatGroup.puppeteer.icon": {"link":"standard/chatGroup"},
@@ -90,13 +89,13 @@
     "conclusion.ally.niceList": { "style": "keyword-christmas", "link": "standard/allies"},
 
     "insiderGroup.mafia.name": { "style": "keyword-evil", "link": "standard/insider" },
-    "insiderGroup.cult.name": { "style": "keyword-cult", "link": "standard/insider" },
     "insiderGroup.puppeteer.name": { "style": "keyword-fiends", "link": "standard/insider" },
 
     "wiki.article.standard.spiral.title": { "style": "keyword-fiends", "link": "standard/spiral" },
     "wiki.article.standard.douse.title": { "style": "keyword-fiends", "link": "standard/douse" },
     "wiki.article.standard.frame.title": { "style": "keyword-evil", "link": "standard/frame" },
     "wiki.article.standard.syndicateGun.title": { "style": "keyword-evil", "link": "standard/syndicateGun" },
+    "wiki.article.standard.cultGun.title": { "style": "keyword-cult", "link": "standard/cultGun" },
     "wiki.article.standard.forged.title": { "style": "keyword-evil", "link": "standard/forged" },
     "wiki.article.standard.hypnotize.title": { "style": "keyword-evil", "link": "standard/hypnotize" },
     "wiki.article.standard.silenced.title": { "style": "keyword-evil", "link": "standard/silenced" },

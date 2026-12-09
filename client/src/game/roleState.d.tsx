@@ -242,11 +242,25 @@ export type RoleState = {
 } | {
     type: "fiendsWildcard"
 } | {
-    type: "apostle"
+    type: "troublemaker"
 } | {
-    type: "disciple"
+    type: "outfitter"
 } | {
-    type: "zealot"
+    type: "potionMaster"
+} | {
+    type: "robber"
+} | {
+    type: "apostle",
+    chargeUsed: boolean
+} | {
+    type: "transwarper"
+} | {
+    type: "priest",
+    used: boolean
+} | {
+    type: "insomniac"
+} | {
+    type: "seer"
 } | {
     type: "serialKiller"
 }

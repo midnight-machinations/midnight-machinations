@@ -16,7 +16,7 @@ impl TransportPriority{
     }
     fn from_role(role: &Role) -> TransportPriority {
         match role {
-            Role::Transporter => TransportPriority::Transporter,
+            Role::Transporter | Role::Transwarper => TransportPriority::Transporter,
     
             Role::Warper |
             Role::Porter | 
