@@ -51,6 +51,8 @@ export default function SettingsMenu(): ReactElement {
         document.documentElement.style.setProperty('--scanline-opacity', `${scanlineIntensity / 100 * 0.2}`);
     }, [scanlineIntensity]);
 
+    const saveDefaultName = (name: string) => saveSettings({defaultName: name === "" ? null : name});
+
     const panels: Record<SettingsTab, ReactElement> = {
         audio: <>
             <fieldset>
@@ -85,13 +87,14 @@ export default function SettingsMenu(): ReactElement {
             <VoiceControls/>
         </>,
         profile: <>
-            <div className="settings-row">
+            {/* Escape closes the menu, which unmounts the input without blurring it, so save then too. */}
+            <div className="settings-row" onKeyDown={event => { if (event.key === "Escape") saveDefaultName(defaultName); }}>
                 <span>{translate("menu.settings.defaultName")}</span>
                 <FlushInput
                     value={defaultName}
                     placeholder={translate("menu.lobby.field.namePlaceholder")}
                     setValue={name => setDefaultName(name.substring(0, 50))}
-                    onConfirm={name => saveSettings({defaultName: name === "" ? null : name})}
+                    onConfirm={saveDefaultName}
                 />
             </div>
             <fieldset className="role-specific-colors">
