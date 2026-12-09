@@ -54,7 +54,8 @@ impl RoleStateTrait for Cerenovous {
                         )
                         .collect(),
                     can_choose_duplicates: false,
-                    max_players: Some(1)
+                    max_players: Some(1),
+                    min_players: None
                 })
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(self.charges == 0)

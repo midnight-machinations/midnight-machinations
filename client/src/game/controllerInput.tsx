@@ -347,7 +347,9 @@ export type PlayerListSelection = PlayerIndex[];
 export type AvailablePlayerListSelection = {
     availablePlayers: PlayerIndex[],
     canChooseDuplicates: boolean,
-    maxPlayers: number | null
+    maxPlayers: number | null,
+    /** A selection with any players needs at least this many. An empty selection is always allowed. */
+    minPlayers: number | null
 }
 
 export type RoleListSelection = Role[];

@@ -55,7 +55,8 @@ impl RoleStateTrait for SantaClaus {
             .available_selection(AvailablePlayerListSelection {
                 available_players: get_selectable_players(game, actor_ref),
                 can_choose_duplicates: false,
-                max_players: Some(1)
+                max_players: Some(1),
+                min_players: None
             })
             .night_typical(actor_ref)
             .add_grayed_out_condition(self.charges_remaining == 0)

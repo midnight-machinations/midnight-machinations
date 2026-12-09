@@ -9,7 +9,7 @@ pub struct Robber;
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-/// How many players a robber has to select for their ability to work.
+/// How many players a robber selects. The selection enforces this, not the ability.
 pub const TARGETS: u8 = 3;
 
 impl RoleStateTrait for Robber {
@@ -22,7 +22,7 @@ impl RoleStateTrait for Robber {
             .collect();
         targets.sort();
         targets.dedup();
-        if targets.len() != usize::from(TARGETS) {return}
+        if targets.is_empty() {return}
         if RoleChanges::blocked(game, midnight_variables, actor_ref) {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
             return;
@@ -53,15 +53,11 @@ impl RoleStateTrait for Robber {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Robber, 0))
             .player_list_selection_typical(actor_ref, false, true, false, false, true, Some(TARGETS))
+            .min_players(TARGETS)
             .night_typical(actor_ref)
             .build_map()
     }
     fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
-        let selected = ControllerID::role(actor_ref, Role::Robber, 0)
-            .get_player_list_selection(game)
-            .map_or(0, |PlayerListSelection(players)| players.len());
-        if selected != usize::from(TARGETS) {return Vec::new()}
-
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
