@@ -120,6 +120,8 @@
 
 .user-settings-menu > main.settings-menu > .settings-tab-panel {
     grid-area: 1 / 1;
+    /* Block, not the card's flex column, so rows' margins collapse the same way they do inside fieldsets. */
+    display: block;
     max-width: none;
     min-width: 0;
     padding: 0.25rem 0.75rem 0.75rem;
@@ -136,6 +138,14 @@
     padding: 0.6rem;
     min-width: 0;
     background-color: var(--background-color);
+}
+
+/* The fieldset's padding is the only space inside its border. */
+.user-settings-menu .settings-tab-panel fieldset > legend + * {
+    margin-top: 0;
+}
+.user-settings-menu .settings-tab-panel fieldset > :last-child {
+    margin-bottom: 0;
 }
 
 /* A setting's name on the left, its control on the right. */
@@ -171,5 +181,5 @@
     border: .13rem solid var(--primary-border-color);
     border-top-color: var(--primary-border-shadow-color);
     border-left-color: var(--primary-border-shadow-color);
-    padding: 0.25rem;
+    padding: 0;
 }
