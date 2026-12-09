@@ -68,6 +68,17 @@
     padding: 0.25rem;
 }
 
+.host-settings-menu {
+    width: min(52rem, 90vw);
+}
+
+.host-settings-menu > main > section {
+    flex: 1 1 17rem;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+}
+
 .settings-menu label {
     display: flex;
     flex-direction: row;
