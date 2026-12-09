@@ -206,7 +206,7 @@ impl AbilityID{
             Ability::Role(role_ability) => Box::new(role_ability),
             Ability::Pitchfork(pitchfork_ability) => Box::new(pitchfork_ability),
             Ability::SyndicateGun(syndicate_gun) => Box::new(syndicate_gun),
-            Ability::CultGun(cult_gun) => Box::new(cult_gun),
+            Ability::Blowpipe(blowpipe) => Box::new(blowpipe),
             Ability::PawnConvert(pawn_convert) => Box::new(pawn_convert),
         }
     }

@@ -169,7 +169,7 @@ export type DefensePower = "none"|"armored"|"protected"|"invincible";
 
 export type Tag = 
     "syndicateGun" |
-    "cultGun" |
+    "blowpipe" |
     "godfatherBackup" |
     "werewolfTracked" |
     "doused" |
@@ -195,7 +195,7 @@ export type VisitTag =
     {type: "ability", ability: AbilityID, id: number} |
     {type: "syndicateGun"} | 
     {type: "syndicateBackupAttack"} |
-    {type: "cultGun"} |
+    {type: "blowpipe"} |
     {type: "appeared"}
 
 export function translateVisitTag(visitTag: VisitTag): string{
@@ -205,8 +205,8 @@ export function translateVisitTag(visitTag: VisitTag): string{
         case "syndicateGun":
         case "syndicateBackupAttack":
             return translate("visitTag.syndicateGun.name");
-        case "cultGun":
-            return translate("visitTag.cultGun.name");
+        case "blowpipe":
+            return translate("visitTag.blowpipe.name");
         case "appeared":
             return translate("visitTag.appeared.name");
     }

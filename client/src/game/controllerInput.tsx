@@ -107,9 +107,9 @@ export type ControllerID = {
 } | {
     type: "syndicateBackupAttack"
 } | {
-    type: "cultGunShoot"
+    type: "blowpipeShoot"
 } | {
-    type: "cultGunPass"
+    type: "blowpipePass"
 }
 
 export type RoleControllerID = number;
@@ -128,8 +128,8 @@ export function controllerIdToLinkWithPlayer(id: ControllerID): string {
         id.type!=="syndicateBackupAttack" &&
         id.type!=="syndicateGunGive" &&
         id.type!=="syndicateChooseBackup" &&
-        id.type!=="cultGunShoot" &&
-        id.type!=="cultGunPass"
+        id.type!=="blowpipeShoot" &&
+        id.type!=="blowpipePass"
     ){
         out+=`/${id.player}`;
     }
@@ -180,8 +180,8 @@ export function sortControllerIdCompare(
         syndicateGunGive: 3,
         syndicateChooseBackup: 4,
         syndicateBackupAttack: 5,
-        cultGunShoot: 6,
-        cultGunPass: 7,
+        blowpipeShoot: 6,
+        blowpipePass: 7,
         forfeitNominationVote: 8,
         pitchforkVote: 9,
         nominate: 10,

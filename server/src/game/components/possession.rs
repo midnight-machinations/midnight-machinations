@@ -22,7 +22,7 @@ impl Possession {
             },
             ControllerID::SyndicateGunShoot => false,
             ControllerID::SyndicateBackupAttack => false,
-            ControllerID::CultGunShoot => false,
+            ControllerID::BlowpipeShoot => false,
             _ => true
         }
     }

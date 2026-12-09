@@ -5,7 +5,7 @@ pub mod event_listeners;
 
 use crate::{
     game::{
-        Assignments, Game, abilities::{pawn_convert::PawnConvert, pitchfork::PitchforkAbility, role_abilities::RoleAbility, syndicate_gun::SyndicateGun, cult_gun::CultGun}, abilities_component::{
+        Assignments, Game, abilities::{pawn_convert::PawnConvert, pitchfork::PitchforkAbility, role_abilities::RoleAbility, syndicate_gun::SyndicateGun, blowpipe::Blowpipe}, abilities_component::{
             ability::Ability, ability_id::AbilityID
         }, event::{
             AsInvokable, on_ability_creation::OnAbilityCreation,
@@ -23,7 +23,7 @@ impl Abilities{
         let mut abilities = vec_map!(
             (AbilityID::Pitchfork, Ability::Pitchfork(PitchforkAbility::default())),
             (AbilityID::SyndicateGun, Ability::SyndicateGun(SyndicateGun::default())),
-            (AbilityID::CultGun, Ability::CultGun(CultGun::default()))
+            (AbilityID::Blowpipe, Ability::Blowpipe(Blowpipe::default()))
         );
         if enabled_roles.contains(&Role::Pawn) {
             abilities.insert(AbilityID::PawnConvert, Ability::PawnConvert(PawnConvert));
@@ -80,7 +80,7 @@ impl AbilityID{
             AbilityID::Role { role, .. } => {RoleAbility(role.new_state(game)).into()},
             AbilityID::Pitchfork => {PitchforkAbility::new_state(game).into()},
             AbilityID::SyndicateGun => {SyndicateGun::default().into()},
-            AbilityID::CultGun => {CultGun::default().into()},
+            AbilityID::Blowpipe => {Blowpipe::default().into()},
             AbilityID::PawnConvert => {PawnConvert.into()}
         }
     }

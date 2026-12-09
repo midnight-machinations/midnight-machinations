@@ -3,13 +3,13 @@ mod kit;
 pub(crate) use kit::{assert_contains, assert_not_contains};
 use mafia_server::game::prelude::*;
 pub use mafia_server::game::{
-    abilities::cult_gun::CultGun,
+    abilities::blowpipe::Blowpipe,
     phase::PhaseType::{self, *},
 };
 
-fn shoot_cult_gun(shooter: kit::player::TestPlayer, target: kit::player::TestPlayer) {
+fn shoot_blowpipe(shooter: kit::player::TestPlayer, target: kit::player::TestPlayer) {
     shooter.send_ability_input(ControllerInput::new(
-        ControllerID::CultGunShoot,
+        ControllerID::BlowpipeShoot,
         PlayerListSelection(vec![target.player_ref()])
     ));
 }
@@ -270,7 +270,7 @@ fn priest_turns_player_into_town_once() {
 }
 
 #[test]
-fn cult_gun_poisons() {
+fn blowpipe_poisons() {
     kit::scenario!(game in Night 2 where
         apostle: Apostle,
         detective: Detective,
@@ -278,8 +278,8 @@ fn cult_gun_poisons() {
         _lookout: Lookout
     );
 
-    assert_eq!(CultGun::player_with_gun(&game), Some(apostle.player_ref()));
-    shoot_cult_gun(apostle, detective);
+    assert_eq!(Blowpipe::holder(&game), Some(apostle.player_ref()));
+    shoot_blowpipe(apostle, detective);
     game.next_phase();
 
     assert!(detective.alive());
@@ -290,7 +290,7 @@ fn cult_gun_poisons() {
 }
 
 #[test]
-fn cult_gun_passes_to_another_cult_role() {
+fn blowpipe_passes_to_another_cult_role() {
     kit::scenario!(game in Night 2 where
         apostle: Apostle,
         robber: Robber,
@@ -298,15 +298,15 @@ fn cult_gun_passes_to_another_cult_role() {
         _villager: Villager
     );
 
-    let holder = CultGun::player_with_gun(&game).expect("a cult role holds the gun");
+    let holder = Blowpipe::holder(&game).expect("a cult role holds the blowpipe");
     let (from, to) = if holder == apostle.player_ref() {(apostle, robber)} else {(robber, apostle)};
 
-    from.send_ability_input(ControllerInput::new(ControllerID::CultGunPass, UnitSelection));
-    assert_eq!(CultGun::player_with_gun(&game), Some(to.player_ref()));
+    from.send_ability_input(ControllerInput::new(ControllerID::BlowpipePass, UnitSelection));
+    assert_eq!(Blowpipe::holder(&game), Some(to.player_ref()));
 }
 
 #[test]
-fn cult_gun_moves_when_holder_leaves_cult() {
+fn blowpipe_moves_when_holder_leaves_cult() {
     kit::scenario!(game in Night 1 where
         priest: Priest,
         robber: Robber,
@@ -314,16 +314,16 @@ fn cult_gun_moves_when_holder_leaves_cult() {
         _villager: Villager
     );
 
-    assert_eq!(CultGun::player_with_gun(&game), Some(robber.player_ref()));
+    assert_eq!(Blowpipe::holder(&game), Some(robber.player_ref()));
     assert!(priest.send_ability_input_player_list_typical(robber));
     game.next_phase();
 
-    assert_eq!(CultGun::player_with_gun(&game), None);
+    assert_eq!(Blowpipe::holder(&game), None);
     assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
-fn cult_gun_moves_to_another_cult_role_when_holder_dies() {
+fn blowpipe_moves_to_another_cult_role_when_holder_dies() {
     kit::scenario!(game in Night 2 where
         apostle: Apostle,
         robber: Robber,
@@ -331,11 +331,11 @@ fn cult_gun_moves_to_another_cult_role_when_holder_dies() {
         _villager: Villager
     );
 
-    let holder = CultGun::player_with_gun(&game).expect("a cult role holds the gun");
+    let holder = Blowpipe::holder(&game).expect("a cult role holds the blowpipe");
     let (dying, other) = if holder == apostle.player_ref() {(apostle, robber)} else {(robber, apostle)};
 
     dying.player_ref().die(&mut game);
-    assert_eq!(CultGun::player_with_gun(&game), Some(other.player_ref()));
+    assert_eq!(Blowpipe::holder(&game), Some(other.player_ref()));
 }
 
 #[test]
@@ -348,17 +348,17 @@ fn holder_converted_out_of_cult_doesnt_learn_new_holder() {
         _villager: Villager
     );
 
-    let holder = CultGun::player_with_gun(&game).expect("a cult role holds the gun");
+    let holder = Blowpipe::holder(&game).expect("a cult role holds the blowpipe");
     let (old, new) = if holder == apostle.player_ref() {(apostle, robber)} else {(robber, apostle)};
 
     assert!(priest.send_ability_input_player_list_typical(old));
     game.next_phase();
 
     assert!(!RoleSet::Cult.get_roles().contains(&old.role()));
-    assert_eq!(CultGun::player_with_gun(&game), Some(new.player_ref()));
+    assert_eq!(Blowpipe::holder(&game), Some(new.player_ref()));
     assert_not_contains!(
         old.get_messages(),
-        ChatMessageVariant::TagAdded { player: new.player_ref(), tag: Tag::CultGun }
+        ChatMessageVariant::TagAdded { player: new.player_ref(), tag: Tag::Blowpipe }
     );
 }
 

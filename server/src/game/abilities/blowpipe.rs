@@ -8,51 +8,51 @@ use crate::game::prelude::*;
 
 /// Held by a living player with a cult role. Each night except the first, its holder can poison a player.
 #[derive(Default, Clone, Debug)]
-pub struct CultGun {
-    player_with_gun: Option<PlayerReference>
+pub struct Blowpipe {
+    holder: Option<PlayerReference>
 }
 
-impl CultGun {
+impl Blowpipe {
     fn set_holder(game: &mut Game, player: Option<PlayerReference>) {
-        AbilityID::CultGun.set_ability(game, Some(Self{
-            player_with_gun: player
+        AbilityID::Blowpipe.set_ability(game, Some(Self{
+            holder: player
         }));
         // Update viewers first, so a former holder who lost their cult role isn't told who the new holder is.
         Self::update_tag_viewers(game);
-        Tags::set_tagged(game, TagSetID::CultGun, &player.into_iter().collect());
+        Tags::set_tagged(game, TagSetID::Blowpipe, &player.into_iter().collect());
     }
 
-    pub fn player_with_gun(game: &Game) -> Option<PlayerReference> {
-        if let Some(Ability::CultGun(CultGun { player_with_gun })) = AbilityID::CultGun.get_ability(game) {
-            *player_with_gun
+    pub fn holder(game: &Game) -> Option<PlayerReference> {
+        if let Some(Ability::Blowpipe(Blowpipe { holder })) = AbilityID::Blowpipe.get_ability(game) {
+            *holder
         }else{
             None
         }
     }
 
-    fn can_hold_gun(game: &Game, player: PlayerReference) -> bool {
+    fn can_hold(game: &Game, player: PlayerReference) -> bool {
         player.alive(game) && Cult::has_cult_role(game, player)
     }
 
     fn possible_holders(game: &Game) -> Vec<PlayerReference> {
         PlayerReference::all_players(game)
-            .filter(|p| Self::can_hold_gun(game, *p))
+            .filter(|p| Self::can_hold(game, *p))
             .collect()
     }
 
     fn update_tag_viewers(game: &mut Game) {
         let viewers: VecSet<PlayerReference> = Self::possible_holders(game).into_iter().collect();
-        Tags::set_viewers(game, TagSetID::CultGun, &viewers);
+        Tags::set_viewers(game, TagSetID::Blowpipe, &viewers);
     }
 
-    /// If the gun's holder can't hold it anymore, or nobody has it, give it to a random player who can.
+    /// If the blowpipe's holder can't hold it anymore, or nobody has it, give it to a random player who can.
     pub fn ensure_holder(game: &mut Game) {
-        if Self::player_with_gun(game).is_some_and(|p| Self::can_hold_gun(game, p)) {
+        if Self::holder(game).is_some_and(|p| Self::can_hold(game, p)) {
             Self::update_tag_viewers(game);
             return;
         }
         let holder = Self::possible_holders(game).choose(&mut game.rng).copied();
-        if holder != Self::player_with_gun(game) || holder.is_none() {
+        if holder != Self::holder(game) || holder.is_none() {
             Self::set_holder(game, holder);
         }
     }
@@ -61,40 +61,40 @@ impl CultGun {
         Self::ensure_holder(game);
     }
 }
-impl AbilityTrait for CultGun {
+impl AbilityTrait for Blowpipe {
     fn on_player_possessed(&self, game: &mut Game, _id: &AbilityID, event: &OnPlayerPossessed, fold: &mut OnMidnightFold, _priority: ()){
-        if Some(event.possessed) != self.player_with_gun {
+        if Some(event.possessed) != self.holder {
             return;
         }
 
-        if Possession::possession_immune(&ControllerID::CultGunShoot) { return; }
-        Possession::possess_controller(game, ControllerID::CultGunShoot, event.possessed, event.possessed_into);
+        if Possession::possession_immune(&ControllerID::BlowpipeShoot) { return; }
+        Possession::possess_controller(game, ControllerID::BlowpipeShoot, event.possessed, event.possessed_into);
 
-        let player_with_gun = self.player_with_gun;
+        let holder = self.holder;
         Visits::retain(fold, move |v|
-            v.tag != VisitTag::CultGun || Some(v.visitor) != player_with_gun
+            v.tag != VisitTag::Blowpipe || Some(v.visitor) != holder
         );
 
-        let Some(player_with_gun) = self.player_with_gun else {return};
+        let Some(holder) = self.holder else {return};
 
-        let Some(PlayerListSelection(gun_target)) = ControllerID::CultGunShoot.get_player_list_selection(game) else {return};
+        let Some(PlayerListSelection(gun_target)) = ControllerID::BlowpipeShoot.get_player_list_selection(game) else {return};
         let Some(gun_target) = gun_target.first() else {return};
 
-        Visits::add_visit(fold, Self::visit(player_with_gun, *gun_target));
+        Visits::add_visit(fold, Self::visit(holder, *gun_target));
     }
 
     fn on_visit_wardblocked(&self, _game: &mut Game, _id: &AbilityID, event: &OnVisitWardblocked, midnight_variables: &mut OnMidnightFold, _priority: ()){
-        if event.visit.tag != VisitTag::CultGun {return};
+        if event.visit.tag != VisitTag::Blowpipe {return};
         let visitor = event.visit.visitor;
         Visits::retain(midnight_variables, move |v|
-            v.tag != VisitTag::CultGun || v.visitor != visitor
+            v.tag != VisitTag::Blowpipe || v.visitor != visitor
         );
     }
     fn on_player_roleblocked(&self, _game: &mut Game, _id: &AbilityID, event: &OnPlayerRoleblocked, midnight_variables: &mut OnMidnightFold, _priority: ()){
-        if Some(event.player) != self.player_with_gun {return};
+        if Some(event.player) != self.holder {return};
         let player = event.player;
         Visits::retain(midnight_variables, move |v|
-            v.tag != VisitTag::CultGun || v.visitor != player
+            v.tag != VisitTag::Blowpipe || v.visitor != player
         );
     }
 
@@ -108,16 +108,16 @@ impl AbilityTrait for CultGun {
         if game.day_number() <= 1 {return}
         match priority {
             OnMidnightPriority::TopPriority => {
-                let Some(player_with_gun) = self.player_with_gun else {return};
+                let Some(holder) = self.holder else {return};
 
-                let Some(PlayerListSelection(gun_target)) = ControllerID::CultGunShoot.get_player_list_selection(game) else {return};
+                let Some(PlayerListSelection(gun_target)) = ControllerID::BlowpipeShoot.get_player_list_selection(game) else {return};
                 let Some(gun_target) = gun_target.first() else {return};
 
-                Visits::add_visit(midnight_variables, Self::visit(player_with_gun, *gun_target));
+                Visits::add_visit(midnight_variables, Self::visit(holder, *gun_target));
             }
             OnMidnightPriority::Poison => {
                 for (attacker, target) in Visits::into_iter(midnight_variables)
-                    .with_tag(VisitTag::CultGun)
+                    .with_tag(VisitTag::Blowpipe)
                     .map(|visit| (visit.visitor, visit.target))
                 {
                     Poison::poison_player(game, midnight_variables, target,
@@ -132,8 +132,8 @@ impl AbilityTrait for CultGun {
         }
     }
     fn on_validated_ability_input_received(&self, game: &mut Game, _id: &AbilityID, event: &OnValidatedControllerInputReceived, _fold: &mut (), _priority: ()) {
-        if self.player_with_gun != Some(event.actor_ref) {return}
-        if event.input.id() != ControllerID::CultGunPass {return}
+        if self.holder != Some(event.actor_ref) {return}
+        if event.input.id() != ControllerID::BlowpipePass {return}
 
         let others: Vec<PlayerReference> = Self::possible_holders(game).into_iter()
             .filter(|p| *p != event.actor_ref)
@@ -144,36 +144,36 @@ impl AbilityTrait for CultGun {
     }
 
     fn controller_parameters_map(&self, game: &Game, _id: &AbilityID) -> ControllerParametersMap {
-        let Some(player_with_gun) = self.player_with_gun else {return ControllerParametersMap::default()};
-        let can_pass = Self::possible_holders(game).into_iter().any(|p| p != player_with_gun);
+        let Some(holder) = self.holder else {return ControllerParametersMap::default()};
+        let can_pass = Self::possible_holders(game).into_iter().any(|p| p != holder);
 
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
-                .id(ControllerID::CultGunShoot)
-                .single_player_selection_typical(player_with_gun, true, true)
-                .night_typical(player_with_gun)
+                .id(ControllerID::BlowpipeShoot)
+                .single_player_selection_typical(holder, true, true)
+                .night_typical(holder)
                 .add_grayed_out_condition(game.day_number() <= 1)
                 .build_map(),
             ControllerParametersMap::builder(game)
-                .id(ControllerID::CultGunPass)
+                .id(ControllerID::BlowpipePass)
                 .available_selection(AvailableUnitSelection)
                 .add_grayed_out_condition(
                     !can_pass ||
-                    Detained::is_detained(game, player_with_gun) ||
-                    player_with_gun.ability_deactivated_from_death(game)
+                    Detained::is_detained(game, holder) ||
+                    holder.ability_deactivated_from_death(game)
                 )
                 .dont_save()
-                .allow_players(vec_set::vec_set![player_with_gun])
+                .allow_players(vec_set::vec_set![holder])
                 .build_map()
         ])
     }
 }
-impl CultGun {
-    fn visit(player_with_gun: PlayerReference, target: PlayerReference) -> Visit {
+impl Blowpipe {
+    fn visit(holder: PlayerReference, target: PlayerReference) -> Visit {
         Visit {
-            visitor: player_with_gun,
+            visitor: holder,
             target,
-            tag: VisitTag::CultGun,
+            tag: VisitTag::Blowpipe,
             attack: true,
             wardblock_immune: false,
             transport_immune: false,
@@ -182,8 +182,8 @@ impl CultGun {
         }
     }
 }
-impl From<CultGun> for Ability {
-    fn from(state: CultGun) -> Self {
-        Ability::CultGun(state)
+impl From<Blowpipe> for Ability {
+    fn from(state: Blowpipe) -> Self {
+        Ability::Blowpipe(state)
     }
 }

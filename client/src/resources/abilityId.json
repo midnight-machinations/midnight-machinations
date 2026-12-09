@@ -560,11 +560,11 @@
         "midnight": false,
         "instant": true
     },
-    "cultGunShoot": {
+    "blowpipeShoot": {
         "midnight": true,
         "visit": "normal"
     },
-    "cultGunPass": {
+    "blowpipePass": {
         "midnight": false,
         "instant": true
     },

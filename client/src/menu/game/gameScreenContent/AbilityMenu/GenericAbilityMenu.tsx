@@ -67,8 +67,8 @@ export function getGroupNameFromControllerID(id: ControllerID): GroupName {
         case "syndicateBackupAttack":
         case "syndicateChooseBackup":
             return "syndicate";
-        case "cultGunShoot":
-        case "cultGunPass":
+        case "blowpipeShoot":
+        case "blowpipePass":
             return "cult";
         case "chat":
         case "chatIsBlock":
@@ -97,8 +97,8 @@ function translateGroupName(id: ControllerID): string {
         case "syndicateBackupAttack":
         case "syndicateChooseBackup":
             return translate("mafia");
-        case "cultGunShoot":
-        case "cultGunPass":
+        case "blowpipeShoot":
+        case "blowpipePass":
             return translate("cult");
         case "nominate":
         case "pitchforkVote":
