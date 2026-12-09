@@ -25,7 +25,7 @@ impl RoleStateTrait for PotionMaster {
                     .collect();
                 actor_ref.push_night_message(midnight_variables, ChatMessageVariant::PotionMasterLoyalists { counts });
             },
-            (OnMidnightPriority::Heal, PotionType::Protect) => {
+            (OnMidnightPriority::Heal, PotionType::Guard) => {
                 let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::PotionMaster) else {return};
                 actor_ref.guard_player(game, midnight_variables, target);
             },
@@ -47,7 +47,7 @@ impl RoleStateTrait for PotionMaster {
             .night_typical(actor_ref)
             .build_map();
 
-        if matches!(selection, PotionType::Protect | PotionType::Roleblock) {
+        if matches!(selection, PotionType::Guard | PotionType::Roleblock) {
             ctrl.combine_overwrite(
                 ControllerParametersMap::builder(game)
                     .id(ControllerID::role(actor_ref, Role::PotionMaster, 1))
@@ -59,7 +59,7 @@ impl RoleStateTrait for PotionMaster {
         ctrl
     }
     fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
-        if !matches!(Self::potion_selection(game, actor_ref), PotionType::Protect | PotionType::Roleblock) {
+        if !matches!(Self::potion_selection(game, actor_ref), PotionType::Guard | PotionType::Roleblock) {
             return Vec::new();
         }
         common_role::convert_controller_selection_to_visits(
@@ -82,7 +82,7 @@ impl PotionMaster {
 enum PotionType {
     None,
     Reveal,
-    Protect,
+    Guard,
     Roleblock,
 }
 impl From<PotionType> for i8 {
@@ -90,7 +90,7 @@ impl From<PotionType> for i8 {
         match v {
             PotionType::None => 0,
             PotionType::Reveal => 1,
-            PotionType::Protect => 2,
+            PotionType::Guard => 2,
             PotionType::Roleblock => 3,
         }
     }
@@ -99,7 +99,7 @@ impl From<i8> for PotionType {
     fn from(v: i8) -> PotionType {
         match v {
             1 => PotionType::Reveal,
-            2 => PotionType::Protect,
+            2 => PotionType::Guard,
             3 => PotionType::Roleblock,
             _ => PotionType::None,
         }

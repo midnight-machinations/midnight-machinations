@@ -742,7 +742,7 @@
     "controllerId.role.potionMaster.0.name": "Choose Potion",
     "controllerId.role.potionMaster.0.integer.0": "None",
     "controllerId.role.potionMaster.0.integer.1": "Reveal Loyalists",
-    "controllerId.role.potionMaster.0.integer.2": "Protect",
+    "controllerId.role.potionMaster.0.integer.2": "Guard",
     "controllerId.role.potionMaster.0.integer.3": "Roleblock",
     "controllerId.role.potionMaster.1.name": "Give Potion",
 
@@ -2719,10 +2719,10 @@
     "wiki.article.role.outfitter.attributes": "",
     "wiki.article.role.outfitter.extra": "- Players with protected defense or higher can't have their role changed.",
 
-    "wiki.article.role.potionMaster.reminder": "Each night, choose one potion: learn how many living loyalists each conclusion has, protect a player, or roleblock a player.",
-    "wiki.article.role.potionMaster.guide": "- At night, choose one of these potions:\n    - Reveal: learn how many living loyalists there are of each conclusion. Conclusions with no loyalists aren't listed.\n    - Protect: choose a player to guard them.\n    - Roleblock: choose a player to roleblock them.\n    - If you are roleblocked, the reveal potion tells you nothing.",
+    "wiki.article.role.potionMaster.reminder": "Each night, choose one potion: learn how many living loyalists each conclusion has, guard a player, or roleblock a player.",
+    "wiki.article.role.potionMaster.guide": "- At night, choose one of these potions:\n    - Reveal: learn how many living loyalists there are of each conclusion. Conclusions with no loyalists aren't listed.\n    - Guard: choose a player to guard them.\n    - Roleblock: choose a player to roleblock them.\n    - If you are roleblocked, the reveal potion tells you nothing.",
     "wiki.article.role.potionMaster.abilities": "",
-    "wiki.article.role.potionMaster.attributes": "- You visit the player you protect or roleblock.\n- The reveal potion doesn't visit anyone.",
+    "wiki.article.role.potionMaster.attributes": "- You visit the player you guard or roleblock.\n- The reveal potion doesn't visit anyone.",
     "wiki.article.role.potionMaster.extra": "",
 
     "wiki.article.role.robber.reminder": "Each night, choose at least 3 players. One of them, at random, becomes a random cult role, and you become the role they had.",
