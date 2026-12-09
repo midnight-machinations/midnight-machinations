@@ -289,3 +289,19 @@ fn holder_converted_out_of_cult_doesnt_learn_new_holder() {
     );
 }
 
+#[test]
+fn seer_doesnt_count_drunk_assignment() {
+    kit::scenario!(game in Night 1 where
+        seer: Seer,
+        drunk: Drunk,
+        _villager: Villager,
+        _robber: Robber
+    );
+
+    assert!(seer.send_ability_input_player_list_typical(drunk));
+    game.next_phase();
+    assert_contains!(
+        seer.get_messages_after_night(1),
+        ChatMessageVariant::SeerRoleChanges { role_changes: 0, role_changes_tonight: 0 }
+    );
+}

@@ -11,6 +11,8 @@ pub struct Cult {
 }
 impl Cult{
     pub fn on_role_switch(game: &mut Game, event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
+        // Drunk and pawn silently become another role, which the player isn't told about as a change.
+        if !event.old.role().should_inform_player_of_assignment() {return}
         let count = Self::role_changes(game, event.player).saturating_add(1);
         game.cult.role_changes.insert(event.player, count);
     }
