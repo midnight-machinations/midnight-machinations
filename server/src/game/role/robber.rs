@@ -23,6 +23,10 @@ impl RoleStateTrait for Robber {
         targets.sort();
         targets.dedup();
         if targets.len() < MINIMUM_TARGETS {return}
+        if Cult::role_change_blocked(game, midnight_variables, actor_ref) {
+            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
+            return;
+        }
 
         let candidates: Vec<PlayerReference> = targets.into_iter()
             .filter(|p| *p != actor_ref && p.alive(game) && !Cult::has_cult_role(game, *p))

@@ -147,6 +147,26 @@ fn robber_steals_a_town_role() {
     assert_eq!(converted, 1);
 }
 
+#[test]
+fn protected_robber_converts_nobody() {
+    kit::scenario!(game in Night 1 where
+        robber: Robber,
+        doctor: Doctor,
+        a: Detective,
+        b: Detective,
+        c: Detective
+    );
+
+    assert!(doctor.send_ability_input_player_list_typical(robber));
+    assert!(robber.send_ability_input_player_list_typical(vec![a, b, c]));
+    game.next_phase();
+
+    assert_eq!(robber.role(), Role::Robber);
+    for p in [a, b, c] {
+        assert_eq!(p.role(), Role::Detective);
+    }
+    assert_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+}
 
 #[test]
 fn robber_needs_three_players() {
