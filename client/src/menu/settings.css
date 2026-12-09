@@ -135,7 +135,8 @@
 .user-settings-menu fieldset {
     margin: 0.5rem 0;
     border: 0.13rem solid var(--primary-border-color);
-    padding: 0.6rem;
+    /* No top padding: the legend sits on the top border, and the half of it below the border already spaces the first row. */
+    padding: 0 0.6rem 0.6rem;
     min-width: 0;
     background-color: var(--background-color);
 }
@@ -158,6 +159,11 @@
     gap: 0.5rem;
     margin: 0.5rem 0;
     text-align: left;
+}
+
+/* Controls sit flush with the row's edge, like checkboxes, instead of keeping the global .13rem margin. */
+.user-settings-menu :is(.settings-row, .settings-row-controls, .voice-setting-row, .voice-buttons, .voice-settings > label) > :is(button, .button, input, select) {
+    margin: 0;
 }
 
 .user-settings-menu .settings-row > label {
