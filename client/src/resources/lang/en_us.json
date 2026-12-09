@@ -1466,7 +1466,7 @@
     "wiki.article.standard.mafia.title": "Syndicate Hierarchy",
     "wiki.article.standard.mafia.text": "The syndicate hierarchy is the system which keeps the syndicate being able to kill every night. The syndicate hierarchy is a collection of players who are  syndicate insiders and usually syndicate loyalists. The system follows two rules:\n* If there is a Syndicate Killing role in the hierarchy - such as Godfather or Impostor - when they die, another member of the hierarchy inherits their role.\n* If there is no Syndicate Killing role in the hierarchy, a syndicate member is given the syndicate gun. When the player with the syndicate gun dies, another member of the hierarchy inherits it.\n\nPlayers that are in the syndicate hierarchy tend to also be syndicate insiders and loyalists. This means they win by eliminating every other team and can talk together during night and obituary.",
     "wiki.article.standard.cult.title": "Cult Team",
-    "wiki.article.standard.cult.text": "By default, players with these roles are cult loyalists.\n - The cult has no insider group: cultists don't know each other and have no chat.\n - A living player with a cult role holds the cult gun, which poisons.\n - Many cult roles change other players' roles. A player's default win condition and insider groups come with their new role.\n - Whenever a player becomes a random cult role, it's chosen from the cult roles that the fewest players (living or dead) have.\n - Players with protected defense or higher can't have their role changed.",
+    "wiki.article.standard.cult.text": "By default, players with these roles are cult loyalists.\n - The cult has no insider group: cultists don't know each other and have no chat.\n - A living player with a cult role holds the cult gun, which poisons. Every living player with a cult role can see who holds it.\n - Many cult roles change other players' roles. A player's default win condition and insider groups come with their new role.\n - Whenever a player becomes a random cult role, it's chosen from the enabled cult roles that the fewest players (living or dead) have.\n - Players with protected defense or higher can't have their role changed.",
 
     "wiki.article.standard.whisper.title": "Whisper",
     "wiki.article.standard.whisper.title:var.0": "Whispers",
@@ -2001,7 +2001,7 @@
     "wiki.article.modifier.confessionals.reminder": "Submit one private confessional per phase from the alibi menu. Everyone sees them after the game ends.",
     
     "wiki.article.standard.cultGun.title":"Cult Gun",
-    "wiki.article.standard.cultGun.text":"The cult gun is held by a living player with a cult role.\n- Each night except the first, its holder can shoot a player to poison them. A poisoned player is attacked with a basic attack the following night.\n- The gun still uses visits, so getting roleblocked still erases that visit, and transports still move it.\n- The killer appears to be cult on the grave of the player who died to the gun.\n- Its holder can pass it. It goes to a random other living player with a cult role.\n- When the game starts, a random player with a cult role gets the gun.\n- If its holder dies or no longer has a cult role, a random living player with a cult role gets it.",
+    "wiki.article.standard.cultGun.text":"The cult gun is held by a living player with a cult role.\n- Each night except the first, its holder can shoot a player to poison them. A poisoned player is attacked with a basic attack the following night.\n- The gun still uses visits, so getting roleblocked still erases that visit, and transports still move it.\n- The killer appears to be cult on the grave of the player who died to the gun.\n- Its holder can pass it. It goes to a random other living player with a cult role.\n- Every living player with a cult role can see who holds the gun.\n- When the game starts, a random player with a cult role gets the gun.\n- If its holder dies or no longer has a cult role, or nobody holds it, a random living player with a cult role gets it.",
     "wiki.article.standard.syndicateGun.title":"Syndicate Gun",
     "wiki.article.standard.syndicateGun.text":"Syndicate Gun is an ability a syndicate member gets when theres no syndicate killing role present\n- A syndicate member is given a gun they can use to kill a player with a basic attack at night\n- The gun can't be used on the first night\n- The gun can be passed around between syndicate members, so a different syndicate member can shoot it every night\n- The gun still uses visits, so getting roleblocked still erases that visit, and transports still move it\n- The killer appears to be syndicate on the grave of the player who died to the gun\n- When the game starts, the player with the gun is given an armored fragile vest, and that player is told if it breaks.\n    - The vest does not move when the gun moves, so the player who starts with the vest keeps it.\n - Gun users (and backup attacks) can select to kill any living player, including fellow insiders, and themselves.",
 
@@ -2267,7 +2267,7 @@
     "wiki.article.role.escort.exampleAlibi.description":"An example of an alibi from a Escort who, on night 1, roleblocked @12, and on night 2, roleblocked @16.",
 
     "wiki.article.role.employer.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles. If you choose a player with a non town role, then they gain the ability of the role you chose.",
-    "wiki.article.role.employer.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - If you don't choose a role, you do not visit.\n    - If the target does not have a town common role, they gain the ability of the role you chose in addition to their current abilities.",
+    "wiki.article.role.employer.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - If you don't choose a role, you do not visit.\n    - If the target does not have a town common role, they gain the ability of the role you chose in addition to their current abilities.\n    - If your target has protected defense or higher, nothing happens.",
     "wiki.article.role.employer.abilities": "",
     "wiki.article.role.employer.attributes": "",
     "wiki.article.role.employer.extra": "",
@@ -2298,13 +2298,13 @@
     "wiki.article.role.polymath.attributes":"- You visit players you select to investigate, guard, transport, and camp.\n- You don't visit players you select to mark.",
     "wiki.article.role.polymath.extra":"* You can't choose yourself with any ability except you can transport someone into yourself.",
     
-    "wiki.article.role.priest.reminder": "Once per game, at night, choose a player to turn them into a random town role.",
-    "wiki.article.role.priest.guide": "- Once per game, at night, choose a player.\n    - They become a random town common role, with its default win condition and insider groups.\n    - If they have protected defense or higher, nothing happens and you are told your convert failed.",
+    "wiki.article.role.priest.reminder": "Once per game, at night, choose a player to turn them into a random town common role.",
+    "wiki.article.role.priest.guide": "- Once per game, at night, choose a player.\n    - They become a random town common role other than their current one, with its default win condition and insider groups.\n    - If they have protected defense or higher, nothing happens and you are told your convert failed.",
     "wiki.article.role.priest.abilities": "",
     "wiki.article.role.priest.attributes": "- Your ability is only used up if you visit your target.",
     "wiki.article.role.priest.extra": "",
 
-    "wiki.article.role.insomniac.reminder": "You have no night ability. The first time you would become a cult role, you become a random town role instead.",
+    "wiki.article.role.insomniac.reminder": "You have no night ability. The first time you would become a cult role, you become a random town common role instead.",
     "wiki.article.role.insomniac.guide": "- The first time your role would become a cult role, you instead become a random town common role.\n    - Whoever changed your role still thinks it worked.",
     "wiki.article.role.insomniac.abilities": "",
     "wiki.article.role.insomniac.attributes": "",
@@ -2622,7 +2622,7 @@
     "wiki.article.role.pawn.extra": "",
     
     "wiki.article.role.tailor.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles.",
-    "wiki.article.role.tailor.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - At the start of obituary, your targets role is revealed to you.\n    - If you don't choose a role, you do not visit.",
+    "wiki.article.role.tailor.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - At the start of obituary, your target's role is revealed to you.\n    - If you don't choose a role, you do not visit.\n    - If your target has protected defense or higher, their role doesn't change and it isn't revealed to you.",
     "wiki.article.role.tailor.abilities": "",
     "wiki.article.role.tailor.attributes": "",
     "wiki.article.role.tailor.extra": "",
@@ -2665,7 +2665,7 @@
     "wiki.article.role.puppeteer.extra":"- You can't select anybody who is a puppeteer, marionette, or is being strung into a marionette\n- A puppeteer can't be stringed into a marionette\n- A marionette can't be stringed into a marionette twice, if 2 puppeteers choose a player to be turned into a marionette on the same night, they get the message only once",
 
     "wiki.article.role.lich.reminder": "Each night*, dead players vote on who you attack. Each night, you may do one of warp, ward, tailor, roleblock, transport, or upgrade your attack to protection-piercing. You may choose not to attack.",
-    "wiki.article.role.lich.guide":"- Each night except the first, the dead anonymously votes on who you attack\n   - If there is a tie then you attack all tied players.\n- You may choose a player to try to attack\n   - If the dead choses to attack you (or nobody), then then you attack the player you chose instead.\n   - If you chose nobody, then you attack nobody, even if the dead voted on someone to attack.\n\n- You may choose between transport, warp, ward, roleblock, possess, tailor, and pierce.\n   - If you choose transport, choose 2 players to transport them into eachother.\n   - If you choose warp, choose 2 players to transport the first into the second.\n   - If you choose tailor, choose a player and a town common role, if that player has a town common role then they become the role you chose.\n   - If you choose ward, choose a player to ward off all non wardblock immune visitors to them.\n   - If you chose roleblock, choose a player to roleblock.\n   - If you choose possess, choose 2 players and possess the first into the second.\n   - If you choose pierce, your attack becomes protection-piercing.\n- The dead are only given the ability to vote on who you attack if there is a lich in the game, and they are given a seperate vote controller for each alive lich in the game.",
+    "wiki.article.role.lich.guide":"- Each night except the first, the dead anonymously votes on who you attack\n   - If there is a tie then you attack all tied players.\n- You may choose a player to try to attack\n   - If the dead choses to attack you (or nobody), then then you attack the player you chose instead.\n   - If you chose nobody, then you attack nobody, even if the dead voted on someone to attack.\n\n- You may choose between transport, warp, ward, roleblock, possess, tailor, and pierce.\n   - If you choose transport, choose 2 players to transport them into eachother.\n   - If you choose warp, choose 2 players to transport the first into the second.\n   - If you choose tailor, choose a player and a town common role, if that player has a town common role then they become the role you chose. Players with protected defense or higher can't have their role changed.\n   - If you choose ward, choose a player to ward off all non wardblock immune visitors to them.\n   - If you chose roleblock, choose a player to roleblock.\n   - If you choose possess, choose 2 players and possess the first into the second.\n   - If you choose pierce, your attack becomes protection-piercing.\n- The dead are only given the ability to vote on who you attack if there is a lich in the game, and they are given a seperate vote controller for each alive lich in the game.",
     "wiki.article.role.lich.abilities":"",
     "wiki.article.role.lich.attributes":"",
     "wiki.article.role.lich.extra":"- Your attack is armor-piercing by default",
@@ -2714,25 +2714,25 @@
     "wiki.article.role.troublemaker.extra": "",
 
     "wiki.article.role.outfitter.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles.",
-    "wiki.article.role.outfitter.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - At the start of obituary, your targets role is revealed to you.\n    - If you don't choose a role, you do not visit.",
+    "wiki.article.role.outfitter.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - At the start of obituary, your target's role is revealed to you.\n    - If you don't choose a role, you do not visit.\n    - If your target has protected defense or higher, their role doesn't change and it isn't revealed to you.",
     "wiki.article.role.outfitter.abilities": "",
     "wiki.article.role.outfitter.attributes": "",
     "wiki.article.role.outfitter.extra": "- Players with protected defense or higher can't have their role changed.",
 
     "wiki.article.role.potionMaster.reminder": "Each night, choose one potion: learn how many living loyalists each conclusion has, protect a player, or roleblock a player.",
-    "wiki.article.role.potionMaster.guide": "- At night, choose one of these potions:\n    - Reveal: learn how many living loyalists there are of each conclusion. Conclusions with no loyalists aren't listed.\n    - Protect: choose a player to guard them.\n    - Roleblock: choose a player to roleblock them.",
+    "wiki.article.role.potionMaster.guide": "- At night, choose one of these potions:\n    - Reveal: learn how many living loyalists there are of each conclusion. Conclusions with no loyalists aren't listed.\n    - Protect: choose a player to guard them.\n    - Roleblock: choose a player to roleblock them.\n    - If you are roleblocked, the reveal potion tells you nothing.",
     "wiki.article.role.potionMaster.abilities": "",
     "wiki.article.role.potionMaster.attributes": "- You visit the player you protect or roleblock.\n- The reveal potion doesn't visit anyone.",
     "wiki.article.role.potionMaster.extra": "",
 
     "wiki.article.role.robber.reminder": "Each night, choose at least 3 players. One of them, at random, becomes a random cult role, and you become the role they had.",
-    "wiki.article.role.robber.guide": "- At night, choose at least 3 players.\n    - A random player among them who doesn't have a cult role is chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - If the chosen player has protected defense or higher, nothing happens and you are told your convert failed.",
+    "wiki.article.role.robber.guide": "- At night, choose at least 3 players.\n    - A random player among them who doesn't have a cult role is chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - If you or the chosen player has protected defense or higher, nothing happens and you are told your convert failed.\n    - If every living player you chose has a cult role, nothing happens and you are told your convert failed.",
     "wiki.article.role.robber.abilities": "",
     "wiki.article.role.robber.attributes": "- You visit every player you choose.\n- If you choose fewer than 3 players, you don't visit anyone and nothing happens.",
     "wiki.article.role.robber.extra": "",
 
     "wiki.article.role.apostle.reminder": "Once per game, on a night except the first, choose a player. If they visit you that night, they become a random cult role and a cult loyalist.",
-    "wiki.article.role.apostle.guide": "- Each night except the first, choose a player.\n    - If that player visits you tonight, they become a random cult role and a cult loyalist.\n    - You only have one charge. It's used up as soon as you choose a player, even if they don't visit you.\n    - If they have protected defense or higher, or you are roleblocked, the convert fails.",
+    "wiki.article.role.apostle.guide": "- Each night except the first, choose a player.\n    - If that player visits you tonight, they become a random cult role and a cult loyalist.\n    - You only have one charge. It's used up as soon as you choose a player, even if they don't visit you.\n    - Only a direct visit counts. If you are transported, they may not visit you.\n    - If they have protected defense or higher, already have a cult role, or you are roleblocked, the convert fails.",
     "wiki.article.role.apostle.abilities": "",
     "wiki.article.role.apostle.attributes": "- Choosing a player doesn't visit them.",
     "wiki.article.role.apostle.extra": "",
