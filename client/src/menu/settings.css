@@ -61,35 +61,11 @@
     justify-content: center;
 }
 
-.settings-menu .menu-order {
-    display: flex;
-    flex-direction: column;
-    background-color: var(--secondary-color);
-    border: .13rem solid var(--primary-border-color);
-    border-top-color: var(--primary-border-shadow-color);
-    border-left-color: var(--primary-border-shadow-color);
-    border-radius: 0;
-    gap: 0.25rem;
-    padding: 0.25rem;
-}
-
 .host-buttons {
     display: flex;
     flex-direction: column;
     flex-grow: 1;
     padding: 0.25rem;
-}
-
-.settings-volume-container, .settings-language-container {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-}
-
-.settings-language-container > select {
-    flex-grow: 1;
 }
 
 .settings-menu label {
@@ -104,20 +80,11 @@
     width: min(44rem, 90vw);
 }
 
-.user-settings-menu > header {
-    flex-wrap: wrap;
-}
-
-.user-settings-menu > header > h2 {
-    margin: 0;
-}
-
 .settings-tabs {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
     flex: 1 1 auto;
-    justify-content: flex-end;
 }
 
 /* When the tabs wrap, each row stretches to the full width, so on narrow screens they stack. */
@@ -144,6 +111,7 @@
     grid-area: 1 / 1;
     max-width: none;
     min-width: 0;
+    padding: 0.25rem 0.75rem 0.75rem;
     background-color: var(--background-color);
 }
 
@@ -151,36 +119,45 @@
     visibility: hidden;
 }
 
-.settings-tab-panel h3 {
-    margin: 0.25rem 0;
-}
-
-.settings-tab-panel p {
-    margin: 0.25rem 0;
-}
-
-.settings-default-name {
-    display: flex;
-    justify-content: center;
-}
-
-.settings-default-name input {
-    font-size: 1.5rem;
-    font-weight: bold;
-}
-
-.settings-tab-panel > .voice-menu {
-    width: 100%;
-    flex-grow: 1;
-}
-
-.host-settings-menu {
-    width: min(52rem, 90vw);
-}
-
-.host-settings-menu > main > section {
-    flex: 1 1 17rem;
+.user-settings-menu fieldset {
+    margin: 0.5rem 0;
+    border: 0.13rem solid var(--primary-border-color);
+    padding: 0.6rem;
     min-width: 0;
-    max-width: 100%;
-    height: auto;
+}
+
+/* A setting's name on the left, its control on the right. */
+.user-settings-menu .settings-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+    text-align: left;
+}
+
+.user-settings-menu .settings-row > label {
+    margin: 0;
+}
+
+.user-settings-menu .settings-row-controls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.user-settings-menu .settings-explainer {
+    margin: 0.25rem 0;
+    text-align: left;
+}
+
+.user-settings-menu .menu-list {
+    background-color: var(--secondary-color);
+    border: .13rem solid var(--primary-border-color);
+    border-top-color: var(--primary-border-shadow-color);
+    border-left-color: var(--primary-border-shadow-color);
+    padding: 0.25rem;
 }

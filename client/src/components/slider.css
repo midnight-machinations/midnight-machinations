@@ -1,0 +1,20 @@
+input.slider {
+    --slider-track: linear-gradient(to right,
+        var(--primary-border-color) 0%, var(--primary-border-color) var(--slider-fill),
+        var(--secondary-color) var(--slider-fill), var(--secondary-color) 100%);
+    appearance: none; -webkit-appearance: none;
+    width: 100%; min-width: 0; height: 1.6rem; padding: 0; margin: .25rem 0;
+    background: transparent; border: none; box-shadow: none; cursor: pointer;
+}
+input.slider::-webkit-slider-runnable-track { height: .65rem; border-radius: .2rem; background: var(--slider-track); }
+input.slider::-moz-range-track { height: .65rem; border-radius: .2rem; background: var(--slider-track); }
+input.slider::-moz-range-progress { background: transparent; }
+input.slider::-webkit-slider-thumb {
+    appearance: none; -webkit-appearance: none; width: .65rem; height: 1.5rem; margin-top: -.425rem;
+    background: var(--text-color); border: 1px solid var(--primary-border-color); border-radius: .15rem;
+}
+input.slider::-moz-range-thumb {
+    width: .65rem; height: 1.5rem; box-sizing: border-box;
+    background: var(--text-color); border: 1px solid var(--primary-border-color); border-radius: .15rem;
+}
+input.slider:focus-visible { outline: 2px solid var(--text-color); outline-offset: 2px; }

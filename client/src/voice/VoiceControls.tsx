@@ -9,6 +9,7 @@ import { VoiceSettings } from "./types";
 import Select, { SelectOptionsSearch } from "../components/Select";
 import CheckBox from "../components/CheckBox";
 import { formatKeybind, isModifierKey, keybindFromEvent } from "./keybind";
+import Slider from "../components/Slider";
 import "./voice.css";
 
 function useVoice() {
@@ -16,7 +17,7 @@ function useVoice() {
     return VOICE;
 }
 
-export function VoiceSettingsControls() {
+export function VoiceSettingsControls(props: Readonly<{ children?: React.ReactNode }>) {
     const voice = useVoice();
     const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
     const [captureKey, setCaptureKey] = useState(false);
@@ -45,6 +46,7 @@ export function VoiceSettingsControls() {
     }
     return <fieldset className="voice-settings">
         <legend><StyledText noLinks={true}>{translate("voice.settings")}</StyledText></legend>
+        {props.children}
         <label><StyledText noLinks={true}>{translate("voice.inputMode")}</StyledText>
             <Select className="voice-mode-select" value={voice.settings.mode} optionsSearch={modeOptions}
                 onChange={mode => voice.setSettings({ mode })}/>
@@ -80,83 +82,82 @@ export function VoiceSettingsControls() {
             <output htmlFor="voice-input-threshold"><StyledText noLinks={true}>{voice.settings.thresholdDb <= -80
                 ? translate("voice.thresholdOff") : `${voice.settings.thresholdDb} dB`}</StyledText></output>
         </label>
-        <input id="voice-input-threshold" className="voice-threshold" type="range" min="-80" max="0" step="1"
+        <Slider id="voice-input-threshold" className="voice-threshold" min={-80} max={0} step={1}
             value={voice.settings.thresholdDb}
             style={{
                 "--voice-level": `${Math.max(0, Math.min(100, (voice.microphoneLevelDb + 80) / 80 * 100))}%`,
                 "--voice-threshold": `${(voice.settings.thresholdDb + 80) / 80 * 100}%`,
             } as React.CSSProperties}
             aria-valuetext={voice.settings.thresholdDb <= -80 ? translate("voice.thresholdOff") : `${voice.settings.thresholdDb} dB`}
-            onChange={event => voice.setSettings({ thresholdDb: Number(event.target.value) })}/>
+            onChange={thresholdDb => voice.setSettings({ thresholdDb })}/>
         <label htmlFor="voice-master-volume"><StyledText noLinks={true}>{translate("voice.masterVolume")}</StyledText>
             <output htmlFor="voice-master-volume"><StyledText noLinks={true}>{`${Math.round(voice.settings.volume * 100)}%`}</StyledText></output>
         </label>
-        <input id="voice-master-volume" type="range" min="0" max="2" step="0.01" value={voice.settings.volume}
+        <Slider id="voice-master-volume" min={0} max={2} step={0.01} value={voice.settings.volume}
             aria-valuetext={`${Math.round(voice.settings.volume * 100)}%`}
-            onChange={event => voice.setSettings({ volume: Number(event.target.value) })}/>
+            onChange={volume => voice.setSettings({ volume })}/>
     </fieldset>;
 }
 
+/** Voice settings, connection status, and, while in a room with voice, its channels. */
 export default function VoiceControls() {
     const voice = useVoice();
     const session = voice.session;
     const groups = [...new Set([...(session?.sendGroups ?? []), ...(session?.receiveGroups ?? [])])];
-    return <section className="voice-menu chat-menu-colors">
-        <header>
-            <h2><StyledText noLinks={true}>{translate("voice.title")}</StyledText></h2>
-            <span><StyledText noLinks={true}>{translate(`voice.status.${voice.status}`)}</StyledText></span>
-        </header>
-        <div className="voice-menu-content">
-            {!voice.roomEnabled && <p><StyledText noLinks={true}>{translate("voice.disabledByHost")}</StyledText></p>}
-            {voice.roomEnabled && !session && <p><StyledText noLinks={true}>{translate("voice.unavailable")}</StyledText></p>}
-            {session && <>
+    return <>
+        <VoiceSettingsControls>
+            <div className="voice-setting-row">
+                <span><StyledText noLinks={true}>{translate("voice.status")}</StyledText></span>
                 <div className="voice-buttons">
-                    {voice.status === "disconnected" || voice.status === "error"
+                    {session && <SpeakingIndicator roomClientId={session.selfId}/>}
+                    <span><StyledText noLinks={true}>{translate(`voice.status.${voice.status}`)}</StyledText></span>
+                    {session && (voice.status === "disconnected" || voice.status === "error"
                         ? <button type="button" onClick={() => void voice.join()}><StyledText noLinks={true}>{translate("voice.join")}</StyledText></button>
-                        : <button type="button" onClick={() => voice.leave()}><StyledText noLinks={true}>{translate("voice.leave")}</StyledText></button>}
-                    <SpeakingIndicator roomClientId={session.selfId}/>
+                        : <button type="button" onClick={() => voice.leave()}><StyledText noLinks={true}>{translate("voice.leave")}</StyledText></button>)}
                 </div>
-                {voice.error && <p role="alert"><StyledText noLinks={true}>{translate(voice.error)}</StyledText></p>}
-                {voice.error === "voice.error.playback" && <button type="button" onClick={() => void voice.resumePlayback()}>
-                    <StyledText noLinks={true}>{translate("voice.resumePlayback")}</StyledText>
-                </button>}
-                {session.forcedSilenced && <p><StyledText noLinks={true}>{translate("voice.forcedSilenced")}</StyledText></p>}
-                {voice.settings.mode === "pushToTalk" && voice.microphoneEnabled && <button type="button"
-                    className="voice-talk" disabled={voice.status !== "connected" || voice.selfMuted || session.forcedSilenced || session.sendGroups.length === 0}
-                    onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); voice.holdToTalk(true); }}
-                    onPointerUp={() => voice.holdToTalk(false)} onPointerCancel={() => voice.holdToTalk(false)}
-                    onLostPointerCapture={() => voice.holdToTalk(false)} onBlur={() => voice.holdToTalk(false)}>
-                    <StyledText noLinks={true}>{translate("voice.holdToTalk")}</StyledText>
-                </button>}
-                <fieldset>
-                    <legend><StyledText noLinks={true}>{translate("voice.groups")}</StyledText></legend>
-                    {groups.length === 0 && <p><StyledText noLinks={true}>{translate("voice.noGroups")}</StyledText></p>}
-                    {groups.map(group => {
-                        const name = group === "lobby" ? translate("voice.lobby") : translate(`chatGroup.${group}.name`);
-                        const preference = voice.group(group);
-                        const deafenLabel = `${translate(preference.deafened ? "voice.undeafen" : "voice.deafen")} ${name}`;
-                        return <div className="voice-group" key={group}>
-                            <span title={session.sendGroups.includes(group) ? name : `${name}: ${translate("voice.listenOnly")}`}><StyledText noLinks={true}>{name}</StyledText></span>
-                            <button type="button" className="voice-icon-button" aria-pressed={preference.deafened}
-                                aria-label={deafenLabel} title={deafenLabel}
-                                onClick={() => voice.setGroup(group, { deafened: !preference.deafened })}>
-                                <Icon size="small">{preference.deafened ? "headset_off" : "headset"}</Icon>
-                            </button>
-                        </div>;
-                    })}
-                </fieldset>
-                {voice.status === "connected" && <details>
-                    <summary><StyledText noLinks={true}>{translate("voice.playerVolumes")}</StyledText></summary>
-                    {session.peers.filter(peer => peer.id !== session.selfId).map(peer => <div className="voice-person" key={peer.id}>
-                        <span title={peer.name}><StyledText noLinks={true}>{encodeString(peer.name)}</StyledText></span>
-                        <SpeakingIndicator roomClientId={peer.id}/>
-                        <input type="range" min="0" max="1" step="0.05" value={voice.person(peer.id).volume}
-                            aria-label={translate("voice.playerVolume", peer.name)}
-                            onChange={event => voice.setPerson(peer.id, { volume: Number(event.target.value) })}/>
-                    </div>)}
-                </details>}
-            </>}
-            <VoiceSettingsControls/>
-        </div>
-    </section>;
+            </div>
+            {!voice.roomEnabled && <p className="voice-note"><StyledText noLinks={true}>{translate("voice.disabledByHost")}</StyledText></p>}
+            {voice.roomEnabled && !session && <p className="voice-note"><StyledText noLinks={true}>{translate("voice.unavailable")}</StyledText></p>}
+            {session && voice.error && <p className="voice-note" role="alert"><StyledText noLinks={true}>{translate(voice.error)}</StyledText></p>}
+            {session && voice.error === "voice.error.playback" && <button type="button" onClick={() => void voice.resumePlayback()}>
+                <StyledText noLinks={true}>{translate("voice.resumePlayback")}</StyledText>
+            </button>}
+        </VoiceSettingsControls>
+        {session && <fieldset className="voice-channels">
+            <legend><StyledText noLinks={true}>{translate("voice.channels")}</StyledText></legend>
+            {session.forcedSilenced && <p className="voice-note"><StyledText noLinks={true}>{translate("voice.forcedSilenced")}</StyledText></p>}
+            {voice.settings.mode === "pushToTalk" && voice.microphoneEnabled && <button type="button"
+                className="voice-talk" disabled={voice.status !== "connected" || voice.selfMuted || session.forcedSilenced || session.sendGroups.length === 0}
+                onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); voice.holdToTalk(true); }}
+                onPointerUp={() => voice.holdToTalk(false)} onPointerCancel={() => voice.holdToTalk(false)}
+                onLostPointerCapture={() => voice.holdToTalk(false)} onBlur={() => voice.holdToTalk(false)}>
+                <StyledText noLinks={true}>{translate("voice.holdToTalk")}</StyledText>
+            </button>}
+            <h4><StyledText noLinks={true}>{translate("voice.groups")}</StyledText></h4>
+            {groups.length === 0 && <p className="voice-note"><StyledText noLinks={true}>{translate("voice.noGroups")}</StyledText></p>}
+            {groups.map(group => {
+                const name = group === "lobby" ? translate("voice.lobby") : translate(`chatGroup.${group}.name`);
+                const preference = voice.group(group);
+                const deafenLabel = `${translate(preference.deafened ? "voice.undeafen" : "voice.deafen")} ${name}`;
+                return <div className="voice-group" key={group}>
+                    <span title={session.sendGroups.includes(group) ? name : `${name}: ${translate("voice.listenOnly")}`}><StyledText noLinks={true}>{name}</StyledText></span>
+                    <button type="button" className="voice-icon-button" aria-pressed={preference.deafened}
+                        aria-label={deafenLabel} title={deafenLabel}
+                        onClick={() => voice.setGroup(group, { deafened: !preference.deafened })}>
+                        <Icon size="small">{preference.deafened ? "headset_off" : "headset"}</Icon>
+                    </button>
+                </div>;
+            })}
+            {voice.status === "connected" && <details>
+                <summary><StyledText noLinks={true}>{translate("voice.playerVolumes")}</StyledText></summary>
+                {session.peers.filter(peer => peer.id !== session.selfId).map(peer => <div className="voice-person" key={peer.id}>
+                    <span title={peer.name}><StyledText noLinks={true}>{encodeString(peer.name)}</StyledText></span>
+                    <SpeakingIndicator roomClientId={peer.id}/>
+                    <Slider min={0} max={1} step={0.05} value={voice.person(peer.id).volume}
+                        aria-label={translate("voice.playerVolume", peer.name)}
+                        onChange={volume => voice.setPerson(peer.id, { volume })}/>
+                </div>)}
+            </details>}
+        </fieldset>}
+    </>;
 }
