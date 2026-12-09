@@ -17,8 +17,9 @@ impl CultGun {
         AbilityID::CultGun.set_ability(game, Some(Self{
             player_with_gun: player
         }));
-        Tags::set_tagged(game, TagSetID::CultGun, &player.into_iter().collect());
+        // Update viewers first, so a former holder who lost their cult role isn't told who the new holder is.
         Self::update_tag_viewers(game);
+        Tags::set_tagged(game, TagSetID::CultGun, &player.into_iter().collect());
     }
 
     pub fn player_with_gun(game: &Game) -> Option<PlayerReference> {

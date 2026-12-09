@@ -68,6 +68,8 @@ fn protected_players_role_cant_change_from_tailor() {
     assert_eq!(detective.role(), Role::Detective);
 }
 
+
+
 #[test]
 fn apostle_converts_visitor() {
     kit::scenario!(game in Night 2 where
@@ -144,6 +146,7 @@ fn robber_steals_a_town_role() {
         .count();
     assert_eq!(converted, 1);
 }
+
 
 #[test]
 fn robber_needs_three_players() {
@@ -260,3 +263,29 @@ fn cult_gun_moves_when_holder_leaves_cult() {
     assert_eq!(CultGun::player_with_gun(&game), None);
     assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
+
+
+#[test]
+fn holder_converted_out_of_cult_doesnt_learn_new_holder() {
+    kit::scenario!(game in Night 1 where
+        priest: Priest,
+        apostle: Apostle,
+        robber: Robber,
+        _detective: Detective,
+        _villager: Villager
+    );
+
+    let holder = CultGun::player_with_gun(&game).expect("a cult role holds the gun");
+    let (old, new) = if holder == apostle.player_ref() {(apostle, robber)} else {(robber, apostle)};
+
+    assert!(priest.send_ability_input_player_list_typical(old));
+    game.next_phase();
+
+    assert!(!RoleSet::Cult.get_roles().contains(&old.role()));
+    assert_eq!(CultGun::player_with_gun(&game), Some(new.player_ref()));
+    assert_not_contains!(
+        old.get_messages(),
+        ChatMessageVariant::TagAdded { player: new.player_ref(), tag: Tag::CultGun }
+    );
+}
+
