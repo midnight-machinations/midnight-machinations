@@ -124,6 +124,7 @@
     border: 0.13rem solid var(--primary-border-color);
     padding: 0.6rem;
     min-width: 0;
+    background-color: var(--background-color);
 }
 
 /* A setting's name on the left, its control on the right. */

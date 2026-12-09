@@ -54,7 +54,7 @@ export default function SettingsMenu(): ReactElement {
     const panels: Record<SettingsTab, ReactElement> = {
         audio: <>
             <fieldset>
-                <legend>{translate("menu.settings.sound")}</legend>
+                <legend>{translate("menu.settings.soundEffects")}</legend>
                 <div className="settings-row">
                     <label htmlFor="settings-volume">{translate("menu.settings.volume")}</label>
                     <div className="settings-row-controls">
