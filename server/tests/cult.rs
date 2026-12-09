@@ -379,7 +379,50 @@ fn seer_doesnt_count_drunk_assignment() {
     );
 }
 
+#[test]
+fn robber_cant_choose_more_than_three() {
+    kit::scenario!(game in Night 1 where
+        robber: Robber,
+        a: Detective,
+        b: Detective,
+        c: Detective,
+        d: Detective
+    );
 
+    robber.send_ability_input_player_list_typical(vec![a, b, c, d]);
+    assert_eq!(
+        ControllerID::role(robber.player_ref(), Role::Robber, 0).get_player_list_selection(&game),
+        Some(&PlayerListSelection(vec![]))
+    );
+    game.next_phase();
+
+    assert_eq!(robber.role(), Role::Robber);
+    for p in [a, b, c, d] {
+        assert_eq!(p.role(), Role::Detective);
+    }
+}
+
+#[test]
+fn robber_chooses_a_cult_role_if_all_three_have_one() {
+    kit::scenario!(game in Night 1 where
+        robber: Robber,
+        apostle: Apostle,
+        troublemaker: Troublemaker,
+        transwarper: Transwarper,
+        _villager: Villager
+    );
+
+    assert!(robber.send_ability_input_player_list_typical(vec![apostle, troublemaker, transwarper]));
+    game.next_phase();
+
+    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+    assert!([Role::Apostle, Role::Troublemaker, Role::Transwarper].contains(&robber.role()));
+    // The victim gets one of the cult roles nobody has yet.
+    let victims = [apostle, troublemaker, transwarper].into_iter()
+        .filter(|p| [Role::Outfitter, Role::PotionMaster].contains(&p.role()))
+        .count();
+    assert_eq!(victims, 1);
+}
 
 #[test]
 fn outfitter_doesnt_learn_targets_role() {

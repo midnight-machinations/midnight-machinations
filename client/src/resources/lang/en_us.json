@@ -2725,8 +2725,8 @@
     "wiki.article.role.potionMaster.attributes": "- You visit the player you guard or roleblock.\n- The reveal potion doesn't visit anyone.",
     "wiki.article.role.potionMaster.extra": "",
 
-    "wiki.article.role.robber.reminder": "Each night, choose at least 3 players. One of them, at random, becomes a random cult role, and you become the role they had.",
-    "wiki.article.role.robber.guide": "- At night, choose at least 3 players.\n    - A random player among them who doesn't have a cult role is chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - If you or the chosen player has protected defense or higher, nothing happens and you are told your convert failed.\n    - If every living player you chose has a cult role, nothing happens and you are told your convert failed.",
+    "wiki.article.role.robber.reminder": "Each night, choose 3 players. One of them, at random, becomes a random cult role, and you become the role they had.",
+    "wiki.article.role.robber.guide": "- At night, choose exactly 3 players.\n    - A random player among them who doesn't have a cult role is chosen. If they all have cult roles, any of them can be chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - If you or the chosen player has protected defense or higher, nothing happens and you are told your convert failed.",
     "wiki.article.role.robber.abilities": "",
     "wiki.article.role.robber.attributes": "- You visit every player you choose.\n- If you choose fewer than 3 players, you don't visit anyone and nothing happens.",
     "wiki.article.role.robber.extra": "",
