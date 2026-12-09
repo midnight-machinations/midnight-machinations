@@ -50,7 +50,7 @@ fn protected_players_role_cant_change() {
 }
 
 #[test]
-fn protected_players_role_cant_change_from_tailor() {
+fn protected_players_role_cant_change_from_outfitter() {
     kit::scenario!(game in Night 1 where
         outfitter: Outfitter,
         detective: Detective,
@@ -68,7 +68,45 @@ fn protected_players_role_cant_change_from_tailor() {
     assert_eq!(detective.role(), Role::Detective);
 }
 
+#[test]
+fn protected_players_role_cant_change_from_tailor() {
+    kit::scenario!(game in Night 1 where
+        tailor: Tailor,
+        detective: Detective,
+        doctor: Doctor,
+        _gf: Godfather
+    );
 
+    assert!(doctor.send_ability_input_player_list_typical(detective));
+    assert!(tailor.send_ability_input_player_list_typical(detective));
+    tailor.send_ability_input(ControllerInput::new(
+        ControllerID::role(tailor.player_ref(), Role::Tailor, 1),
+        RoleListSelection(vec![Role::Lookout])
+    ));
+    game.next_phase();
+
+    assert_eq!(detective.role(), Role::Detective);
+}
+
+#[test]
+fn protected_players_role_cant_change_from_employer() {
+    kit::scenario!(game in Night 1 where
+        employer: Employer,
+        detective: Detective,
+        doctor: Doctor,
+        _gf: Godfather
+    );
+
+    assert!(doctor.send_ability_input_player_list_typical(detective));
+    assert!(employer.send_ability_input_player_list_typical(detective));
+    employer.send_ability_input(ControllerInput::new(
+        ControllerID::role(employer.player_ref(), Role::Employer, 1),
+        RoleListSelection(vec![Role::Lookout])
+    ));
+    game.next_phase();
+
+    assert_eq!(detective.role(), Role::Detective);
+}
 
 #[test]
 fn apostle_converts_visitor() {
@@ -284,6 +322,21 @@ fn cult_gun_moves_when_holder_leaves_cult() {
     assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
+#[test]
+fn cult_gun_moves_to_another_cult_role_when_holder_dies() {
+    kit::scenario!(game in Night 2 where
+        apostle: Apostle,
+        robber: Robber,
+        _detective: Detective,
+        _villager: Villager
+    );
+
+    let holder = CultGun::player_with_gun(&game).expect("a cult role holds the gun");
+    let (dying, other) = if holder == apostle.player_ref() {(apostle, robber)} else {(robber, apostle)};
+
+    dying.player_ref().die(&mut game);
+    assert_eq!(CultGun::player_with_gun(&game), Some(other.player_ref()));
+}
 
 #[test]
 fn holder_converted_out_of_cult_doesnt_learn_new_holder() {
