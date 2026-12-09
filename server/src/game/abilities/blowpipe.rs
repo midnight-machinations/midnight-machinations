@@ -17,9 +17,10 @@ impl Blowpipe {
         AbilityID::Blowpipe.set_ability(game, Some(Self{
             holder: player
         }));
-        // Update viewers first, so a former holder who lost their cult role isn't told who the new holder is.
-        Self::update_tag_viewers(game);
-        Tags::set_tagged(game, TagSetID::Blowpipe, &player.into_iter().collect());
+        // Only the holder sees who holds it. Change viewers first, so the former holder isn't told who the new holder is.
+        let holder: VecSet<PlayerReference> = player.into_iter().collect();
+        Tags::set_viewers(game, TagSetID::Blowpipe, &holder);
+        Tags::set_tagged(game, TagSetID::Blowpipe, &holder);
     }
 
     pub fn holder(game: &Game) -> Option<PlayerReference> {
@@ -40,19 +41,11 @@ impl Blowpipe {
             .collect()
     }
 
-    fn update_tag_viewers(game: &mut Game) {
-        let viewers: VecSet<PlayerReference> = Self::possible_holders(game).into_iter().collect();
-        Tags::set_viewers(game, TagSetID::Blowpipe, &viewers);
-    }
-
     /// If the blowpipe's holder can't hold it anymore, or nobody has it, give it to a random player who can.
     pub fn ensure_holder(game: &mut Game) {
-        if Self::holder(game).is_some_and(|p| Self::can_hold(game, p)) {
-            Self::update_tag_viewers(game);
-            return;
-        }
+        if Self::holder(game).is_some_and(|p| Self::can_hold(game, p)) {return}
         let holder = Self::possible_holders(game).choose(&mut game.rng).copied();
-        if holder != Self::holder(game) || holder.is_none() {
+        if holder != Self::holder(game) {
             Self::set_holder(game, holder);
         }
     }
