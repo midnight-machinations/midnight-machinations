@@ -61,48 +61,12 @@
     justify-content: center;
 }
 
-.settings-menu .menu-order {
-    display: flex;
-    flex-direction: column;
-    background-color: var(--secondary-color);
-    border: .13rem solid var(--primary-border-color);
-    border-top-color: var(--primary-border-shadow-color);
-    border-left-color: var(--primary-border-shadow-color);
-    border-radius: 0;
-    gap: 0.25rem;
-    padding: 0.25rem;
-}
-
 .host-buttons {
     display: flex;
     flex-direction: column;
     flex-grow: 1;
     padding: 0.25rem;
 }
-
-.settings-volume-container, .settings-language-container {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-}
-
-.settings-language-container > select {
-    flex-grow: 1;
-}
-
-.settings-menu label {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    margin-top: 0.25rem;
-}
-.user-settings-menu { width: min(70rem, 90vw); }
-.user-settings-menu > main.settings-menu > div { flex-basis: 17rem; min-width: 0; }
-.settings-voice-column .voice-menu { width: 100%; box-sizing: border-box; }
 
 .host-settings-menu {
     width: min(52rem, 90vw);
@@ -113,4 +77,115 @@
     min-width: 0;
     max-width: 100%;
     height: auto;
+}
+
+.settings-menu label {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+}
+.user-settings-menu {
+    width: min(33rem, 90vw);
+}
+
+.settings-tabs {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+}
+
+/* When the tabs wrap, each row stretches to the full width, so on narrow screens they stack. */
+.settings-tabs > .settings-tab {
+    flex: 1 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+}
+
+.settings-tabs > .settings-tab.depressed {
+    background-color: var(--secondary-color);
+}
+
+/* All panels share one grid cell, so the menu keeps the size of the largest panel whichever tab is open. */
+.user-settings-menu > main.settings-menu {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+}
+
+.user-settings-menu > main.settings-menu > .settings-tab-panel {
+    grid-area: 1 / 1;
+    /* Block, not the card's flex column, so rows' margins collapse the same way they do inside fieldsets. */
+    display: block;
+    max-width: none;
+    min-width: 0;
+    padding: 0.25rem 0.75rem 0.75rem;
+    background-color: var(--background-color);
+}
+
+.user-settings-menu > main.settings-menu > .settings-tab-panel.inactive {
+    visibility: hidden;
+}
+
+.user-settings-menu fieldset {
+    margin: 0.5rem 0;
+    border: 0.13rem solid var(--primary-border-color);
+    /* No top padding: the legend sits on the top border, and the half of it below the border already spaces the first row. */
+    padding: 0 0.6rem 0.6rem;
+    min-width: 0;
+    background-color: var(--background-color);
+}
+
+/* The fieldset's padding is the only space inside its border. */
+.user-settings-menu .settings-tab-panel fieldset > legend + * {
+    margin-top: 0;
+}
+.user-settings-menu .settings-tab-panel fieldset > :last-child {
+    margin-bottom: 0;
+}
+
+/* A setting's name on the left, its control on the right. */
+.user-settings-menu .settings-row {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin: 0.5rem 0;
+    text-align: left;
+}
+
+/* Controls sit flush with the row's edge, like checkboxes, instead of keeping the global .13rem margin. */
+.user-settings-menu :is(.settings-row, .settings-row-controls, .voice-setting-row, .voice-buttons, .voice-settings > label) > :is(button, .button, input, select) {
+    margin: 0;
+}
+
+.user-settings-menu .settings-row > label {
+    margin: 0;
+}
+
+.user-settings-menu .settings-row-controls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.user-settings-menu .settings-explainer {
+    margin: 0.25rem 0;
+    text-align: left;
+}
+
+.user-settings-menu .menu-list {
+    background-color: var(--secondary-color);
+    border: .13rem solid var(--primary-border-color);
+    border-top-color: var(--primary-border-shadow-color);
+    border-left-color: var(--primary-border-shadow-color);
+    padding: 0;
 }

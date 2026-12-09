@@ -1,4 +1,5 @@
 import { ReactElement, createContext, useCallback, useMemo, useState } from "react";
+import { loadSettingsParsed } from "../../game/localStorage";
 import { OutlineListSelector } from "./OutlineSelector";
 import { getAllRoles, RoleList, RoleOutline } from "../../game/roleListState.d";
 import "./gameModesEditor.css";
@@ -27,6 +28,7 @@ export default function GameModesEditor(props: Readonly<{
     initialGameMode?: ShareableGameMode
 }>): ReactElement {
 
+    const [hideDisabledByDefault] = useState(() => loadSettingsParsed().hideDisabledByDefault.gameModeEditor);
     const [roleList, setRoleList] = useState<RoleList>(()=>{
         if(props.initialGameMode){
             return props.initialGameMode.roleList;
@@ -118,10 +120,12 @@ export default function GameModesEditor(props: Readonly<{
                     <EnabledRoleSelector
                         onDisableRoles={onDisableRoles}
                         onEnableRoles={onEnableRoles}
-                        onIncludeAll={onEnableAll}         
+                        onIncludeAll={onEnableAll}
+                        hideDisabledByDefault={hideDisabledByDefault}
                     />
                     <ModifiersSelector
                         disabled={false}
+                        hideDisabledByDefault={hideDisabledByDefault}
                         setModifiers={setModifiers}
                     />
                 </div>

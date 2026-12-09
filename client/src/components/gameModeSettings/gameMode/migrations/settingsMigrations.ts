@@ -62,3 +62,16 @@ registerMigration("Settings", {
         });
     }
 });
+
+registerMigration("Settings", {
+    id: "2026-12-08-add-hide-disabled-by-default",
+    description: "Add settings for whether lists hide disabled entries by default",
+    matches: (json) => json.format === "2026-10-23-add-scanline-intensity",
+    transform: (json) => {
+        return Success({
+            ...json,
+            format: "2026-12-08-add-hide-disabled-by-default",
+            hideDisabledByDefault: getDefaultSettings().hideDisabledByDefault,
+        });
+    }
+});

@@ -16,7 +16,7 @@ const context = {
     VOICE: voice, useSyncExternalStore() {},
     translate: key => key === 'voice.groups' ? 'Deafen by group' : key,
     encodeString: value => value.replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
-    StyledText: function StyledText() {}, SpeakingIndicator: function SpeakingIndicator() {}, Icon: function Icon() {},
+    StyledText: function StyledText() {}, SpeakingIndicator: function SpeakingIndicator() {}, Icon: function Icon() {}, Slider: function Slider() {},
 };
 const source = fs.readFileSync(path.join(__dirname, '../src/voice/VoiceControls.tsx'), 'utf8')
     .replace(/^import .*\n/gm, '')
@@ -34,7 +34,7 @@ for (const status of ['disconnected', 'connecting', 'error']) {
         voice.status = status;
         const tree = context.VoiceControls();
         assert.equal(find(tree, node => node.type === 'details').length, 0);
-        assert.equal(find(tree, node => node.type === 'input' && node.props?.type === 'range').length, 0);
+        assert.equal(find(tree, node => node.type === context.Slider).length, 0);
     });
 }
 
@@ -42,7 +42,7 @@ test('connected voice shows volume controls for other players only', () => {
     voice.status = 'connected';
     const tree = context.VoiceControls();
     assert.equal(find(tree, node => node.type === 'details').length, 1);
-    assert.equal(find(tree, node => node.type === 'input' && node.props?.type === 'range').length, 2);
+    assert.equal(find(tree, node => node.type === context.Slider).length, 2);
     assert.equal(find(tree, node => node.type === context.StyledText && node.children[0] === '&lt;Bob&gt;').length, 1);
 });
 
