@@ -17,18 +17,17 @@ impl RoleStateTrait for Apostle {
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert {return}
         if self.charge_used || game.day_number() <= 1 {return}
-        let Some(PlayerListSelection(selection)) = ControllerID::role(actor_ref, Role::Apostle, 0)
-            .get_player_list_selection(game) else {return};
-        let Some(&target) = selection.first() else {return};
+        // A roleblock removes the visit, so a roleblocked apostle keeps their charge.
+        let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Apostle) else {return};
 
         actor_ref.edit_role_ability_helper(game, Apostle{charge_used: true});
 
-        let visited = !actor_ref.night_blocked(midnight_variables) &&
-            Visits::into_iter(midnight_variables)
-                .with_visitor(target)
-                .with_target(actor_ref)
-                .with_direct()
-                .any(|_| true);
+        let visited = Visits::into_iter(midnight_variables)
+            .with_visitor(target)
+            .with_target(actor_ref)
+            .with_direct()
+            .next()
+            .is_some();
 
         if !visited || Cult::has_cult_role(game, target) {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
@@ -48,5 +47,13 @@ impl RoleStateTrait for Apostle {
             .add_grayed_out_condition(game.day_number() <= 1 || self.charge_used)
             .build_map()
     }
-    // Choosing a player isn't a visit: the apostle waits for them to visit instead.
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+        if self.charge_used || game.day_number() <= 1 {return Vec::new()}
+        common_role::convert_controller_selection_to_visits(
+            game,
+            actor_ref,
+            ControllerID::role(actor_ref, Role::Apostle, 0),
+            false
+        )
+    }
 }

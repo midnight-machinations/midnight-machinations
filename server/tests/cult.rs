@@ -796,7 +796,7 @@ fn apostle_cant_convert_night_one() {
 }
 
 #[test]
-fn roleblocked_apostle_fails_and_uses_charge() {
+fn roleblocked_apostle_keeps_charge() {
     kit::scenario!(game in Night 2 where
         apostle: Apostle,
         escort: Escort,
@@ -809,13 +809,32 @@ fn roleblocked_apostle_fails_and_uses_charge() {
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
-    assert_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
+    assert_not_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
 
+    // The charge wasn't used, so the apostle can convert the next night.
     game.skip_to(Night, 3);
-    apostle.send_ability_input_player_list_typical(detective);
-    detective.send_ability_input_player_list_typical(apostle);
+    assert!(apostle.send_ability_input_player_list_typical(detective));
+    assert!(detective.send_ability_input_player_list_typical(apostle));
     game.next_phase();
-    assert_eq!(detective.role(), Role::Detective);
+    assert!(RoleSet::Cult.get_roles().contains(&detective.role()));
+}
+
+#[test]
+fn apostle_visits_their_choice() {
+    kit::scenario!(game in Night 2 where
+        apostle: Apostle,
+        lookout: Lookout,
+        detective: Detective
+    );
+
+    assert!(apostle.send_ability_input_player_list_typical(detective));
+    assert!(lookout.send_ability_input_player_list_typical(detective));
+    game.next_phase();
+
+    assert_contains!(
+        lookout.get_messages_after_night(2),
+        ChatMessageVariant::LookoutResult { players: vec![apostle.player_ref()] }
+    );
 }
 
 #[test]

@@ -2733,9 +2733,9 @@
     "wiki.article.role.robber.extra": "",
 
     "wiki.article.role.apostle.reminder": "Once per game, on a night except the first, choose a player. If they visit you that night, they become a random cult role and a cult loyalist.",
-    "wiki.article.role.apostle.guide": "- Each night except the first, choose a player.\n    - If that player visits you tonight, they become a random cult role and a cult loyalist.\n    - You only have one charge. It's used up as soon as you choose a player, even if they don't visit you.\n    - Only a direct visit counts. If you are transported, they may not visit you.\n    - If they have protected defense or higher, already have a cult role, or you are roleblocked, the convert fails.",
+    "wiki.article.role.apostle.guide": "- Each night except the first, choose a player to visit.\n    - If that player visits you tonight, they become a random cult role and a cult loyalist.\n    - You only have one charge. It's used up when you visit, even if they don't visit you.\n    - Only a direct visit counts. If you are transported, they may not visit you.\n    - If they have protected defense or higher, or already have a cult role, the convert fails.",
     "wiki.article.role.apostle.abilities": "",
-    "wiki.article.role.apostle.attributes": "- Choosing a player doesn't visit them.",
+    "wiki.article.role.apostle.attributes": "- You visit the player you choose.\n- If you are roleblocked, you don't visit, and your charge isn't used.",
     "wiki.article.role.apostle.extra": "",
 
     "wiki.article.role.transwarper.reminder": "At night, select 2 players to transport them with each other, swapping all visits to them.",
