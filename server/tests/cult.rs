@@ -455,7 +455,7 @@ fn choose_potion(potion_master: kit::player::TestPlayer, potion: i8) {
         IntegerSelection(potion)
     ));
 }
-const POTION_REVEAL: i8 = 1;
+const POTION_LEDGER: i8 = 1;
 const POTION_GUARD: i8 = 2;
 const POTION_ROLEBLOCK: i8 = 3;
 
@@ -464,7 +464,7 @@ fn has_potion_master_loyalists(messages: &[ChatMessageVariant]) -> bool {
 }
 
 #[test]
-fn potion_master_reveal_counts_living_loyalists() {
+fn potion_master_ledger_counts_living_loyalists() {
     kit::scenario!(game in Night 1 where
         potion_master: PotionMaster,
         _detective: Detective,
@@ -472,7 +472,7 @@ fn potion_master_reveal_counts_living_loyalists() {
         _godfather: Godfather
     );
 
-    choose_potion(potion_master, POTION_REVEAL);
+    choose_potion(potion_master, POTION_LEDGER);
     game.next_phase();
 
     assert_contains!(
@@ -486,7 +486,7 @@ fn potion_master_reveal_counts_living_loyalists() {
 }
 
 #[test]
-fn potion_master_reveal_doesnt_count_the_dead() {
+fn potion_master_ledger_doesnt_count_the_dead() {
     kit::scenario!(game in Night 1 where
         potion_master: PotionMaster,
         detective: Detective,
@@ -495,7 +495,7 @@ fn potion_master_reveal_doesnt_count_the_dead() {
     );
 
     detective.player_ref().die(&mut game);
-    choose_potion(potion_master, POTION_REVEAL);
+    choose_potion(potion_master, POTION_LEDGER);
     game.next_phase();
 
     assert_contains!(
@@ -509,14 +509,14 @@ fn potion_master_reveal_doesnt_count_the_dead() {
 }
 
 #[test]
-fn roleblocked_potion_master_reveals_nothing() {
+fn roleblocked_potion_master_reads_no_ledger() {
     kit::scenario!(game in Night 1 where
         potion_master: PotionMaster,
         escort: Escort,
         _villager: Villager
     );
 
-    choose_potion(potion_master, POTION_REVEAL);
+    choose_potion(potion_master, POTION_LEDGER);
     assert!(escort.send_ability_input_player_list_typical(potion_master));
     game.next_phase();
 
