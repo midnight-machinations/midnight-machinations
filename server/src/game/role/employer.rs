@@ -22,7 +22,7 @@ impl RoleStateTrait for Employer {
         if priority != OnMidnightPriority::Convert {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Employer) else {return};
         let Some(&role) = ControllerID::role(actor_ref, Role::Employer, 1).get_role_list_selection_first(game) else {return};
-        if RoleChanges::blocked(game, midnight_variables, target) {return}
+        if RoleChanges::protected(game, midnight_variables, target) {return}
 
         // A target without a town common role gains the role's ability instead.
         if !RoleChanges::tailor(game, midnight_variables, target, role) {

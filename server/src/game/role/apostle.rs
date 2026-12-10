@@ -22,22 +22,11 @@ impl RoleStateTrait for Apostle {
 
         actor_ref.edit_role_ability_helper(game, Apostle{charge_used: true});
 
-        let visited = Visits::into_iter(midnight_variables)
-            .with_visitor(target)
-            .with_target(actor_ref)
-            .with_direct()
-            .next()
-            .is_some();
-
-        if !visited || Cult::has_cult_role(game, target) {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-            return;
-        }
+        // Visitors are found the same way as the armorsmith's. The apostle isn't told whether it worked.
+        if !actor_ref.all_direct_night_visitors_cloned(midnight_variables).any(|visitor| visitor == target) {return}
 
         let role = Cult::random_cult_role(game);
-        if !RoleChanges::change_role(game, midnight_variables, target, role) {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-        }
+        RoleChanges::change_role(game, midnight_variables, target, role);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)

@@ -12,7 +12,7 @@ impl RoleStateTrait for PotionMaster {
     type ClientAbilityState = PotionMaster;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match (priority, Self::potion_selection(game, actor_ref)) {
-            (OnMidnightPriority::Investigative, PotionType::Reveal) => {
+            (OnMidnightPriority::Investigative, PotionType::Ledger) => {
                 if actor_ref.night_blocked(midnight_variables) {return}
                 let counts = GameConclusion::all().into_iter()
                     .filter_map(|conclusion| {
@@ -81,7 +81,7 @@ impl PotionMaster {
 #[derive(PartialEq, Eq, Clone, Copy, Debug)]
 enum PotionType {
     None,
-    Reveal,
+    Ledger,
     Guard,
     Roleblock,
 }
@@ -89,7 +89,7 @@ impl From<PotionType> for i8 {
     fn from(v: PotionType) -> i8 {
         match v {
             PotionType::None => 0,
-            PotionType::Reveal => 1,
+            PotionType::Ledger => 1,
             PotionType::Guard => 2,
             PotionType::Roleblock => 3,
         }
@@ -98,7 +98,7 @@ impl From<PotionType> for i8 {
 impl From<i8> for PotionType {
     fn from(v: i8) -> PotionType {
         match v {
-            1 => PotionType::Reveal,
+            1 => PotionType::Ledger,
             2 => PotionType::Guard,
             3 => PotionType::Roleblock,
             _ => PotionType::None,

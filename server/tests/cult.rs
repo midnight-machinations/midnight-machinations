@@ -32,7 +32,7 @@ fn troublemaker_swaps_roles_and_win_conditions() {
 }
 
 #[test]
-fn protected_players_role_cant_change() {
+fn troublemaker_swap_skips_a_protected_player() {
     kit::scenario!(game in Night 1 where
         troublemaker: Troublemaker,
         detective: Detective,
@@ -44,9 +44,10 @@ fn protected_players_role_cant_change() {
     assert!(troublemaker.send_ability_input_two_player_typical(detective, villager));
     game.next_phase();
 
+    // The protected player keeps their role; the other still takes it.
     assert_eq!(detective.role(), Role::Detective);
-    assert_eq!(villager.role(), Role::Villager);
-    assert_contains!(troublemaker.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+    assert_eq!(villager.role(), Role::Detective);
+    assert_not_contains!(troublemaker.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -139,7 +140,7 @@ fn apostle_charge_used_when_not_visited() {
 
     assert!(apostle.send_ability_input_player_list_typical(detective));
     game.next_phase();
-    assert_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
+    assert_not_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
 
     game.skip_to(Night, 3);
     apostle.send_ability_input_player_list_typical(detective);
@@ -188,7 +189,7 @@ fn robber_steals_a_town_role() {
 }
 
 #[test]
-fn protected_robber_converts_nobody() {
+fn protected_robber_keeps_role_but_victim_still_converts() {
     kit::scenario!(game in Night 1 where
         robber: Robber,
         doctor: Doctor,
@@ -202,10 +203,11 @@ fn protected_robber_converts_nobody() {
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Robber);
-    for p in [a, b, c] {
-        assert_eq!(p.role(), Role::Detective);
-    }
-    assert_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+    let converted = [a, b, c].into_iter()
+        .filter(|p| RoleSet::Cult.get_roles().contains(&p.role()))
+        .count();
+    assert_eq!(converted, 1);
+    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -555,7 +557,7 @@ fn potion_master_guard_blocks_role_change() {
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Robber);
-    assert_contains!(priest.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+    assert_not_contains!(priest.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -711,10 +713,10 @@ fn new_holder_sees_the_blowpipe_after_a_pass() {
     let tag_added = ChatMessageVariant::TagAdded { player: to.player_ref(), tag: Tag::Blowpipe };
     assert_contains!(to.get_messages(), tag_added.clone());
     assert_not_contains!(from.get_messages(), tag_added);
-}
-
     // The new holder isn't told who had it before.
     assert_not_contains!(to.get_messages(), ChatMessageVariant::TagAdded { player: from.player_ref(), tag: Tag::Blowpipe });
+}
+
 #[test]
 fn blowpipe_cant_be_passed_without_another_cult_role() {
     kit::scenario!(game in Night 2 where
@@ -840,7 +842,7 @@ fn apostle_visits_their_choice() {
 }
 
 #[test]
-fn apostle_cant_convert_a_cult_role() {
+fn apostle_can_convert_a_cult_role() {
     kit::scenario!(game in Night 2 where
         apostle: Apostle,
         potion_master: PotionMaster,
@@ -852,8 +854,25 @@ fn apostle_cant_convert_a_cult_role() {
     assert!(potion_master.send_ability_input_player_list(apostle, 1));
     game.next_phase();
 
-    assert_eq!(potion_master.role(), Role::PotionMaster);
-    assert_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
+    // They get a cult role nobody has yet.
+    assert!(RoleSet::Cult.get_roles().contains(&potion_master.role()));
+    assert!(![Role::Apostle, Role::PotionMaster].contains(&potion_master.role()));
+}
+
+#[test]
+fn apostle_only_converts_their_choice() {
+    kit::scenario!(game in Night 2 where
+        apostle: Apostle,
+        detective: Detective,
+        lookout: Lookout
+    );
+
+    assert!(apostle.send_ability_input_player_list_typical(detective));
+    assert!(lookout.send_ability_input_player_list_typical(apostle));
+    game.next_phase();
+
+    assert_eq!(lookout.role(), Role::Lookout);
+    assert_eq!(detective.role(), Role::Detective);
 }
 
 #[test]
@@ -870,7 +889,7 @@ fn apostle_cant_convert_a_protected_visitor() {
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
-    assert_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
+    assert_not_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -940,23 +959,49 @@ fn robber_can_choose_not_to_rob() {
 }
 
 #[test]
-fn robber_with_a_protected_victim_converts_nobody() {
+fn robber_prefers_unprotected_players_without_a_cult_role() {
     kit::scenario!(game in Night 1 where
         robber: Robber,
         doctor: Doctor,
-        a: Detective,
-        b: PotionMaster,
-        c: Apostle
+        protected: Detective,
+        unprotected: Lookout,
+        cultist: Apostle
     );
 
-    // a is the only target without a cult role, so a is the victim.
-    assert!(doctor.send_ability_input_player_list_typical(a));
+    assert!(doctor.send_ability_input_player_list_typical(protected));
+    assert!(robber.send_ability_input_player_list_typical(vec![protected, unprotected, cultist]));
+    game.next_phase();
+
+    assert_eq!(robber.role(), Role::Lookout);
+    assert!(RoleSet::Cult.get_roles().contains(&unprotected.role()));
+    assert_eq!(protected.role(), Role::Detective);
+    assert_eq!(cultist.role(), Role::Apostle);
+}
+
+#[test]
+fn robber_takes_a_protected_victims_role_anyway() {
+    kit::scenario!(game in Night 1 where
+        robber: Robber,
+        doctor1: Doctor,
+        doctor2: Doctor,
+        doctor3: Doctor,
+        a: Detective,
+        b: Detective,
+        c: Detective
+    );
+
+    // Every target is protected, so any of them can be chosen. The victim keeps their role.
+    assert!(doctor1.send_ability_input_player_list_typical(a));
+    assert!(doctor2.send_ability_input_player_list_typical(b));
+    assert!(doctor3.send_ability_input_player_list_typical(c));
     assert!(robber.send_ability_input_player_list_typical(vec![a, b, c]));
     game.next_phase();
 
-    assert_eq!(robber.role(), Role::Robber);
-    assert_eq!(a.role(), Role::Detective);
-    assert_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+    assert_eq!(robber.role(), Role::Detective);
+    for p in [a, b, c] {
+        assert_eq!(p.role(), Role::Detective);
+    }
+    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -1000,20 +1045,18 @@ fn robber_robbing_an_insomniac_becomes_insomniac() {
 // Troublemaker
 
 #[test]
-fn troublemaker_can_swap_with_themselves() {
+fn troublemaker_cant_choose_themselves() {
     kit::scenario!(game in Night 1 where
         troublemaker: Troublemaker,
         detective: Detective,
         _villager: Villager
     );
 
-    assert!(troublemaker.send_ability_input_two_player_typical(troublemaker, detective));
+    troublemaker.send_ability_input_two_player_typical(troublemaker, detective);
     game.next_phase();
 
-    assert_eq!(troublemaker.role(), Role::Detective);
-    assert!(troublemaker.win_condition().is_loyalist_for(GameConclusion::Town));
-    assert_eq!(detective.role(), Role::Troublemaker);
-    assert!(detective.win_condition().is_loyalist_for(GameConclusion::Cult));
+    assert_eq!(troublemaker.role(), Role::Troublemaker);
+    assert_eq!(detective.role(), Role::Detective);
 }
 
 #[test]
@@ -1065,7 +1108,7 @@ fn priest_charge_is_used_on_a_protected_target() {
     assert!(priest.send_ability_input_player_list_typical(robber));
     game.next_phase();
     assert_eq!(robber.role(), Role::Robber);
-    assert_contains!(priest.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+    assert_not_contains!(priest.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 
     game.skip_to(Night, 2);
     priest.send_ability_input_player_list_typical(transwarper);

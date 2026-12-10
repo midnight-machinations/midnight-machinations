@@ -571,9 +571,7 @@
         "aura": null,
         "maxCount": null,
         "canWriteCallingCard": false,
-        "chatMessages":[
-            {"type": "yourConvertFailed"}
-        ]
+        "chatMessages":[]
     },
     "insomniac": {
         "mainRoleSet": "town",
@@ -1423,9 +1421,7 @@
         "aura": null,
         "maxCount": null,
         "canWriteCallingCard": true,
-        "chatMessages":[
-            {"type": "yourConvertFailed"}
-        ]
+        "chatMessages":[]
     },
     "outfitter": {
         "mainRoleSet": "cult",
@@ -1459,7 +1455,6 @@
         "maxCount": null,
         "canWriteCallingCard": true,
         "chatMessages":[
-            {"type": "yourConvertFailed"},
             {"type": "roleAssignment", "role": "detective"}
         ]
     },
@@ -1470,9 +1465,7 @@
         "aura": null,
         "maxCount": null,
         "canWriteCallingCard": true,
-        "chatMessages":[
-            {"type": "yourConvertFailed"}
-        ]
+        "chatMessages":[]
     },
     "transwarper": {
         "mainRoleSet": "cult",

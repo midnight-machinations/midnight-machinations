@@ -19,14 +19,7 @@ impl RoleStateTrait for Troublemaker {
         let Some(b) = targets.next() else {return};
         if a == b {return}
 
-        if
-            RoleChanges::blocked(game, midnight_variables, a) ||
-            RoleChanges::blocked(game, midnight_variables, b)
-        {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-            return;
-        }
-
+        // Each player takes the other's role unless they're protected. The troublemaker isn't told either way.
         let a_role = a.role(game);
         let b_role = b.role(game);
         RoleChanges::change_role(game, midnight_variables, a, b_role);
@@ -34,7 +27,7 @@ impl RoleStateTrait for Troublemaker {
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let available_players: VecSet<PlayerReference> = PlayerReference::all_players(game)
-            .filter(|p| p.alive(game))
+            .filter(|p| p.alive(game) && *p != actor_ref)
             .collect();
 
         ControllerParametersMap::builder(game)

@@ -22,31 +22,21 @@ impl RoleStateTrait for Robber {
             .collect();
         targets.sort();
         targets.dedup();
-        if targets.is_empty() {return}
-        if RoleChanges::blocked(game, midnight_variables, actor_ref) {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-            return;
-        }
 
-        // Prefer players without a cult role. If they all have one, any of them can be chosen.
+        // Prefer unprotected players without a cult role. If there are none, any of them can be chosen.
         let living_targets: Vec<PlayerReference> = targets.into_iter()
             .filter(|p| *p != actor_ref && p.alive(game))
             .collect();
-        let non_cult: Vec<PlayerReference> = living_targets.iter().copied()
-            .filter(|p| !Cult::has_cult_role(game, *p))
+        let preferred: Vec<PlayerReference> = living_targets.iter().copied()
+            .filter(|p| !Cult::has_cult_role(game, *p) && !RoleChanges::protected(game, midnight_variables, *p))
             .collect();
-        let candidates = if non_cult.is_empty() {living_targets} else {non_cult};
-        let Some(&victim) = candidates.choose(&mut game.rng) else {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-            return;
-        };
+        let candidates = if preferred.is_empty() {living_targets} else {preferred};
+        let Some(&victim) = candidates.choose(&mut game.rng) else {return};
 
+        // Each of the pair changes unless they're protected. The robber isn't told either way.
         let stolen_role = victim.role(game);
         let cult_role = Cult::random_cult_role(game);
-        if !RoleChanges::change_role(game, midnight_variables, victim, cult_role) {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-            return;
-        }
+        RoleChanges::change_role(game, midnight_variables, victim, cult_role);
         RoleChanges::change_role(game, midnight_variables, actor_ref, stolen_role);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {

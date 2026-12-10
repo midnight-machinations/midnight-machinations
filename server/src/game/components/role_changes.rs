@@ -30,7 +30,7 @@ impl RoleChanges {
     }
 
     /// Players with protected defense or higher can't have their role changed.
-    pub fn blocked(game: &Game, midnight_variables: &OnMidnightFold, player: PlayerReference) -> bool {
+    pub fn protected(game: &Game, midnight_variables: &OnMidnightFold, player: PlayerReference) -> bool {
         !AttackPower::ArmorPiercing.can_pierce(player.night_defense(game, midnight_variables))
     }
 
@@ -55,7 +55,7 @@ impl RoleChanges {
     /// - Fails, returning false, if the target has protected defense.
     /// - An insomniac who would get a cult role gets a random town role instead.
     pub fn change_role(game: &mut Game, midnight_variables: &mut OnMidnightFold, target: PlayerReference, new_role: Role) -> bool {
-        if Self::blocked(game, midnight_variables, target) {
+        if Self::protected(game, midnight_variables, target) {
             return false;
         }
 
@@ -74,7 +74,7 @@ impl RoleChanges {
     /// keeping their win condition and insider groups.
     /// Returns false, changing nothing, if the target is protected or doesn't have a town common role.
     pub fn tailor(game: &mut Game, midnight_variables: &mut OnMidnightFold, target: PlayerReference, new_role: Role) -> bool {
-        if Self::blocked(game, midnight_variables, target) {return false}
+        if Self::protected(game, midnight_variables, target) {return false}
         if !RoleSet::TownCommon.get_roles().contains(&target.role(game)) {return false}
         target.set_night_convert_role_to(midnight_variables, Some(new_role.new_state(game)));
         true
