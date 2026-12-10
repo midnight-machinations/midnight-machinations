@@ -310,7 +310,7 @@ fn blowpipe_passes_to_another_cult_role() {
 }
 
 #[test]
-fn blowpipe_moves_when_holder_leaves_cult() {
+fn blowpipe_has_no_holder_when_the_last_cult_role_leaves() {
     kit::scenario!(game in Night 1 where
         priest: Priest,
         robber: Robber,
