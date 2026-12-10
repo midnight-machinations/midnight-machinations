@@ -778,6 +778,17 @@ export function translateChatMessage(
             return translate("chatMessage.detectiveResult." + (message.suspicious ? "suspicious" : "innocent"));
         case "snoopResult":
             return translate("chatMessage.snoopResult." + (message.townie ? "townie" : "inconclusive"));
+        case "potionMasterLoyalists":
+            if (message.counts.length === 0) {
+                return translate("chatMessage.potionMasterLoyalists.none");
+            }
+            return translate("chatMessage.potionMasterLoyalists",
+                message.counts.map(([conclusion, count]) =>
+                    count + " " + translate("conclusion.loyalist." + conclusion + (count === 1 ? "" : ":var.0"))
+                ).join(", ")
+            );
+        case "seerRoleChanges":
+            return translate("chatMessage.seerRoleChanges", message.roleChanges, message.roleChangesTonight);
         case "polymathSnoopResult":
             return translate(message.inno ? "chatMessage.detectiveResult.innocent" : "chatMessage.snoopResult.inconclusive");
         case "gossipResult":
@@ -893,8 +904,6 @@ export function translateChatMessage(
                 translate("defense."+message.defense),
                 encodeString(playerNames[message.playerWithVest])
             );
-        case "cultSacrificeCount":
-            return translate(`chatMessage.cultSacrificeCount`, message.count);
         case "mercenaryYouAreAHit":
         case "deputyShotYou":
         case "mediumExists":
@@ -1149,6 +1158,13 @@ export type ChatMessageVariant = {
     type: "polymathSnoopResult", 
     inno: boolean
 } | {
+    type: "potionMasterLoyalists",
+    counts: [Conclusion, number][]
+} | {
+    type: "seerRoleChanges",
+    roleChanges: number,
+    roleChangesTonight: number
+} | {
     type: "gossipResult",
     enemies: boolean
 } | {
@@ -1292,9 +1308,6 @@ export type ChatMessageVariant = {
     ability: "doNothing" | "kill"
 } | {
     type: "werewolfTracked"
-} | {
-    type: "cultSacrificeCount",
-    count: number
 }
 
 export type MessageSender = {

@@ -1,0 +1,58 @@
+use rand::seq::IndexedRandom;
+use serde::Serialize;
+use crate::game::prelude::*;
+
+#[derive(Clone, Debug, Serialize, Default)]
+pub struct Robber;
+
+
+pub(super) const MAXIMUM_COUNT: Option<u8> = None;
+pub(super) const DEFENSE: DefensePower = DefensePower::None;
+
+/// How many players a robber selects. The selection enforces this, not the ability.
+pub const TARGETS: u8 = 3;
+
+impl RoleStateTrait for Robber {
+    type ClientAbilityState = Robber;
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority != OnMidnightPriority::Convert {return;}
+
+        let mut targets: Vec<PlayerReference> = Visits::into_iter(midnight_variables)
+            .default_targets(actor_ref, Role::Robber)
+            .collect();
+        targets.sort();
+        targets.dedup();
+
+        // Prefer unprotected players without a cult role. If there are none, any of them can be chosen.
+        let living_targets: Vec<PlayerReference> = targets.into_iter()
+            .filter(|p| *p != actor_ref && p.alive(game))
+            .collect();
+        let preferred: Vec<PlayerReference> = living_targets.iter().copied()
+            .filter(|p| !Cult::has_cult_role(game, *p) && !RoleChanges::protected(game, midnight_variables, *p))
+            .collect();
+        let candidates = if preferred.is_empty() {living_targets} else {preferred};
+        let Some(&victim) = candidates.choose(&mut game.rng) else {return};
+
+        // Each of the pair changes unless they're protected. The robber isn't told either way.
+        let stolen_role = victim.role(game);
+        let cult_role = Cult::random_cult_role(game);
+        RoleChanges::change_role(game, midnight_variables, victim, cult_role);
+        RoleChanges::change_role(game, midnight_variables, actor_ref, stolen_role);
+    }
+    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+        ControllerParametersMap::builder(game)
+            .id(ControllerID::role(actor_ref, Role::Robber, 0))
+            .player_list_selection_typical(actor_ref, false, true, false, false, true, Some(TARGETS))
+            .min_players(TARGETS)
+            .night_typical(actor_ref)
+            .build_map()
+    }
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+        common_role::convert_controller_selection_to_visits(
+            game,
+            actor_ref,
+            ControllerID::role(actor_ref, Role::Robber, 0),
+            false
+        )
+    }
+}

@@ -25,7 +25,7 @@ pub use crate::game::{
     components::{
         enfranchise::EnfranchiseComponent,
         aura::Aura,
-        cult::Cult,
+        cult::Cult, role_changes::RoleChanges,
         tags::*,
         confused::Confused,
         silenced::Silenced,

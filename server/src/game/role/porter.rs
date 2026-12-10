@@ -1,6 +1,6 @@
 use serde::Serialize;
 use crate::game::prelude::*;
-use crate::vec_map::vec_map;
+
 use super::common_role;
 
 #[derive(Clone, Debug, Serialize, Default)]
@@ -18,10 +18,7 @@ impl RoleStateTrait for Porter {
         let Some(from) = targets.next() else {return};
         let Some(to) = targets.next() else {return};
         
-        Transport::transport(
-            midnight_variables, TransportPriority::Warper, 
-            vec_map![(from, to)], |_| true, true
-        );
+        Transport::warp(midnight_variables, from, to);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::builder(game)

@@ -137,7 +137,7 @@ impl ChatComponent{
         let whisper_to_player = ControllerParametersMap::builder(game)
             .id(ControllerID::WhisperToPlayer { player })
             // .single_player_selection_typical(player, true, true) //you should be allowed to try, but then it shouldnt work
-            .available_selection(AvailablePlayerListSelection{available_players: PlayerReference::all_players(game).collect(), can_choose_duplicates: false, max_players: Some(1)})
+            .available_selection(AvailablePlayerListSelection{available_players: PlayerReference::all_players(game).collect(), can_choose_duplicates: false, max_players: Some(1), min_players: None})
             .allow_players(allowed_players.clone())
             .build_map();
 

@@ -1,79 +1,30 @@
 use rand::seq::IndexedRandom;
 
-use crate::game::{
-    chat::ChatMessageVariant, components::{insider_group::InsiderGroupID, verdicts_today::VerdictsToday}, event::{on_any_death::OnAnyDeath, on_game_start::OnGameStart, on_remove_insider::OnRemoveInsider, on_role_switch::OnRoleSwitch}, player::PlayerReference, role::Role, Game
-};
+use crate::game::prelude::*;
 
-#[derive(Default, Debug, Clone)]
-pub struct Cult {
-    pub sacrifices: u8,
-
-    pub player_executed: bool
-}
-impl Cult{
-    pub fn on_game_start(game: &mut Game, _event: &OnGameStart, _fold: &mut (), _priority: ()){
-        Self::ensure_apostle_exists(game);
+/// Rules about cult roles. The cult has no insider group, so a player is in the cult if they have a cult role.
+pub struct Cult;
+impl Cult {
+    pub fn has_cult_role(game: &Game, player: PlayerReference) -> bool {
+        RoleSet::Cult.get_roles().contains(&player.role(game))
     }
-    fn ensure_apostle_exists(game: &mut Game){
-        let mut cult_insiders: Vec<PlayerReference> = PlayerReference::all_players(game)
-            .filter(|p|InsiderGroupID::Cult.contains_player(game, *p))
-            .filter(|p|p.alive(game))
+
+    /// A random cult role, chosen from the enabled cult roles that the fewest players (living or dead) have.
+    pub fn random_cult_role(game: &mut Game) -> Role {
+        let enabled: Vec<Role> = RoleSet::Cult.get_roles().into_iter()
+            .filter(|r| game.settings.enabled_roles.contains(r))
             .collect();
-        
-        let apostle_exists = cult_insiders.iter()
-            .any(|p|matches!(p.role(game), Role::Apostle));
-        
-        if !apostle_exists && let Some(p) = cult_insiders.choose(&mut game.rng){
-            p.set_new_role(game, Role::Apostle.default_state(), true);
-        }
+        let candidates: Vec<Role> = if enabled.is_empty() {
+            RoleSet::Cult.get_roles().into_iter().collect()
+        } else {
+            enabled
+        };
 
-        cult_insiders.retain(|p|!matches!(p.role(game),Role::Apostle));
-        
-        let zealot_exists = cult_insiders.iter()
-            .any(|p|matches!(p.role(game), Role::Zealot));
+        let min = candidates.iter().map(|r| RoleChanges::players_with_role(game, *r)).min().unwrap_or(0);
+        let least: Vec<Role> = candidates.into_iter()
+            .filter(|r| RoleChanges::players_with_role(game, *r) == min)
+            .collect();
 
-        if !zealot_exists && let Some(p) = cult_insiders.choose(&mut game.rng){
-            p.set_new_role(game, Role::Zealot.default_state(), true);
-        }
-    }
-
-    pub fn on_any_death(game: &mut Game, _event: &OnAnyDeath, _fold: &mut (), _priority: ()) {
-        Cult::increment_sacrifices(game);
-        Self::ensure_apostle_exists(game);
-    }
-    pub fn on_role_switch(game: &mut Game, _event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
-        Self::ensure_apostle_exists(game);
-    }
-    pub fn on_remove_insider(game: &mut Game, _event: &OnRemoveInsider, _fold: &mut (), _priority: ()){
-        Self::ensure_apostle_exists(game);
-    }
-
-
-    pub fn enough_sacrifices(game: &Game)->bool{
-        game.cult.sacrifices >= 2
-    }
-    
-    fn increment_sacrifices(game: &mut Game){
-        Self::set_sacrifices(game, game.cult.sacrifices.saturating_add(1));
-    }
-    pub fn use_sacrifices(game: &mut Game){
-        Self::set_sacrifices(game, game.cult.sacrifices.saturating_sub(2));
-    }
-    fn set_sacrifices(game: &mut Game, count: u8){
-        game.cult.sacrifices = count;
-        Self::send_sacrifice_count(game);
-    }
-
-    pub fn can_kill_tonight(game: &Game)->bool{
-        VerdictsToday::player_last_executed(game).is_none()
-    }
-
-    pub fn send_sacrifice_count(game: &mut Game){
-        for p in PlayerReference::all_players(game){
-            if !InsiderGroupID::Cult.contains_player(game, p) {
-                continue;
-            }
-            p.add_private_chat_message(game, ChatMessageVariant::CultSacrificeCount{count: game.cult.sacrifices});
-        }
+        least.choose(&mut game.rng).copied().unwrap_or(Role::Apostle)
     }
 }

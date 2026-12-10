@@ -41,5 +41,6 @@ pub enum VisitTag{
     // Role{role: Role, id: u8},
     SyndicateGun,
     SyndicateBackupAttack,
+    Blowpipe,
     Appeared
 }

@@ -94,6 +94,7 @@ macros::roles! {
     TallyClerk : tally_clerk,
     Dreamwalker : dreamwalker,
     Spotter : spotter,
+    Seer : seer,
 
     Doctor : doctor,
     Bodyguard : bodyguard,
@@ -120,6 +121,8 @@ macros::roles! {
     Nepotist : nepotist,
     Employer : employer,
     Intern : intern,
+    Priest : priest,
+    Insomniac : insomniac,
 
     TownCommonWildcard : town_common_wildcard,
 
@@ -185,9 +188,12 @@ macros::roles! {
     FiendsWildcard : fiends_wildcard,
     SerialKiller : serial_killer,
 
+    Troublemaker : troublemaker,
+    Outfitter : outfitter,
+    PotionMaster : potion_master,
+    Robber : robber,
     Apostle : apostle,
-    Disciple : disciple,
-    Zealot : zealot
+    Transwarper : transwarper
 }
 
 pub(crate) mod common_role;

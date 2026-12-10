@@ -13,6 +13,7 @@ pub enum AbilityID{
     Role{role: Role, player: PlayerReference},
     Pitchfork,
     SyndicateGun,
+    Blowpipe,
     PawnConvert
 }
 impl AbilityID{
