@@ -917,6 +917,27 @@ fn robber_selection_needs_exactly_three_players() {
 }
 
 #[test]
+fn robber_can_choose_not_to_rob() {
+    kit::scenario!(game in Night 1 where
+        robber: Robber,
+        a: Detective,
+        b: Detective,
+        c: Detective
+    );
+
+    // Pick 3 players, then clear the selection.
+    robber.send_ability_input_player_list_typical(vec![a, b, c]);
+    robber.send_ability_input_player_list_typical(Vec::<kit::player::TestPlayer>::new());
+    game.next_phase();
+
+    assert_eq!(robber.role(), Role::Robber);
+    for p in [a, b, c] {
+        assert_eq!(p.role(), Role::Detective);
+    }
+    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
+}
+
+#[test]
 fn robber_with_a_protected_victim_converts_nobody() {
     kit::scenario!(game in Night 1 where
         robber: Robber,
