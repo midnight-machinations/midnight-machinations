@@ -17,8 +17,10 @@ impl Blowpipe {
         AbilityID::Blowpipe.set_ability(game, Some(Self{
             holder: player
         }));
-        // Only the holder sees who holds it. Change viewers first, so the former holder isn't told who the new holder is.
+        // Only the holder sees who holds it. Untag the old holder before changing viewers, so the new holder
+        // isn't told who had it, then change viewers before tagging, so the old holder isn't told who has it now.
         let holder: VecSet<PlayerReference> = player.into_iter().collect();
+        Tags::set_tagged(game, TagSetID::Blowpipe, &VecSet::new());
         Tags::set_viewers(game, TagSetID::Blowpipe, &holder);
         Tags::set_tagged(game, TagSetID::Blowpipe, &holder);
     }
@@ -45,9 +47,7 @@ impl Blowpipe {
     pub fn ensure_holder(game: &mut Game) {
         if Self::holder(game).is_some_and(|p| Self::can_hold(game, p)) {return}
         let holder = Self::possible_holders(game).choose(&mut game.rng).copied();
-        if holder != Self::holder(game) {
-            Self::set_holder(game, holder);
-        }
+        Self::set_holder(game, holder);
     }
 
     pub fn on_game_start(game: &mut Game, _event: &OnGameStart, _fold: &mut (), _priority: ()) {

@@ -713,6 +713,8 @@ fn new_holder_sees_the_blowpipe_after_a_pass() {
     assert_not_contains!(from.get_messages(), tag_added);
 }
 
+    // The new holder isn't told who had it before.
+    assert_not_contains!(to.get_messages(), ChatMessageVariant::TagAdded { player: from.player_ref(), tag: Tag::Blowpipe });
 #[test]
 fn blowpipe_cant_be_passed_without_another_cult_role() {
     kit::scenario!(game in Night 2 where
