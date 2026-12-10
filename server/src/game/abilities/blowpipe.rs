@@ -63,12 +63,10 @@ impl AbilityTrait for Blowpipe {
         if Possession::possession_immune(&ControllerID::BlowpipeShoot) { return; }
         Possession::possess_controller(game, ControllerID::BlowpipeShoot, event.possessed, event.possessed_into);
 
-        let holder = self.holder;
+        let holder = event.possessed;
         Visits::retain(fold, move |v|
-            v.tag != VisitTag::Blowpipe || Some(v.visitor) != holder
+            v.tag != VisitTag::Blowpipe || v.visitor != holder
         );
-
-        let Some(holder) = self.holder else {return};
 
         let Some(PlayerListSelection(gun_target)) = ControllerID::BlowpipeShoot.get_player_list_selection(game) else {return};
         let Some(gun_target) = gun_target.first() else {return};

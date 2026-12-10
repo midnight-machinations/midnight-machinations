@@ -1199,3 +1199,25 @@ fn outfitter_cant_change_a_non_town_role() {
 
     assert_eq!(godfather.role(), Role::Godfather);
 }
+
+#[test]
+fn possessed_blowpipe_holder_doesnt_shoot_night_1() {
+    kit::scenario!(game in Night 1 where
+        robber: Robber,
+        witch: Witch,
+        lookout: Lookout,
+        target: Detective
+    );
+
+    // Possession can't aim the blowpipe while it is grayed out on night 1.
+    assert_eq!(Blowpipe::holder(&game), Some(robber.player_ref()));
+    assert!(witch.send_ability_input_two_player_typical(robber, target));
+    assert!(lookout.send_ability_input_player_list_typical(target));
+    game.next_phase();
+
+    for message in lookout.get_messages_after_night(1) {
+        if let ChatMessageVariant::LookoutResult { players } = message {
+            assert!(!players.contains(&robber.player_ref()), "the holder visited on night 1: {players:?}");
+        }
+    }
+}
