@@ -72,8 +72,6 @@ export function wikiPageIsEnabled(
 
     if (page === "standard/mafia") {
         return enabledRoles.some(role => roleJsonData()[role].roleSets.includes("mafia"))
-    } else if (page === "standard/cult") {
-        return enabledRoles.some(role => roleJsonData()[role].roleSets.includes("cult"))
     }
 
     if (page.startsWith("category/")) {

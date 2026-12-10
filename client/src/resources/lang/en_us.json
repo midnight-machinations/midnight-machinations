@@ -742,7 +742,7 @@
     "role.potionMaster.name:var.0": "Potion Masters",
     "controllerId.role.potionMaster.0.name": "Choose Potion",
     "controllerId.role.potionMaster.0.integer.0": "None",
-    "controllerId.role.potionMaster.0.integer.1": "Reveal Loyalists",
+    "controllerId.role.potionMaster.0.integer.1": "Ledger",
     "controllerId.role.potionMaster.0.integer.2": "Guard",
     "controllerId.role.potionMaster.0.integer.3": "Roleblock",
     "controllerId.role.potionMaster.1.name": "Give Potion",
@@ -753,7 +753,7 @@
 
     "role.apostle.name": "Apostle",
     "role.apostle.name:var.0": "Apostles",
-    "controllerId.role.apostle.0.name": "Await",
+    "controllerId.role.apostle.0.name": "Indoctrinate",
 
     "role.transwarper.name": "Transwarper",
     "role.transwarper.name:var.0": "Transwarpers",
@@ -1446,7 +1446,7 @@
     "wiki.category.minions": "Minion",
     "wiki.category.minions.text": "Minions is a Role Set that contains roles which win only if town loses. They are not loyal to any conclusion. They leave the game if all their enemies are dead. They aren't insiders to any group, so they don't communicate at night.\n\nThese are the roles in the Minion role set. By default, most people with these roles win when town loses, and are not insiders. If the only players left alive are friends with a minion player, that player leaves town and wins.",
     "wiki.category.cult": "Cult",
-    "wiki.category.cult.text": "These are the roles in the cult role set.",
+    "wiki.category.cult.text": "These are the roles in the cult role set. By default, players with these roles are cult loyalists.\n - The cult has no insider group: cultists don't know each other and have no chat.\n - Many cult roles change other players' roles. A player's default win condition and insider groups come with their new role.\n - Whenever a player becomes a random cult role, it's chosen from the enabled cult roles that the fewest players (living or dead) have.\n - Players with protected defense or higher can't have their role changed.\n\n## Blowpipe\n - A living player with a cult role holds the blowpipe. Only its holder knows who has it; other cultists aren't told.\n - Each night except the first, its holder can shoot a poison dart at a player. A poisoned player is attacked with a basic attack the following night.\n - The blowpipe uses visits, so a roleblock erases the visit and transports move it.\n - The killer appears to be cult on the grave of a player who died to the blowpipe.\n - Its holder can pass it. It goes to a random other living player with a cult role, who shoots the same target unless they change it.\n - When the game starts, a random player with a cult role gets it. If its holder dies or no longer has a cult role, or nobody holds it, a random living player with a cult role gets it.",
     "wiki.category.fiends": "Fiend",
     "wiki.category.fiends.text": "These are the roles in the fiends role set. By default, most people with these roles are fiends loyalists, but not insiders.",
     "wiki.category.modifiers": "Modifiers",
@@ -1466,8 +1466,6 @@
 
     "wiki.article.standard.mafia.title": "Syndicate Hierarchy",
     "wiki.article.standard.mafia.text": "The syndicate hierarchy is the system which keeps the syndicate being able to kill every night. The syndicate hierarchy is a collection of players who are  syndicate insiders and usually syndicate loyalists. The system follows two rules:\n* If there is a Syndicate Killing role in the hierarchy - such as Godfather or Impostor - when they die, another member of the hierarchy inherits their role.\n* If there is no Syndicate Killing role in the hierarchy, a syndicate member is given the syndicate gun. When the player with the syndicate gun dies, another member of the hierarchy inherits it.\n\nPlayers that are in the syndicate hierarchy tend to also be syndicate insiders and loyalists. This means they win by eliminating every other team and can talk together during night and obituary.",
-    "wiki.article.standard.cult.title": "Cult Hierarchy",
-    "wiki.article.standard.cult.text": "By default, players with these roles are cult loyalists.\n - The cult has no insider group: cultists don't know each other and have no chat.\n - Many cult roles change other players' roles. A player's default win condition and insider groups come with their new role.\n - Whenever a player becomes a random cult role, it's chosen from the enabled cult roles that the fewest players (living or dead) have.\n - Players with protected defense or higher can't have their role changed.\n\nBlowpipe\n - A living player with a cult role holds the blowpipe. Only its holder knows who has it; other cultists aren't told.\n - Each night except the first, its holder can shoot a poison dart at a player. A poisoned player is attacked with a basic attack the following night.\n - The blowpipe uses visits, so a roleblock erases the visit and transports move it.\n - The killer appears to be cult on the grave of a player who died to the blowpipe.\n - Its holder can pass it. It goes to a random other living player with a cult role, who shoots the same target unless they change it.\n - When the game starts, a random player with a cult role gets it. If its holder dies or no longer has a cult role, or nobody holds it, a random living player with a cult role gets it.",
 
     "wiki.article.standard.whisper.title": "Whisper",
     "wiki.article.standard.whisper.title:var.0": "Whispers",
@@ -2298,19 +2296,19 @@
     "wiki.article.role.polymath.extra":"* You can't choose yourself with any ability except you can transport someone into yourself.",
     
     "wiki.article.role.priest.reminder": "Once per game, at night, choose a player to turn them into a random town common role.",
-    "wiki.article.role.priest.guide": "- Once per game, at night, choose a player.\n    - They become a random town common role other than their current one, with its default win condition and insider groups.\n    - If they have protected defense or higher, nothing happens and you are told your convert failed.",
+    "wiki.article.role.priest.guide": "- Once per game, at night, choose a player.\n    - They become a random town common role other than their current one, with its default win condition and insider groups.\n    - If they have protected defense or higher, their role doesn't change.",
     "wiki.article.role.priest.abilities": "",
     "wiki.article.role.priest.attributes": "- Your ability is only used up if you visit your target.",
     "wiki.article.role.priest.extra": "",
 
     "wiki.article.role.insomniac.reminder": "You have no night ability. The first time you would become a cult role, you become a random town common role instead.",
-    "wiki.article.role.insomniac.guide": "- The first time your role would become a cult role, you instead become a random town common role.\n    - Whoever changed your role still thinks it worked.",
+    "wiki.article.role.insomniac.guide": "- The first time your role would become a cult role, you instead become a random town common role.",
     "wiki.article.role.insomniac.abilities": "",
     "wiki.article.role.insomniac.attributes": "",
     "wiki.article.role.insomniac.extra": "- Once you've become another role, you're no longer an insomniac, so this only happens once.",
 
     "wiki.article.role.seer.reminder": "Each night, choose a player to learn how many times their role has changed this game, and how many players' roles changed tonight.",
-    "wiki.article.role.seer.guide": "- At night, choose a player.\n    - You learn how many times their role has changed this game, including tonight. This is the same as the number of times they have been told their role changed.\n    - You also learn how many players' roles changed tonight.",
+    "wiki.article.role.seer.guide": "- At night, choose a player.\n    - You learn how many times their role has changed this game, including tonight. This is the same as the number of times they have been told their role changed.\n    - You also learn how many players' roles changed tonight.\n    - If you are roleblocked, you learn nothing.",
     "wiki.article.role.seer.abilities": "",
     "wiki.article.role.seer.attributes": "- You visit your target.",
     "wiki.article.role.seer.extra": "",
@@ -2707,9 +2705,9 @@
     "wiki.article.role.fiendsWildcard.extra": "",
 
     "wiki.article.role.troublemaker.reminder": "Each night, choose 2 players to swap their roles.",
-    "wiki.article.role.troublemaker.guide": "- At night, choose 2 players.\n    - They swap roles, and each gets the default win condition and insider groups of their new role.\n    - If either player has protected defense or higher, nothing happens and you are told your convert failed.",
+    "wiki.article.role.troublemaker.guide": "- At night, choose 2 other players.\n    - They swap roles, and each gets the default win condition and insider groups of their new role.\n    - A player with protected defense or higher keeps their role, but the other player still takes it.",
     "wiki.article.role.troublemaker.abilities": "",
-    "wiki.article.role.troublemaker.attributes": "- You visit both players.\n- You can choose yourself.",
+    "wiki.article.role.troublemaker.attributes": "- You visit both players.\n- You can't choose yourself.",
     "wiki.article.role.troublemaker.extra": "",
 
     "wiki.article.role.outfitter.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles.",
@@ -2718,20 +2716,20 @@
     "wiki.article.role.outfitter.attributes": "",
     "wiki.article.role.outfitter.extra": "- Players with protected defense or higher can't have their role changed.",
 
-    "wiki.article.role.potionMaster.reminder": "Each night, choose one potion: learn how many living loyalists each conclusion has, guard a player, or roleblock a player.",
-    "wiki.article.role.potionMaster.guide": "- At night, choose one of these potions:\n    - Reveal: learn how many living loyalists there are of each conclusion. Conclusions with no loyalists aren't listed.\n    - Guard: choose a player to guard them.\n    - Roleblock: choose a player to roleblock them.\n    - If you are roleblocked, the reveal potion tells you nothing.",
+    "wiki.article.role.potionMaster.reminder": "Each night, choose one potion: read the ledger of living loyalists, guard a player, or roleblock a player.",
+    "wiki.article.role.potionMaster.guide": "- At night, choose one of these potions:\n    - Ledger: learn how many living loyalists there are of each conclusion. Conclusions with no loyalists aren't listed.\n    - Guard: choose a player to guard them.\n    - Roleblock: choose a player to roleblock them.\n    - If you are roleblocked, the ledger tells you nothing.",
     "wiki.article.role.potionMaster.abilities": "",
-    "wiki.article.role.potionMaster.attributes": "- You visit the player you guard or roleblock.\n- The reveal potion doesn't visit anyone.",
+    "wiki.article.role.potionMaster.attributes": "- You visit the player you guard or roleblock.\n- The ledger doesn't visit anyone.",
     "wiki.article.role.potionMaster.extra": "",
 
     "wiki.article.role.robber.reminder": "Each night, choose 3 players. One of them, at random, becomes a random cult role, and you become the role they had.",
-    "wiki.article.role.robber.guide": "- At night, choose exactly 3 players.\n    - A random player among them who doesn't have a cult role is chosen. If they all have cult roles, any of them can be chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - If you or the chosen player has protected defense or higher, nothing happens and you are told your convert failed.",
+    "wiki.article.role.robber.guide": "- At night, choose exactly 3 players, or none to skip.\n    - A random one of them is chosen, preferring players who don't have a cult role and don't have protected defense or higher. If there are none, any of them can be chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - A player with protected defense or higher keeps their role, but the other still changes.",
     "wiki.article.role.robber.abilities": "",
     "wiki.article.role.robber.attributes": "- You visit every player you choose.\n- You can only choose exactly 3 players.",
     "wiki.article.role.robber.extra": "",
 
-    "wiki.article.role.apostle.reminder": "Once per game, on a night except the first, choose a player. If they visit you that night, they become a random cult role and a cult loyalist.",
-    "wiki.article.role.apostle.guide": "- Each night except the first, choose a player to visit.\n    - If that player visits you tonight, they become a random cult role and a cult loyalist.\n    - You only have one charge. It's used up when you visit, even if they don't visit you.\n    - Only a direct visit counts. If you are transported, they may not visit you.\n    - If they have protected defense or higher, or already have a cult role, the convert fails.",
+    "wiki.article.role.apostle.reminder": "Once per game, on a night except the first, visit a player. If they visit you that night, they become a random cult role and a cult loyalist.",
+    "wiki.article.role.apostle.guide": "- Each night except the first, choose a player to visit.\n    - If that player visits you tonight, they become a random cult role and a cult loyalist.\n    - You only have one charge. It's used up when you visit, even if they don't visit you.\n    - If they have protected defense or higher, their role doesn't change.",
     "wiki.article.role.apostle.abilities": "",
     "wiki.article.role.apostle.attributes": "- You visit the player you choose.\n- If you are roleblocked, you don't visit, and your charge isn't used.",
     "wiki.article.role.apostle.extra": "",
