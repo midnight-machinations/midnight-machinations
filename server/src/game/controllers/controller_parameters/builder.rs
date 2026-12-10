@@ -104,7 +104,8 @@ impl<'a, I: BuilderIDState> ControllerParametersBuilder<'a, NoControllerSelectio
                 )
                 .collect(),
             can_choose_duplicates: can_select_duplicates,
-            max_players
+            max_players,
+            min_players: None
         })
     }
 
@@ -209,5 +210,12 @@ impl<A: AvailableSelectionKind> ControllerParametersBuilder<'_, A, ControllerID>
         }else{
             ControllerParametersMap::default()
         }
+    }
+}
+impl<I: BuilderIDState> ControllerParametersBuilder<'_, AvailablePlayerListSelection, I> {
+    /// A selection with any players needs at least `min` of them. An empty selection is still allowed.
+    pub fn min_players(mut self, min: u8) -> Self {
+        self.available.min_players = Some(min);
+        self
     }
 }

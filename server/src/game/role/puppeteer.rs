@@ -66,7 +66,8 @@ impl RoleStateTrait for Puppeteer {
                         )
                         .collect(),
                     can_choose_duplicates: false,
-                    max_players: Some(1)
+                    max_players: Some(1),
+                    min_players: None
                 })
                 .add_grayed_out_condition(
                     Detained::is_detained(game, actor_ref) ||

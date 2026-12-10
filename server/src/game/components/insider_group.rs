@@ -15,7 +15,6 @@ use crate::{
 #[derive(Debug)]
 pub struct InsiderGroups{
     mafia: InsiderGroup,
-    cult: InsiderGroup,
     puppeteer: InsiderGroup
 }
 impl InsiderGroups{
@@ -25,7 +24,6 @@ impl InsiderGroups{
     pub unsafe fn new(player_count: u8, assignments: &Assignments) -> Self {
         let mut out = Self {
             mafia: InsiderGroup::default(),
-            cult: InsiderGroup::default(),
             puppeteer: InsiderGroup::default()
         };
         for player in unsafe { PlayerReference::all_players_from_count(player_count) }{
@@ -69,7 +67,6 @@ impl InsiderGroups{
     pub fn on_conceal_role(game: &mut Game, event: &OnConcealRole, _fold: &mut (), _priority: ()){
         let &OnConcealRole{player, concealed_player} = event;
         InsiderGroupID::Mafia.on_conceal_role(game, player, concealed_player);
-        InsiderGroupID::Cult.on_conceal_role(game, player, concealed_player);
         InsiderGroupID::Puppeteer.on_conceal_role(game, player, concealed_player);
     }
     // packets
@@ -93,14 +90,12 @@ impl InsiderGroups{
     fn get_group(&self, id: InsiderGroupID)->&InsiderGroup{
         match id {
             InsiderGroupID::Mafia => &self.mafia,
-            InsiderGroupID::Cult => &self.cult,
             InsiderGroupID::Puppeteer => &self.puppeteer,
         }
     }
     fn get_group_mut(&mut self, id: InsiderGroupID)->&mut InsiderGroup{
         match id {
             InsiderGroupID::Mafia => &mut self.mafia,
-            InsiderGroupID::Cult => &mut self.cult,
             InsiderGroupID::Puppeteer => &mut self.puppeteer,
         }
     }
@@ -109,7 +104,6 @@ impl InsiderGroups{
 #[serde(rename_all = "camelCase")]
 pub enum InsiderGroupID{
     Mafia,
-    Cult,
     Puppeteer
 }
 #[derive(Default, Debug)]
@@ -122,14 +116,12 @@ impl InsiderGroupID{
     pub fn all()->VecSet<InsiderGroupID>{
         vec![
             InsiderGroupID::Mafia,
-            InsiderGroupID::Cult,
             InsiderGroupID::Puppeteer
         ].into_iter().collect()
     }
     pub const fn get_insider_chat_group(&self)->ChatGroup{
         match self{
             InsiderGroupID::Mafia=>ChatGroup::Mafia,
-            InsiderGroupID::Cult=>ChatGroup::Cult,
             InsiderGroupID::Puppeteer=>ChatGroup::Puppeteer
         }
     }

@@ -49,6 +49,9 @@ pub enum ControllerID{
     SyndicateChooseBackup,
     SyndicateBackupAttack,
 
+    BlowpipeShoot,
+    BlowpipePass,
+
     WardenCooperate{
         warden: PlayerReference,
         player: PlayerReference,

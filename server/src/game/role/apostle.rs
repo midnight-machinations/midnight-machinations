@@ -1,59 +1,48 @@
 use serde::Serialize;
 use crate::game::prelude::*;
-use crate::game::Game;
-use super::common_role;
 
 
 #[derive(Clone, Debug, Default, Serialize)]
-pub struct Apostle;
+#[serde(rename_all = "camelCase")]
+pub struct Apostle {
+    charge_used: bool
+}
 
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
+pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
 impl RoleStateTrait for Apostle {
     type ClientAbilityState = Apostle;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if !matches!(priority, OnMidnightPriority::Convert) {return}
+        if priority != OnMidnightPriority::Convert {return}
+        if self.charge_used || game.day_number() <= 1 {return}
+        // A roleblock removes the visit, so a roleblocked apostle keeps their charge.
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Apostle) else {return};
-        if !Cult::enough_sacrifices(game) {return}
-        
-        if !AttackPower::Basic.can_pierce(target.night_defense(game, midnight_variables)) {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-            return;
-        }
 
-        Cult::use_sacrifices(game);
-        
-        for p in PlayerReference::all_players(game){
-            if !InsiderGroupID::Cult.contains_player(game, p) {continue}
-            if !matches!(p.role(game), Role::Zealot) {continue}
-            p.set_night_convert_role_to(midnight_variables, Some(Role::Disciple.default_state()))
-        }
+        actor_ref.edit_role_ability_helper(game, Apostle{charge_used: true});
 
-        target.set_role_win_con_insider_group_midnight(game, midnight_variables, Role::Zealot.default_state());
+        // Visitors are found the same way as the armorsmith's. The apostle isn't told whether it worked.
+        if !actor_ref.all_direct_night_visitors_cloned(midnight_variables).any(|visitor| visitor == target) {return}
+
+        let role = Cult::random_cult_role(game);
+        RoleChanges::change_role(game, midnight_variables, target, role);
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
-        common_role::convert_controller_selection_to_visits(
-            game,
-            actor_ref, 
-            ControllerID::role(actor_ref, Role::Apostle, 0),
-            true
-        )
-    }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Apostle, 0))
-            .single_player_selection_typical(actor_ref, false, false)
+            .single_player_selection_typical(actor_ref, false, true)
             .night_typical(actor_ref)
-            .add_grayed_out_condition(
-        game.day_number() <= 1 || !Cult::enough_sacrifices(game)
-            )
+            .add_grayed_out_condition(game.day_number() <= 1 || self.charge_used)
             .build_map()
     }
-    fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
-        vec![
-            crate::game::components::insider_group::InsiderGroupID::Cult
-        ].into_iter().collect()
+    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+        if self.charge_used || game.day_number() <= 1 {return Vec::new()}
+        common_role::convert_controller_selection_to_visits(
+            game,
+            actor_ref,
+            ControllerID::role(actor_ref, Role::Apostle, 0),
+            false
+        )
     }
 }

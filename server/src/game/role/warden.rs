@@ -72,7 +72,8 @@ impl RoleStateTrait for Warden {
                     .filter(|&p| p.alive(game))
                     .collect::<VecSet<_>>(),
                 can_choose_duplicates: false,
-                max_players: Some(MAX_PLAYERS_IN_PRISON)
+                max_players: Some(MAX_PLAYERS_IN_PRISON),
+                min_players: None
             })
             .add_grayed_out_condition(actor_ref.ability_deactivated_from_death(game) || game.day_number() <= 1)
             .reset_on_phase_start(PhaseType::Night)

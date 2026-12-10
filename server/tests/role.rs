@@ -1215,16 +1215,16 @@ fn drunk_role_change() {
     kit::scenario!(game in Night 1 where
         drunk: Drunk,
         lo: Lookout,
-        apostle: Apostle,
+        doctor: Doctor,
         mafioso: Mafioso
     );
 
-    assert!(apostle.send_ability_input_player_list_typical(drunk));
+    assert!(doctor.send_ability_input_player_list_typical(drunk));
 
     game.skip_to(Night, 2);
 
-    assert!(mafioso.send_ability_input_player_list_typical(apostle));
-    assert!(lo.send_ability_input_player_list_typical(apostle));
+    assert!(mafioso.send_ability_input_player_list_typical(doctor));
+    assert!(lo.send_ability_input_player_list_typical(doctor));
 
     game.next_phase();
 
@@ -2221,113 +2221,6 @@ fn ojo_transporter(){
 }
 
 #[test]
-fn cult_doesnt_kill_on_execution_day() {
-    kit::scenario!(game in Nomination 2 where
-        apostle: Apostle,
-        zealot: Zealot,
-        detective: Detective,
-        engineer: Engineer
-    );
-
-    apostle.vote_for_player(engineer);
-    zealot.vote_for_player(engineer);
-    detective.vote_for_player(engineer);
-
-    game.skip_to(Judgement, 2);
-
-    apostle.set_verdict(Verdict::Guilty);
-    detective.set_verdict(Verdict::Guilty);
-    zealot.set_verdict(Verdict::Guilty);
-
-    game.skip_to(Night, 2);
-
-    zealot.send_ability_input_player_list_typical(detective);
-
-    game.skip_to(Obituary, 3);
-
-    assert!(apostle.alive());
-    assert!(zealot.alive());
-    assert!(!engineer.alive());
-    assert!(detective.alive());
-}
-
-#[test]//writing "cult" here so if you ctrl+f for cult related tests you find this
-fn apostle_converting_trapped_player_day_later() {
-    kit::scenario!(game in Night 2 where
-        apostle: Apostle,
-        zealot: Zealot,
-        trapped: Detective,
-        engineer: Engineer,
-        a: Detective,
-        b: Detective
-    );
-
-    assert!(engineer.send_ability_input_player_list_typical(trapped));
-    zealot.send_ability_input_player_list_typical(a);
-
-    game.skip_to(Night, 3);
-    zealot.send_ability_input_player_list_typical(b);
-
-    game.skip_to(Night, 4);
-    assert!(apostle.send_ability_input_player_list_typical(trapped));
-    assert!(zealot.send_ability_input_player_list_typical(trapped));
-
-    game.next_phase();
-
-    if
-        !engineer
-            .get_messages_after_night(4)
-            .contains(&ChatMessageVariant::SpyBug { visit_tags: vec![
-                VisitTag::Ability { ability: AbilityID::Role { role: Role::Zealot, player: zealot.player_ref() }, id: 0 },
-                VisitTag::Ability { ability: AbilityID::Role { role: Role::Apostle, player: apostle.player_ref() }, id: 0 }
-            ] })
-        &&
-        !engineer
-            .get_messages_after_night(4)
-            .contains(&ChatMessageVariant::SpyBug { visit_tags: vec![
-                VisitTag::Ability { ability: AbilityID::Role { role: Role::Apostle, player: apostle.player_ref() }, id: 0 },
-                VisitTag::Ability { ability: AbilityID::Role { role: Role::Zealot, player: zealot.player_ref() }, id: 0 }
-            ] })
-    {
-        panic!("Engineer did not see {:?}", ChatMessageVariant::SpyBug { visit_tags: vec![
-                VisitTag::Ability { ability: AbilityID::Role { role: Role::Apostle, player: apostle.player_ref() }, id: 0 },
-                VisitTag::Ability { ability: AbilityID::Role { role: Role::Zealot, player: zealot.player_ref() }, id: 0 }
-        ]});
-    }
-    assert_eq!(trapped.role_state().role(), Role::Detective);
-}
-
-#[test]//writing "cult" here so if you ctrl+f for cult related tests you find this
-fn apostle_converting_trapped_player_same_day(){
-    kit::scenario!(game in Night 2 where
-        apostle: Apostle,
-        zealot: Zealot,
-        trapped: Detective,
-        engineer: Engineer,
-        a: Detective,
-        b: Detective
-    );
-
-    zealot.send_ability_input_player_list_typical(a);
-
-    game.skip_to(Night, 3);
-    zealot.send_ability_input_player_list_typical(b);
-
-    game.skip_to(Night, 4);
-    assert!(engineer.send_ability_input_player_list_typical(trapped));
-    assert!(apostle.send_ability_input_player_list_typical(trapped));
-
-    game.next_phase();
-
-    assert_ne!(trapped.role_state().role(), Role::Zealot);
-    assert_eq!(trapped.role_state().role(), Role::Detective);
-    assert_contains!(
-        engineer.get_messages_after_night(4),
-        ChatMessageVariant::SpyBug { visit_tags: vec![VisitTag::Ability { ability: AbilityID::Role { role: Role::Apostle, player: apostle.player_ref() }, id: 0 }] }
-    );
-}
-
-#[test]
 fn engineer_day_later(){
     kit::scenario!(game in Night 2 where
         maf: Mafioso,
@@ -2424,7 +2317,7 @@ fn yer() {
     yer.send_ability_input_player_list(convertee, 1);
     yer.send_ability_input(ControllerInput::new(
         ControllerID::Role { player: yer.player_ref(), role: Role::Yer, id: 2 }, 
-        RoleListSelection(vec![Role::Zealot]) 
+        RoleListSelection(vec![Role::Troublemaker]) 
     ));
     
     game.skip_to(PhaseType::Dusk, 4);
@@ -2443,7 +2336,7 @@ fn yer() {
         died_phase: GravePhase::Night,
         day_number: 3,
         information: GraveInformation::Normal { 
-            role: Role::Zealot, 
+            role: Role::Troublemaker, 
             alibi: "".to_string(), 
             death_causes: vec![GraveDeathCause::Role(Role::Yer)], 
             calling_cards: Vec::new(),
@@ -2461,7 +2354,7 @@ fn yer() {
     convertee.send_ability_input_player_list(informant, 1);
     convertee.send_ability_input(ControllerInput::new(
         ControllerID::Role { player: yer.player_ref(), role: Role::Yer, id: 2 }, 
-        RoleListSelection(vec![Role::Zealot]) 
+        RoleListSelection(vec![Role::Troublemaker]) 
     ));
     
     game.skip_to(PhaseType::Dusk, 5);
@@ -3202,4 +3095,21 @@ fn politician_countdown_starts_with_nice_listed_townie() {
     assert!(!game.game_is_over());
     assert!(politician.alive());
     assert_contains!(villager.get_messages(), ChatMessageVariant::PoliticianCountdownStarted);
+}
+
+#[test]
+fn intern_survives_changing_their_borrowed_role() {
+    // Each obituary, the intern drops the role they borrowed and gets another. Dropping it partway
+    // through the phase start listeners mustn't crash. The borrowed roles are random, so repeat.
+    for _ in 0..40 {
+        kit::scenario!(game in Night 1 where
+            intern: Intern,
+            _detective: Detective,
+            _villager: Villager,
+            _godfather: Godfather
+        );
+
+        game.skip_to(Night, 4);
+        assert_eq!(intern.role(), Role::Intern);
+    }
 }

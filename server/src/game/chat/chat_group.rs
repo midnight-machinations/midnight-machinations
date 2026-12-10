@@ -18,7 +18,6 @@ pub enum ChatGroup {
     Spectator,
 
     Mafia,
-    Cult,
 
     Jail,
     Kidnapped,

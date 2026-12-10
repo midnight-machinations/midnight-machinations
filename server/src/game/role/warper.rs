@@ -1,6 +1,5 @@
 use serde::Serialize;
 use crate::game::prelude::*;
-use crate::vec_map::vec_map;
 
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Warper;
@@ -17,10 +16,7 @@ impl RoleStateTrait for Warper {
         let Some(first_visit) = transporter_visits.next() else {return};
         let Some(second_visit) = transporter_visits.next() else {return};
         
-        Transport::transport(
-            midnight_variables, TransportPriority::Warper, 
-            vec_map![(first_visit, second_visit)], |_| true, true, 
-        );
+        Transport::warp(midnight_variables, first_visit, second_visit);
         
         actor_ref.reveal_players_role(game, first_visit);
         actor_ref.push_night_message(

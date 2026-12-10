@@ -47,6 +47,7 @@ import GraveDeathCausesSelectionMenu from "./ControllerSelectionTypes/GraveDeath
 
 type GroupName = `${PlayerIndex}/${Role}` | 
     "syndicate" | 
+    "cult" |
     "chat" |
     "vote" |
     "whisper" |
@@ -66,6 +67,9 @@ export function getGroupNameFromControllerID(id: ControllerID): GroupName {
         case "syndicateBackupAttack":
         case "syndicateChooseBackup":
             return "syndicate";
+        case "blowpipeShoot":
+        case "blowpipePass":
+            return "cult";
         case "chat":
         case "chatIsBlock":
         case "chatGroup":
@@ -93,6 +97,9 @@ function translateGroupName(id: ControllerID): string {
         case "syndicateBackupAttack":
         case "syndicateChooseBackup":
             return translate("mafia");
+        case "blowpipeShoot":
+        case "blowpipePass":
+            return translate("cult");
         case "nominate":
         case "pitchforkVote":
         case "callWitness":
