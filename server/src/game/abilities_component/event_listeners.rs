@@ -5,58 +5,71 @@ use crate::game::{
 };
 
 impl Abilities{
+    // Each event loop skips abilities that an earlier listener deleted,
+    // such as the role an intern drops at the start of obituary.
     pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_midnight(game, _event, midnight_variables, priority)
         }
     }
     pub fn on_whisper(game: &mut Game, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_whisper(game, event, fold, priority)
         }
     }
     pub fn on_grave_added(game: &mut Game, event: &OnGraveAdded, fold: &mut (), priority: ()){
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_grave_added(game, event, fold, priority)
         }
     }
     pub fn on_validated_ability_input_received(game: &mut Game, event: &OnValidatedControllerInputReceived, fold: &mut (), priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_validated_ability_input_received(game, event, fold, priority)
         }
     }
     pub fn on_controller_selection_changed(game: &mut Game, event: &OnControllerSelectionChanged, fold: &mut (), priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_controller_selection_changed(game, event, fold, priority)
         }
     }
     pub fn on_phase_start(game: &mut Game, event: &OnPhaseStart, _fold: &mut (), _priority: ()){
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_phase_start(game, event, _fold, _priority);
         }
     }
     pub fn before_phase_end(game: &mut Game, event: &BeforePhaseEnd, _fold: &mut (), _priority: ()){
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.before_phase_end(game, event, _fold, _priority);
         }
     }
     pub fn on_conceal_role(game: &mut Game, event: &OnConcealRole, fold: &mut (), priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_conceal_role(game, event, fold, priority);
         }
     }
     pub fn on_add_insider(game: &mut Game, event: &OnAddInsider, fold: &mut (), priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_add_insider(game, event, fold, priority);
         }
     }
     pub fn on_remove_insider(game: &mut Game, event: &OnRemoveInsider, fold: &mut (), priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_remove_insider(game, event, fold, priority);
         }
     }
     pub fn on_any_death(game: &mut Game, event: &OnAnyDeath, fold: &mut (), priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_any_death(game, event, fold, priority);
         }
     }
@@ -72,12 +85,14 @@ impl Abilities{
             _ => {}
         }
 
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_ability_creation(game, event, fold, priority);
         }
     }
     pub fn on_ability_deletion(game: &mut Game, event: &OnAbilityDeletion, fold: &mut (), priority: OnAbilityDeletionPriority) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_ability_deletion(game, event, fold, priority);
         }
 
@@ -87,25 +102,29 @@ impl Abilities{
         }   
     }
     pub fn on_role_switch(game: &mut Game, event: &OnRoleSwitch, fold: &mut (), priority: ()){
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_role_switch(game, event, fold, priority);
         }
     }
 
     pub fn on_player_possessed(game: &mut Game, event: &OnPlayerPossessed, fold: &mut OnMidnightFold, priority: ()){
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_player_possessed(game, event, fold, priority);
         }
     }
 
     
     pub fn on_player_roleblocked(game: &mut Game, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_player_roleblocked(game, event, fold, priority)
         }
     }
     pub fn on_visit_wardblocked(game: &mut Game, event: &OnVisitWardblocked, fold: &mut OnMidnightFold, priority: ()) {
-        for (id, _ability) in game.abilities.abilities.clone() {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
             id.on_visit_wardblocked(game, event, fold, priority)
         }
     }

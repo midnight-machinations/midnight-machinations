@@ -3096,3 +3096,20 @@ fn politician_countdown_starts_with_nice_listed_townie() {
     assert!(politician.alive());
     assert_contains!(villager.get_messages(), ChatMessageVariant::PoliticianCountdownStarted);
 }
+
+#[test]
+fn intern_survives_changing_their_borrowed_role() {
+    // Each obituary, the intern drops the role they borrowed and gets another. Dropping it partway
+    // through the phase start listeners mustn't crash. The borrowed roles are random, so repeat.
+    for _ in 0..40 {
+        kit::scenario!(game in Night 1 where
+            intern: Intern,
+            _detective: Detective,
+            _villager: Villager,
+            _godfather: Godfather
+        );
+
+        game.skip_to(Night, 4);
+        assert_eq!(intern.role(), Role::Intern);
+    }
+}
