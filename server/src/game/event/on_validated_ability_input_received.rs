@@ -1,7 +1,7 @@
 use crate::game::{
     abilities_component::Abilities, chat::ChatComponent,
     components::{
-        call_witness::CallWitness, forward_messages::ForwardMessages, nomination_controller::NominationController,
+        call_witness::CallWitness, confessionals::Confessionals, forward_messages::ForwardMessages, nomination_controller::NominationController,
     },
     controllers::ControllerInput, event::EventData, player::PlayerReference,
 };
@@ -26,7 +26,8 @@ impl EventData for OnValidatedControllerInputReceived{
             ForwardMessages::on_validated_ability_input_received,
             NominationController::on_validated_ability_input_received,
             ChatComponent::on_validated_ability_input_received,
-            CallWitness::on_validated_ability_input_received
+            CallWitness::on_validated_ability_input_received,
+            Confessionals::on_validated_ability_input_received
         ]
     }
 }

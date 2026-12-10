@@ -38,6 +38,9 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # 3. Build & push server image
+      # The version is the commit hash. The server sends it when a client
+      # connects, and a client with a different version refreshes. Cloudflare
+      # Pages builds the client from the same commit (see client/vite.config.ts).
       - name: Build and push server image
         uses: docker/build-push-action@v4
         with:
@@ -48,17 +51,7 @@ jobs:
             ${{ secrets.DOCKERHUB_USERNAME }}/midnightmachinations-server:latest
           build-args: |
             WS_ADDRESS=0.0.0.0:80
-
-      - name: Build and push client image
-        uses: docker/build-push-action@v4
-        with:
-          context: ./client
-          file: ./client/dockerfile
-          push: true
-          tags: |
-            ${{ secrets.DOCKERHUB_USERNAME }}/midnightmachinations-client:latest
-          build-args: |
-            VITE_WS_ADDRESS=wss://wss.midnightmachinations.net
+            VERSION=${{ github.sha }}
 
       - name: Set up Docker Buildx for voice cache
         uses: docker/setup-buildx-action@v4
@@ -104,7 +97,6 @@ jobs:
 
             # Fetch all images before interrupting the running game.
             docker pull "$DOCKERHUB_USERNAME/midnightmachinations-server:latest"
-            docker pull "$DOCKERHUB_USERNAME/midnightmachinations-client:latest"
             docker pull "$DOCKERHUB_USERNAME/midnightmachinations-voice:latest"
             docker network inspect midnightmachinations >/dev/null 2>&1 || docker network create midnightmachinations
 
@@ -137,19 +129,17 @@ jobs:
               "$DOCKERHUB_USERNAME/midnightmachinations-server:latest"
 
             # Readiness requires a live authenticated connection from the game server.
-            for attempt in $(seq 1 30); do
+            voice_ready=0
+            for _ in $(seq 1 30); do
               if docker exec midnightmachinations-voice node -e \
                 'fetch("http://127.0.0.1:9100").then(r => r.text()).then(body => process.exit(body.trim() === "voice ready" ? 0 : 1)).catch(() => process.exit(1))'; then
-                # Replace the client only after the backend it talks to is ready.
-                docker stop midnightmachinations-client || true
-                docker rm midnightmachinations-client || true
-                docker run -d --name midnightmachinations-client \
-                  --restart unless-stopped \
-                  -p 2000:3000 \
-                  "$DOCKERHUB_USERNAME/midnightmachinations-client:latest"
-                exit 0
+                voice_ready=1
+                break
               fi
               sleep 2
             done
-            echo 'Voice did not become ready. Check docker logs for both containers.' >&2
-            exit 1
+
+            if [ "$voice_ready" -ne 1 ]; then
+              echo 'Voice did not become ready. Check docker logs for both containers.' >&2
+              exit 1
+            fi

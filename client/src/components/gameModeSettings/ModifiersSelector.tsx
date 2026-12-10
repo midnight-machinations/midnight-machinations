@@ -14,11 +14,12 @@ import { getAllRoles, sortRolesCanonically } from "../../game/roleListState.d";
 
 export function ModifiersSelector(props: Readonly<{
     disabled?: boolean,
+    hideDisabledByDefault: boolean,
     setModifiers?: (modifiers: ListMapData<ModifierID, ModifierState>) => void
 }>): ReactElement {
     const { modifierSettings } = useContext(GameModeContext);
 
-    const [hideDisabled, setHideDisabled] = useState(false);
+    const [hideDisabled, setHideDisabled] = useState(props.hideDisabledByDefault);
 
     return <div className="graveyard-menu-colors selector-section">
         <div className="selector-section-header">

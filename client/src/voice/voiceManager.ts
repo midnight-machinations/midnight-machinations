@@ -26,6 +26,8 @@ type Playback = {
 };
 type PersonalPreference = { muted: boolean; volume: number };
 const DEFAULT_SETTINGS: VoiceSettings = { mode: "openMic", key: "KeyV", deviceId: "", volume: 1, noiseSuppression: true, thresholdDb: -80 };
+// Well under Cloudflare's ~100s and common 60s proxy idle timeouts.
+const KEEPALIVE_MS = 25000;
 function readStorage<T>(key: string, fallback: T): T {
     try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; }
     catch { return fallback; }
@@ -67,6 +69,7 @@ export class VoiceManager {
     private wantConnected = false;
     private connectedAt?: number;
     private retry?: ReturnType<typeof setTimeout>;
+    private keepalive?: ReturnType<typeof setInterval>;
     private consumeQueue = Promise.resolve();
     private heldKey = false;
     private heldButton = false;
@@ -242,6 +245,8 @@ export class VoiceManager {
         this.connectedAt = undefined;
         clearTimeout(this.retry);
         this.retry = undefined;
+        clearInterval(this.keepalive);
+        this.keepalive = undefined;
         this.releaseTalk();
         if (this.socket) { this.socket.onclose = null; this.socket.close(); this.socket = undefined; }
         for (const request of this.pending.values()) { clearTimeout(request.timeout); request.reject(new Error("Voice disconnected")); }
@@ -305,6 +310,11 @@ export class VoiceManager {
                 logVoice("signaling closed", { generation, current: current(), code: event.code, reason: event.reason, wasClean: event.wasClean }, true);
                 if (current()) this.connectionFailed(new Error(`Voice signaling closed (${event.code}): ${event.reason}`));
             };
+            // Signaling is silent during play, and Cloudflare closes idle WebSockets (code 1006).
+            // A missed reply also detects a dead socket within the request timeout.
+            this.keepalive = setInterval(() => {
+                this.request("ping").catch(error => { if (current()) this.connectionFailed(error); });
+            }, KEEPALIVE_MS);
             const joined = await this.request<{ routerRtpCapabilities: types.RtpCapabilities; iceServers: RTCIceServer[] }>("join", { token: session.token, ...this.preferences() });
             const device = new Device();
             await device.load({ routerRtpCapabilities: joined.routerRtpCapabilities });

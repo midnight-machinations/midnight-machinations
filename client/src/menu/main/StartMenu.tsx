@@ -13,6 +13,7 @@ import StandaloneWiki from "./StandaloneWiki";
 import { Button } from "../../components/Button";
 import Credits from "./Credits";
 import StyledText from "../../components/StyledText";
+import { UPDATE_DATE } from "../../game/version";
 
 export default function StartMenu(): ReactElement {
     const { setContent: setAnchorContent, setCoverCard } = useContext(AnchorControllerContext)!;
@@ -52,6 +53,7 @@ export default function StartMenu(): ReactElement {
                 </div>
             </div>
         </main>
+        {UPDATE_DATE !== null && <div className="version">{translate("menu.start.updated", UPDATE_DATE)}</div>}
         <footer>
             <a className="button" href="https://www.github.com/ItsSammyM/mafia-rust">Github</a>
             <Button onClick={()=>{

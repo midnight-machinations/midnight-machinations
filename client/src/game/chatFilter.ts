@@ -79,7 +79,7 @@ export function filterChatMessages<T extends readonly [unknown, ChatMessage]>(
     const visible = messages.map(([, message]) => filterChatMessage(filter, message, names, roles, plainNames));
     let phaseIndex: number | undefined;
     messages.forEach(([, message], index) => {
-        if (message.variant.type === "phaseChange") phaseIndex = index;
+        if (message.variant.type === "phaseChange" || message.variant.type === "confessionalsPhase") phaseIndex = index;
         else if (visible[index] && phaseIndex !== undefined) visible[phaseIndex] = true;
     });
     return messages.filter((_, index) => visible[index]);

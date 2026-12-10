@@ -24,6 +24,9 @@ export type ToClientPacket = {
 } | {
     type: "pong",
 } | {
+    type: "serverVersion",
+    version: string
+} | {
     type: "hostData",
     fastForward: FastForwardSetting,
     clients: ListMapData<LobbyClientID, GameClient>
@@ -157,6 +160,9 @@ export type ToClientPacket = {
 } | {
     type: "yourCallingCard", 
     callingCard: UnsafeString | null
+} | {
+    type: "yourConfessional",
+    confessional: UnsafeString | null
 } | {
     type: "yourRole",
     role: Role    

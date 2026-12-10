@@ -70,6 +70,7 @@ impl WebsocketListener{
         }
 
         self.clients.insert(*connection.address(), Client::new(connection.clone()));
+        connection.send(ToClientPacket::ServerVersion { version: crate::VERSION });
     }
     fn delete_client(&mut self, client: &ClientReference) {
         let Some(client) = self.clients.remove(&client.address(self).clone()) else {return};

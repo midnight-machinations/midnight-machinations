@@ -37,3 +37,18 @@ test('non-object signaling messages are rejected without crashing the service', 
     if (child.exitCode === null) await once(child, 'exit');
   }
 });
+
+test('pings are answered even before the game server connects', async () => {
+  const { child, url } = await startService();
+  try {
+    const socket = new WebSocket(url);
+    await once(socket, 'open');
+    socket.send(JSON.stringify({ id: 1, action: 'ping' }));
+    const [raw] = await once(socket, 'message');
+    assert.deepEqual(JSON.parse(raw.toString()), { id: 1, data: {} });
+    socket.close();
+  } finally {
+    child.kill('SIGTERM');
+    if (child.exitCode === null) await once(child, 'exit');
+  }
+});

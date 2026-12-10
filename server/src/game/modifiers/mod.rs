@@ -19,6 +19,7 @@ pub mod forfeit_vote;
 pub mod random_player_names;
 pub mod no_majority;
 pub mod less_feedback;
+pub mod confessionals;
 
 use crate::{
     game::event::{
@@ -68,7 +69,8 @@ macros::modifiers! {
     forfeit_vote: ForfeitNominationVote,
     random_player_names: RandomPlayerNames,
     custom_role_limits: CustomRoleLimits,
-    less_feedback: LessFeedback
+    less_feedback: LessFeedback,
+    confessionals: Confessionals
 }
 
 

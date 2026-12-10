@@ -20,6 +20,11 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
 
 # 3) build
 FROM deps AS build
+# Read by src/game/version.tsx. Production builds the client with Cloudflare
+# Pages instead (see vite.config.ts); pass VERSION here for a local build.
+# Declared here so a new version doesn't invalidate the dependency layers.
+ARG VERSION=dev
+ENV VITE_VERSION=${VERSION}
 RUN pnpm run build
 
 # 4) prod-deps: slim down to only prod deps

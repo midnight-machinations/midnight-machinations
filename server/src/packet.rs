@@ -48,6 +48,8 @@ pub enum ToClientPacket{
     VoiceEnabled { enabled: bool },
     VoiceSession { session: Option<crate::voice::VoiceSession> },
     Pong,
+    /// Sent once when a client connects. See [`crate::VERSION`].
+    ServerVersion { version: &'static str },
     
     #[serde(rename_all = "camelCase")]
     RateLimitExceeded,
@@ -141,6 +143,7 @@ pub enum ToClientPacket{
     YourCrossedOutRoles{crossed_out_roles: VecMap<Role, String>},
     #[serde(rename_all = "camelCase")]
     YourCallingCard{calling_card: Option<String>},
+    YourConfessional{confessional: Option<String>},
     #[serde(rename_all = "camelCase")]
     YourRole{role: Role},
 

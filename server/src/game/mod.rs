@@ -40,6 +40,7 @@ use crate::game::modifiers::ModifierID;
 use controllers::ControllerID;
 use controllers::PlayerListSelection;
 use components::confused::Confused;
+use components::confessionals::Confessionals;
 use components::enfranchise::EnfranchiseComponent;
 use components::forfeit_vote::ForfeitNominationVote;
 use components::mafia::Mafia;
@@ -130,6 +131,7 @@ pub struct Game {
     pub detained: Detained,
     pub confused: Confused,
     pub synopsis_tracker: SynopsisTracker,
+    pub confessionals: Confessionals,
     pub tags: Tags,
     pub silenced: Silenced,
     pub enfranchise: EnfranchiseComponent,

@@ -10,6 +10,7 @@
     "youDied": "warning",
     "playerQuit": "special",
     "phaseChange": "phase-change",
+    "confessionalsPhase": "important center",
     "trialInformation": "special",
     "voted": "trial",
     "witnessesCalled": "trial",

@@ -13,7 +13,8 @@ export const MODIFIERS = [
     "unscheduledNominations",
     "hiddenNominationVotes", "hiddenVerdictVotes",
     "forfeitNominationVote", "randomPlayerNames",
-    "customRoleLimits", "lessFeedback"
+    "customRoleLimits", "lessFeedback",
+    "confessionals"
 ] as const;
 
 export type ModifierID = (typeof MODIFIERS)[number];
@@ -58,6 +59,8 @@ export type ModifierState = {
     type: "randomPlayerNames"
 } | {
     type: "lessFeedback"
+} | {
+    type: "confessionals"
 } | {
     type: "customRoleLimits",
     limits: ListMapData<Role, number>

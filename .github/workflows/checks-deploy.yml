@@ -1,0 +1,123 @@
+name: Deploy
+
+# Builds the production Docker images and the client the way Cloudflare Pages
+# does, and checks the version plumbing, without pushing or deploying anything.
+# Runs only when something the deploy depends on changes: the Dockerfiles, the
+# deploy workflow, the Vite config, or a dependency manifest (the images pin
+# their own Rust and Node versions, so a dependency bump can break the image
+# build while the other checks pass).
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - '.github/workflows/checks-deploy.yml'
+      - '.github/workflows/sammyserver-deploy-prod.yml'
+      - '.github/scripts/expect-server-version.mjs'
+      - 'server/dockerfile'
+      - 'server/Cargo.toml'
+      - 'server/Cargo.lock'
+      - 'client/vite.config.ts'
+      - 'client/package.json'
+      - 'client/pnpm-lock.yaml'
+      - 'client/pnpm-workspace.yaml'
+      - 'voice/Dockerfile'
+      - 'voice/.dockerignore'
+      - 'voice/package.json'
+      - 'voice/pnpm-lock.yaml'
+      - 'voice/pnpm-workspace.yaml'
+  pull_request:
+    branches:
+      - 'main'
+      - 'prod'
+    paths:
+      - '.github/workflows/checks-deploy.yml'
+      - '.github/workflows/sammyserver-deploy-prod.yml'
+      - '.github/scripts/expect-server-version.mjs'
+      - 'server/dockerfile'
+      - 'server/Cargo.toml'
+      - 'server/Cargo.lock'
+      - 'client/vite.config.ts'
+      - 'client/package.json'
+      - 'client/pnpm-lock.yaml'
+      - 'client/pnpm-workspace.yaml'
+      - 'voice/Dockerfile'
+      - 'voice/.dockerignore'
+      - 'voice/package.json'
+      - 'voice/pnpm-lock.yaml'
+      - 'voice/pnpm-workspace.yaml'
+
+env:
+  # The deploy workflow uses the commit hash, as does Cloudflare Pages.
+  VERSION: ${{ github.sha }}
+
+jobs:
+  lint_workflows:
+    name: Lint Deploy Workflow
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint
+        run: |
+          # The deploy workflow still uses actions whose Node runtime GitHub has
+          # retired (they run on a newer one for now); bumping them is a separate change.
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color \
+            -ignore 'the runner of ".+" action is too old to run on GitHub Actions' \
+            .github/workflows/sammyserver-deploy-prod.yml \
+            .github/workflows/checks-deploy.yml
+
+  server_image:
+    name: Server Image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: ./server
+        run: |
+          docker build -f dockerfile \
+            --build-arg WS_ADDRESS=0.0.0.0:80 \
+            --build-arg VERSION="$VERSION" \
+            -t midnightmachinations-server .
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - name: Server sends its baked-in version on connect
+        run: |
+          docker run -d --name server -p 9000:80 midnightmachinations-server
+          node .github/scripts/expect-server-version.mjs ws://localhost:9000 "$VERSION"
+      - name: Server logs
+        if: always()
+        run: docker logs server || true
+
+  client_pages_build:
+    name: Client Pages Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - name: Enable pnpm
+        run: corepack enable
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Cloudflare Pages sets CF_PAGES_COMMIT_SHA; vite.config.ts reads it.
+      - name: Build
+        run: CF_PAGES_COMMIT_SHA="$VERSION" pnpm run build
+      - name: Client bundle contains the version
+        run: grep -rqF -- "$VERSION" build/assets
+
+  voice_image:
+    name: Voice Image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        working-directory: ./voice
+        run: docker build -f Dockerfile -t midnightmachinations-voice .

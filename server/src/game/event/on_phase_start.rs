@@ -1,7 +1,7 @@
 use crate::game::{
     abilities_component::Abilities,
     components::{
-        ascend::Ascend, blocked::BlockedComponent, call_witness::CallWitness, detained::Detained, fast_forward::FastForwardComponent, forfeit_vote::ForfeitNominationVote, silenced::Silenced, verdicts_today::VerdictsToday
+        ascend::Ascend, blocked::BlockedComponent, call_witness::CallWitness, confessionals::Confessionals, detained::Detained, fast_forward::FastForwardComponent, forfeit_vote::ForfeitNominationVote, silenced::Silenced, verdicts_today::VerdictsToday
     },
     controllers::Controllers, event::EventData, modifiers::ModifierSettings, phase::PhaseState,
     Game
@@ -32,6 +32,7 @@ impl EventData for OnPhaseStart{
         Silenced::on_phase_start,   //silenced needs to go before call witness, I could do priority but erm
         CallWitness::on_phase_start,    //must go after silenced
         Game::on_phase_start,
+        Confessionals::on_phase_start,
         FastForwardComponent::on_phase_start,
         Ascend::on_phase_start,
     ]}

@@ -279,6 +279,9 @@ publicSockets.on('connection', (socket, request) => {
     // JSON.parse accepts 'null', and reading a property of null here would crash the service.
     if (!Number.isSafeInteger(message?.id)) { reject('Invalid request'); return; }
     const action = String(message.action).slice(0, 32);
+    // Browsers ping to keep proxies (Cloudflare) from closing an idle socket. Answer outside the
+    // queue and health check so slow work or a control hiccup can't turn a ping into a disconnect.
+    if (action === 'ping') { outstanding--; send(socket, { id: message.id, data: {} }); return; }
     enqueue(`request ${action}`, async () => {
       if (socket.readyState !== WebSocket.OPEN) return;
       try { send(socket, { id: message.id, data: await handle(socket, state, message) }); }

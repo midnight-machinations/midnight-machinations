@@ -16,7 +16,7 @@ import { MODIFIERS, ModifierID } from "../game/modifiers";
 import Masonry from "react-responsive-masonry";
 import CheckBox from "./CheckBox";
 import Select from "./Select";
-import { loadGameModesParsed } from "../game/localStorage";
+import { loadGameModesParsed, loadSettingsParsed } from "../game/localStorage";
 import { isFailure } from "./gameModeSettings/gameMode/parse";
 import { GameMode } from "./gameModeSettings/gameMode";
 import GameModeOverview from "./GameModeOverview";
@@ -103,7 +103,7 @@ export default function Wiki(props: Readonly<{
         }
     }, []);
 
-    const [hideDisabled, setHideDisabled] = useState(true);
+    const [hideDisabled, setHideDisabled] = useState(() => loadSettingsParsed().hideDisabledByDefault.wiki);
     // Default means to hide pages that are disabled by the current game settings
     const [wikiDisabledFilter, setWikiDisabledFilter] = useState<[string, WikiDisabledFilter] | "default">(() => {
         if (inLobbyOrGame) {

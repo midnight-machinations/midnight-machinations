@@ -74,6 +74,7 @@ pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignmen
         detained: Default::default(),
         confused: Default::default(),
         synopsis_tracker: SynopsisTracker::new(num_players),
+        confessionals: crate::game::components::confessionals::Confessionals::default(),
         tags: Tags::default(),
         silenced: Silenced::default(),
         role: unsafe{RoleComponent::new(num_players, &assignments)},

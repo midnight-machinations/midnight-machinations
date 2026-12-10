@@ -23,6 +23,15 @@ pub mod voice;
 pub mod vec_map;
 pub mod vec_set;
 
+/// The version string of this build, sent to clients when they connect.
+/// Production deploys set it to the commit hash through the
+/// `MIDNIGHT_MACHINATIONS_VERSION` environment variable at compile time.
+/// Clients compare it with their own version and refresh if it differs.
+pub const VERSION: &str = match option_env!("MIDNIGHT_MACHINATIONS_VERSION") {
+    Some(version) => version,
+    None => "dev",
+};
+
 pub mod log {
     #[macro_export]
     /// Log a statement to the console. 
@@ -73,6 +82,22 @@ pub mod log {
     }
 }
 pub mod strings{
+    /// The most characters a chat message can have
+    pub const MAX_MESSAGE_CHARS: usize = 600;
+    /// The most lines a chat message can have
+    pub const MAX_MESSAGE_LINES: usize = 35;
+
+    /// Tidies and shortens player-written text the way chat messages are.
+    /// Returns `None` if nothing but whitespace is left.
+    pub fn tidy_message(text: &str) -> Option<String> {
+        let text = text.to_owned()
+            .trim_newline()
+            .trim_whitespace()
+            .truncate(MAX_MESSAGE_CHARS)
+            .truncate_lines(MAX_MESSAGE_LINES);
+        (!text.is_empty()).then_some(text)
+    }
+
     pub trait TidyableString {
         fn trim_whitespace(&self) -> Self;
         fn remove_newline(&self) -> Self;

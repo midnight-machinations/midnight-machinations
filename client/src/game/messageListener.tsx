@@ -24,6 +24,7 @@ import ListMap from "../ListMap";
 import { controllerIdToLinkWithPlayer, sortControllerIdCompare } from "./controllerInput";
 import { getNamesForPlayerPoolFromLobbyClients } from "../components/gameModeSettings/OutlineSelector";
 import GameResults from "../menu/lobby/GameResults";
+import { onServerVersion } from "./version";
 
 function sendDefaultName() {
     const defaultName = loadSettingsParsed().defaultName;
@@ -48,6 +49,9 @@ export default function messageListener(packet: ToClientPacket){
                     type: "ping"
                 });
             }
+        break;
+        case "serverVersion":
+            onServerVersion(packet.version);
         break;
         case "rateLimitExceeded":
             ANCHOR_CONTROLLER?.pushErrorCard({ title: translate("notification.rateLimitExceeded"), body: "" });
@@ -471,6 +475,10 @@ export default function messageListener(packet: ToClientPacket){
         case "yourCallingCard":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
                 GAME_MANAGER.state.clientState.callingCard = packet.callingCard ?? "";
+        break;
+        case "yourConfessional":
+            if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player")
+                GAME_MANAGER.state.clientState.confessional = packet.confessional;
         break;
         case "yourRole":
             if(GAME_MANAGER.state.stateType === "game" && GAME_MANAGER.state.clientState.type === "player"){

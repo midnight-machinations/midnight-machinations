@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     game::{
         abilities_component::Abilities, chat::{ChatComponent, ChatMessageVariant}, components::{
-            alibi::Alibi, call_witness::CallWitness, forfeit_vote::ForfeitNominationVote, forward_messages::ForwardMessages,
+            alibi::Alibi, call_witness::CallWitness, confessionals::Confessionals, forfeit_vote::ForfeitNominationVote, forward_messages::ForwardMessages,
             insider_group::InsiderGroupID, judgement_controller::JudgementController, mafia::Mafia,
             nomination_controller::NominationController
         }, event::{
@@ -47,6 +47,7 @@ impl Controllers{
             ForwardMessages::controller_parameters_map(game),
             ChatComponent::controller_parameters_map(game),
             Alibi::controller_parameters_map(game),
+            Confessionals::controller_parameters_map(game),
             CallWitness::controller_parameters_map(game)
         ]);
 

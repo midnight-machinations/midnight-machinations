@@ -483,6 +483,32 @@ export function encodeString(text: UnsafeString): string {
     return htmlEncode(text as string);
 }
 
+function translatePhaseChange(phase: PhaseState, dayNumber: number, playerNames: UnsafeString[]): string {
+    switch (phase.type) {
+        case "nomination":
+            return translate("chatMessage.phaseChange.nomination",
+                translate("phase."+phase.type),
+                dayNumber,
+                phase.trialsLeft
+            );
+        case "testimony":
+        case "judgement":
+        case "finalWords":
+            return translate("chatMessage.phaseChange.trial",
+                translate("phase."+phase.type),
+                dayNumber,
+                encodeString(playerNames[phase.playerOnTrial])
+            );
+        case "recess":
+            return translate("chatMessage.phaseChange.recess");
+        default:
+            return translate("chatMessage.phaseChange",
+                translate("phase."+phase.type),
+                dayNumber
+            );
+    }
+}
+
 export function translateChatMessage(
     message: ChatMessageVariant,
     playerNames: UnsafeString[],
@@ -551,29 +577,11 @@ export function translateChatMessage(
         case "youDied":
             return translate("chatMessage.youDied");
         case "phaseChange":
-            switch (message.phase.type) {
-                case "nomination":
-                    return translate("chatMessage.phaseChange.nomination",
-                        translate("phase."+message.phase.type),
-                        message.dayNumber,
-                        message.phase.trialsLeft
-                    );
-                case "testimony":
-                case "judgement":
-                case "finalWords":
-                    return translate("chatMessage.phaseChange.trial",
-                        translate("phase."+message.phase.type),
-                        message.dayNumber,
-                        encodeString(playerNames[message.phase.playerOnTrial])
-                    );
-                case "recess":
-                    return translate("chatMessage.phaseChange.recess");
-                default:
-                    return translate("chatMessage.phaseChange",
-                        translate("phase."+message.phase.type),
-                        message.dayNumber
-                    );
-            }
+            return translatePhaseChange(message.phase, message.dayNumber, playerNames);
+        case "confessionalsPhase":
+            return translate("chatMessage.confessionalsPhase",
+                translatePhaseChange(message.phase, message.dayNumber, playerNames)
+            );
         case "votesHidden":
             if(message.value){
                 return translate("chatMessage.votesHidden.true");
@@ -1022,6 +1030,10 @@ export type ChatMessageVariant = {
     gameOver: boolean,
 } | {
     type: "phaseChange", 
+    phase: PhaseState,
+    dayNumber: number
+} | {
+    type: "confessionalsPhase",
     phase: PhaseState,
     dayNumber: number
 } | 

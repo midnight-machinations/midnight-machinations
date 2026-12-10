@@ -41,6 +41,10 @@ After making changes, run `cargo clippy` / `cargo test` for server changes and `
 
 To create a worktree that can run at the same time as other checkouts, use `scripts/new-worktree.sh <path> <branch> [port-offset]`. It gives the worktree its own ports through the `.env.local` files. Claude Code users can run the `new-worktree` skill (`.claude/skills/new-worktree/`) instead.
 
+## Frontend
+
+- Components read game state through the hooks in `client/src/components/useHooks.tsx` (`useGameState`, `usePlayerState`, …) and pass values such as the player index down as arguments. Don't read `GAME_MANAGER.state` directly: direct reads never re-render. A hook re-renders only on the packet types passed as its `events` argument; without them it reads the value once. Use `GAME_MANAGER` only to send packets or controller inputs, or where no hook can work, like code outside React.
+
 ## Guides
 
 `.github/copilot-instructions.md` has step-by-step checklists for adding new roles and new chat messages on both the server and the client. Follow it when doing either.

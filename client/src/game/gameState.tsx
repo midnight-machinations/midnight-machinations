@@ -91,6 +91,7 @@ export function createPlayerGameState(): PlayerGameState {
         crossedOutOutlines: [],
         crossedOutRoles: [],
         callingCard: "",
+        confessional: null,
 
         fellowInsiders: [],
 
