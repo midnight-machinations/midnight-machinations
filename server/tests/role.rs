@@ -3203,3 +3203,41 @@ fn politician_countdown_starts_with_nice_listed_townie() {
     assert!(politician.alive());
     assert_contains!(villager.get_messages(), ChatMessageVariant::PoliticianCountdownStarted);
 }
+
+#[test]
+fn dreamwalker_role_swap() {
+    kit::scenario!(game in Dusk 1 where
+        mafioso: Mafioso,
+        dreamwalker: Dreamwalker,
+        employer: Employer,
+        detective: Detective
+    );
+
+    dreamwalker.send_ability_input_player_list_typical(detective);
+
+    employer.send_ability_input_player_list_typical(detective);
+    employer.send_ability_input(ControllerInput {
+        id: ControllerID::Role { player: employer.player_ref(), role: Role::Employer, id: 1 },
+        selection: ControllerSelection::RoleList(RoleListSelection(vec![Role::Gossip]))
+    });
+
+    game.skip_to(Night, 1);
+
+    assert!(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+
+    game.skip_to(Dusk, 2);
+
+    dreamwalker.send_ability_input_player_list_typical(detective);
+
+    game.skip_to(Night, 2);
+    
+    assert_eq!(detective.role(), Role::Gossip);
+    
+    assert!(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+}
