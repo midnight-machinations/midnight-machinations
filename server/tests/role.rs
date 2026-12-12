@@ -2680,6 +2680,55 @@ fn santa_cannot_add_nice_player_twice() {
 
     santa.send_ability_input_player_list_typical(nice);
     game.skip_to(Obituary, 3);
+
+    // 4 players -> 2 charges. The second attempt on the same player fails, so only one charge is used.
+    let RoleState::SantaClaus(santa_state) = santa.role_state() else {panic!("santa changed role")};
+    assert_eq!(santa_state.charges_remaining, 1);
+}
+
+fn reeducator_convert(reeducator: TestPlayer, target: TestPlayer, role: Role) {
+    reeducator.send_ability_input(ControllerInput::new(
+        ControllerID::role(reeducator.player_ref(), Role::Reeducator, 1),
+        RoleListSelection(vec![role])
+    ));
+    assert!(reeducator.send_ability_input_player_list_typical(target));
+}
+
+#[test]
+fn reeducator_convert_uses_its_only_charge() {
+    kit::scenario!(game in Night 2 where
+        reeducator: Reeducator,
+        a: Villager,
+        b: Villager,
+        _town: Villager
+    );
+    reeducator_convert(reeducator, a, Role::Framer);
+    game.skip_to(Night, 3);
+    assert_eq!(a.role(), Role::Framer);
+
+    // The charge is used, so a second convert does nothing.
+    reeducator_convert(reeducator, b, Role::Framer);
+    game.skip_to(Obituary, 4);
+    assert_eq!(b.role(), Role::Villager);
+}
+
+#[test]
+fn reeducator_keeps_charge_when_convert_blocked_by_defense() {
+    kit::scenario!(game in Night 2 where
+        reeducator: Reeducator,
+        doctor: Doctor,
+        a: Villager,
+        b: Villager
+    );
+    assert!(doctor.send_ability_input_player_list_typical(a));
+    reeducator_convert(reeducator, a, Role::Framer);
+    game.skip_to(Night, 3);
+    assert_eq!(a.role(), Role::Villager);
+
+    // The convert failed, so the charge is still there.
+    reeducator_convert(reeducator, b, Role::Framer);
+    game.skip_to(Obituary, 4);
+    assert_eq!(b.role(), Role::Framer);
 }
 
 #[test]

@@ -1337,7 +1337,6 @@
     "chatMessage.puppeteerPlayerIsNowMarionette":"The puppeteer strung up \\0 into a marionette. They are now a Fiends Loyalist and Puppeteer Insider. They will be attacked every night.",
     "chatMessage.recruiterPlayerIsNowRecruit":"The recruiter recruited \\0 into the syndicate. They are now a Syndicate Loyalist and Syndicate Insider. They will be attacked every night.",
     "chatMessage.wardenPlayersImprisoned": "The warden has made these players their prisoners: \\0. Each must choose cooperate or defect, if they all cooperate they will be released!",
-    "chatMessage.yourConvertFailed": "You failed to convert your target.",
 
     "chatMessage.youDied":"You died!",
     "chatMessage.youSurvivedAttack": "Someone attacked you, but you had defense.",
