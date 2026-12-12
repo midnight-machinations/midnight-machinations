@@ -3,7 +3,6 @@ use serde::Serialize;
 use crate::game::abilities::role_abilities::RoleAbility;
 use crate::game::prelude::*;
 
-
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PropMaster{
@@ -19,12 +18,9 @@ enum Prop{
     Holding,
 }
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for PropMaster {
-    type ClientAbilityState = PropMaster;
-    fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl PropMaster {
+    pub fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if 
             actor_ref.ability_deactivated_from_death(game) ||
             actor_ref.night_blocked(midnight_variables)
@@ -71,11 +67,7 @@ impl RoleStateTrait for PropMaster {
         }
     }
 
-
-
-
-
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {  
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {  
         let player_with_prop_selected_or_chosen = match self.prop {
             Prop::Set{target} => Some(target),
             Prop::Holding => ControllerID::role(actor_ref, Role::PropMaster, 0)
@@ -117,7 +109,7 @@ impl RoleStateTrait for PropMaster {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -133,16 +125,16 @@ impl RoleStateTrait for PropMaster {
             ).into_iter().map(|mut v|{v.indirect=true; v.wardblock_immune=true; v.investigate_immune=true; v})
         ).collect()
     }
-    fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+    pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
     }
 
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference) {
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference) {
         self.take_prop_if_on_invalid(game, actor_ref);
     }
-    fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference) {
+    pub fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference) {
         if BlockedComponent::blocked(game, actor_ref) {return;}
         if actor_ref.ability_deactivated_from_death(game) {return;}
         let grave_ref = grave;
@@ -166,13 +158,11 @@ impl RoleStateTrait for PropMaster {
 
         *grave_ref.deref_mut(game) = new_grave
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType) {
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType) {
         self.take_prop_if_on_invalid(game, actor_ref);
     }
 
-
-
-    fn on_player_roleblocked(self, game: &mut Game, id: &AbilityID, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, _priority: ()) {
+    pub fn on_player_roleblocked(self, game: &mut Game, id: &AbilityID, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, _priority: ()) {
         common_role::on_player_roleblocked(id, fold, event.player);
         if
             let AbilityID::Role { player: actor, .. } = id &&
@@ -183,8 +173,10 @@ impl RoleStateTrait for PropMaster {
             }
         }
     }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
+    }
 }
-
 
 impl PropMaster {
     fn has_prop(&self, player: PlayerReference)->bool{

@@ -1,7 +1,6 @@
 use serde::Serialize;
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
-
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Kidnapper { 
@@ -18,12 +17,9 @@ impl Default for Kidnapper {
     }
 }
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Kidnapper {
-    type ClientAbilityState = Kidnapper;
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Kidnapper {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Kill {return}
         let Some(BooleanSelection(true)) = ControllerID::role(actor_ref, Role::Kidnapper, 1).get_boolean_selection(game) else {return};
         let Some(target) = self.jailed_target_ref else {return};
@@ -39,7 +35,7 @@ impl RoleStateTrait for Kidnapper {
         actor_ref.edit_role_ability_helper(game, self);
         
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Kidnapper, 0))
@@ -60,7 +56,7 @@ impl RoleStateTrait for Kidnapper {
                 .build_map()
         ])
     }
-    fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
+    pub fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
@@ -75,7 +71,7 @@ impl RoleStateTrait for Kidnapper {
         
         out
     }
-    fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
+    pub fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
@@ -90,7 +86,7 @@ impl RoleStateTrait for Kidnapper {
         
         out
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
         match phase {
             PhaseType::Night => {
                 let Some(target) = ControllerID::role(actor_ref, Role::Kidnapper, 0)
@@ -116,5 +112,8 @@ impl RoleStateTrait for Kidnapper {
             },
             _ => {}
         }
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }

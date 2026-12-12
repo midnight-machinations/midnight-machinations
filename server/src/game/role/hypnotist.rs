@@ -13,7 +13,6 @@ pub struct Hypnotist{
     pub you_were_wardblocked_message: bool,
 }
 
-
 impl Default for Hypnotist {
     fn default() -> Self {
         Self {
@@ -28,12 +27,9 @@ impl Default for Hypnotist {
     }
 }
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Hypnotist {
-    type ClientAbilityState = Hypnotist;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Hypnotist {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Hypnotist) else {return};
 
         match priority {
@@ -74,7 +70,7 @@ impl RoleStateTrait for Hypnotist {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Hypnotist, 0))
             .single_player_selection_typical(actor_ref, false, true)
@@ -82,7 +78,7 @@ impl RoleStateTrait for Hypnotist {
             
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -90,12 +86,15 @@ impl RoleStateTrait for Hypnotist {
             false
         )
     }
-     fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+     pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
     }
-    fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}
+    pub fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
+    }
 }
 impl Hypnotist {
     pub fn ensure_at_least_one_message(&mut self){

@@ -6,12 +6,9 @@ use crate::{game::{components::attack::night_attack::NightAttack, prelude::*}, v
 #[derive(Debug, Clone, Serialize, Default)]
 pub struct Lich;
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Lich {
-    type ClientAbilityState = Lich;
-    fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Lich {
+    pub fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         if let Some(target) = Visits::into_iter(midnight_variables)
             .with_tag(VisitTag::Ability { ability: *id, id: Self::WARD_ID.cast_unsigned() })
@@ -105,7 +102,7 @@ impl RoleStateTrait for Lich {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Lich, Self::CHOOSE_ATTACK_ID.cast_unsigned()))
@@ -225,7 +222,7 @@ impl RoleStateTrait for Lich {
             ).flatten()
         ))
     }
-    fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
 
         //// TRANSPORT
         let mut out = Vec::new();
@@ -301,7 +298,7 @@ impl RoleStateTrait for Lich {
         out
     }
 
-    fn on_visit_wardblocked(self, _game: &mut Game, id: &AbilityID, event: &OnVisitWardblocked, fold: &mut OnMidnightFold, _priority: ()) {
+    pub fn on_visit_wardblocked(self, _game: &mut Game, id: &AbilityID, event: &OnVisitWardblocked, fold: &mut OnMidnightFold, _priority: ()) {
         if
             let VisitTag::Ability { ability: visit_ability, id: visit_id } = event.visit.tag &&
             visit_id == Self::WARD_ID.cast_unsigned() &&
@@ -311,7 +308,7 @@ impl RoleStateTrait for Lich {
         }
         common_role::on_visit_wardblocked(id, fold, event.visit);
     }
-    fn on_player_roleblocked(self, _game: &mut Game, id: &AbilityID, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, _priority: ()) {
+    pub fn on_player_roleblocked(self, _game: &mut Game, id: &AbilityID, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, _priority: ()) {
         if id.get_player_from_role_id().is_some_and(|actor|actor == event.player) {
             //all else is roleblock immune lmao, transport ward ward roleblock and possess. Tailor is the only non immune one
             let id = *id;
@@ -324,6 +321,9 @@ impl RoleStateTrait for Lich {
                 }
             );
         }
+    }
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
     }
 }
 

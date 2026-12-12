@@ -1,7 +1,6 @@
 use serde::Serialize;
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
-
 #[derive(Serialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct Jailor { 
@@ -18,19 +17,15 @@ impl Default for Jailor {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Jailor {
-    type ClientAbilityState = Jailor;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Jailor {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             executions_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Kill {return}
         let Some(BooleanSelection(true)) = ControllerID::role(actor_ref, Role::Jailor, 1).get_boolean_selection(game) else {return};
         let Some(target) = self.jailed_target_ref else {return};
@@ -46,7 +41,7 @@ impl RoleStateTrait for Jailor {
             if target.win_condition(game).is_loyalist_for(GameConclusion::Town) {0} else {self.executions_remaining.saturating_sub(1)};
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Jailor, 0))
@@ -67,7 +62,7 @@ impl RoleStateTrait for Jailor {
                 .build_map()
         ])
     }
-    fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
+    pub fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
@@ -82,7 +77,7 @@ impl RoleStateTrait for Jailor {
         
         out
     }
-    fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
+    pub fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
@@ -97,7 +92,7 @@ impl RoleStateTrait for Jailor {
         
         out
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
         match phase {
             PhaseType::Night => {
                 let Some(PlayerListSelection(target)) = ControllerID::role(actor_ref, Role::Jailor, 0)
@@ -122,5 +117,8 @@ impl RoleStateTrait for Jailor {
             },
             _ => {}
         }
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }

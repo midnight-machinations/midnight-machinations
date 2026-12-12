@@ -6,13 +6,9 @@ use super::common_role;
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Philosopher;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Philosopher {
-    type ClientAbilityState = Philosopher;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Philosopher {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Investigative {return;}
 
         let mut actor_visits = Visits::into_iter(midnight_variables).default_role_visits(actor_ref, Role::Philosopher);
@@ -29,7 +25,7 @@ impl RoleStateTrait for Philosopher {
         
         actor_ref.push_night_message(midnight_variables, message);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
 
         let available_players: vec_set::VecSet<PlayerReference> = PlayerReference::all_players(game)
             .filter(|p| p.alive(game) && *p != actor_ref)
@@ -46,7 +42,7 @@ impl RoleStateTrait for Philosopher {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

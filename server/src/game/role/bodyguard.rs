@@ -1,3 +1,4 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 
 use serde::Serialize;
 use crate::game::components::attack::night_attack::NightAttack;
@@ -27,13 +28,9 @@ impl Default for Bodyguard {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Bodyguard {
-    type ClientAbilityState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Bodyguard {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() <= 1 {return};
         
         match priority {
@@ -92,7 +89,7 @@ impl RoleStateTrait for Bodyguard {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Bodyguard, 0))
             .single_player_selection_typical(actor_ref, self.self_shields_remaining > 0, true)
@@ -100,7 +97,7 @@ impl RoleStateTrait for Bodyguard {
             .add_grayed_out_condition(game.day_number() <= 1)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -108,17 +105,15 @@ impl RoleStateTrait for Bodyguard {
             false
         )
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
         actor_ref.edit_role_ability_helper(game, Bodyguard {
             self_shields_remaining: self.self_shields_remaining,
             redirected_player_refs: Vec::new(),
         });
     }
-}
-impl GetClientAbilityState<ClientRoleState> for Bodyguard {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState {
-            self_shields_remaining: self.self_shields_remaining
-        }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Bodyguard, ClientRoleState {
+        self_shields_remaining: self.self_shields_remaining
+        })
     }
 }

@@ -1,6 +1,6 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use serde::Serialize;
 use crate::game::{game_conclusion::GameOverCheckPlayer, prelude::*};
-
 
 #[derive(Debug, Clone, Default)]
 pub struct Politician{
@@ -39,13 +39,9 @@ impl PoliticianState {
 #[derive(Debug, Clone, Serialize)]
 pub struct ClientRoleState;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Politician {
-    type ClientAbilityState = ClientRoleState;
-    fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
+#[partial_enum::variant]
+impl Politician {
+    pub fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
         if actor_ref != input_player {return;}
         if ability_input.id() != ControllerID::role(actor_ref, Role::Politician, 0) {
             return;
@@ -53,7 +49,7 @@ impl RoleStateTrait for Politician {
         
         EnfranchiseComponent::enfranchise(game, actor_ref, 3);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Politician, 0))
             .available_selection(AvailableUnitSelection)
@@ -67,11 +63,11 @@ impl RoleStateTrait for Politician {
             .allow_players([actor_ref])
             .build_map()
     }
-    fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
+    pub fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
         if !event.id.is_players_role(actor_ref, Role::Politician) || priority != OnAbilityDeletionPriority::BeforeSideEffect {return;}
         EnfranchiseComponent::unenfranchise(game, actor_ref);
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
         Self::check_for_lose_leave_town(&self, game, actor_ref);
 
         if self.state.countdown_started() && actor_ref.alive(game) {
@@ -100,20 +96,20 @@ impl RoleStateTrait for Politician {
         }
     }
     
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference){
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference){
         self.check_for_and_start_countdown(game, actor_ref);
     }
 
-    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+    pub fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
         if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Politician) {return}
         self.check_for_and_start_countdown(game, actor_ref);
     }
 
-    fn default_win_condition(self) -> WinCondition where RoleState: From<Self> {
+    pub fn default_win_condition(self) -> WinCondition {
         WinCondition::GameConclusionReached{win_if_any: vec![GameConclusion::Politician].into_iter().collect()}
     }
     
-    fn on_whisper(self, game: &mut Game, actor_ref: PlayerReference, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority) {
+    pub fn on_whisper(self, game: &mut Game, actor_ref: PlayerReference, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority) {
         if priority == WhisperPriority::Cancel && (
             event.sender == actor_ref || 
             event.receiver == actor_ref
@@ -122,14 +118,13 @@ impl RoleStateTrait for Politician {
             fold.hide_broadcast = true;
         }
     }
-}
-
-impl GetClientAbilityState<ClientRoleState> for Politician {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Politician, ClientRoleState)
     }
 }
-
 impl Politician {
     fn check_for_lose_leave_town(&self, game: &mut Game, actor_ref: PlayerReference){
         if

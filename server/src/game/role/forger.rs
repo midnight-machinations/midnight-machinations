@@ -1,3 +1,4 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use serde::Serialize;
 use crate::game::prelude::*;
 
@@ -23,19 +24,15 @@ impl Default for Forger {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Forger {
-    type ClientAbilityState = ClientRoleState;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Forger {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             forges_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if self.forges_remaining == 0 {return}
 
         match priority {
@@ -47,7 +44,6 @@ impl RoleStateTrait for Forger {
                     .and_then(|p| p.0.first().copied());
 
                 target_ref.set_night_grave_role(midnight_variables, fake_role);
-
 
                 let fake_alibi = ControllerID::role(actor_ref, Role::Forger, 2)
                     .get_string_selection(game)
@@ -73,7 +69,7 @@ impl RoleStateTrait for Forger {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
             // Player
             ControllerParametersMap::builder(game)
@@ -109,7 +105,7 @@ impl RoleStateTrait for Forger {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -117,22 +113,23 @@ impl RoleStateTrait for Forger {
             false
         )
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
         actor_ref.edit_role_ability_helper(game, RoleState::Forger(Forger{
             forged_ref: None,
             ..self
         }));
     }
-     fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+     pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
     }
-}
-impl GetClientAbilityState<ClientRoleState> for Forger {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState {
-            forges_remaining: self.forges_remaining,
-        }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Forger, ClientRoleState {
+        forges_remaining: self.forges_remaining,
+        })
     }
 }

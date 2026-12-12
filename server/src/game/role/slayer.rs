@@ -16,20 +16,15 @@ impl Default for Slayer {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Slayer {
-    type ClientAbilityState = Slayer;
-    fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
+#[partial_enum::variant]
+impl Slayer {
+    pub fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
         if BlockedComponent::blocked(game, actor_ref) {return}
         if actor_ref != input_player {return;}
         let Some(PlayerListSelection(target_ref)) = ability_input.get_player_list_selection_if_id(
             ControllerID::role(actor_ref, Role::Slayer, 0)
         )else{return};
         let Some(shot) = target_ref.first() else {return};
-
 
         if !shot.win_condition(game).is_loyalist_for(GameConclusion::Town) {
             let mut grave = Grave::from_player_lynch(game, *shot);
@@ -54,7 +49,7 @@ impl RoleStateTrait for Slayer {
 
         actor_ref.edit_role_ability_helper(game, Slayer{bullets_remaining:self.bullets_remaining.saturating_sub(1)});
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Slayer, 0))
             .single_player_selection_typical(actor_ref, false, true)

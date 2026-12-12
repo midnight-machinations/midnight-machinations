@@ -5,13 +5,9 @@ use crate::game::prelude::*;
 #[derive(Clone, Serialize, Debug, Default)]
 pub struct Tracker;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Tracker {
-    type ClientAbilityState = Tracker;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Tracker {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Investigative {return;}
 
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Tracker) else {return};
@@ -22,7 +18,7 @@ impl RoleStateTrait for Tracker {
         actor_ref.push_night_message(midnight_variables, ChatMessageVariant::TrackerResult { players });
         
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Tracker, 0))
             .single_player_selection_typical(actor_ref, false, true)
@@ -30,7 +26,7 @@ impl RoleStateTrait for Tracker {
             
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

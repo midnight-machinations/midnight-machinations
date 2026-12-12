@@ -1,3 +1,4 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use serde::{Deserialize, Serialize};
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
 
@@ -15,12 +16,9 @@ pub enum KrampusAbility {
     Kill
 }
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Krampus {
-    type ClientAbilityState = ();
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Krampus {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         let actor_visits = Visits::into_iter(midnight_variables).default_role_visits(actor_ref, Role::Krampus).collect::<Vec<_>>();
 
         match (priority, self.ability) {
@@ -62,7 +60,7 @@ impl RoleStateTrait for Krampus {
             });
         }
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
         if phase == PhaseType::Obituary || phase == PhaseType::Night {
             let mut new_state = self.clone();
             
@@ -78,7 +76,7 @@ impl RoleStateTrait for Krampus {
             actor_ref.edit_role_ability_helper(game, new_state);
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let ability_index = match self.ability {
             KrampusAbility::Kill => 0,
             KrampusAbility::DoNothing => 1
@@ -91,7 +89,7 @@ impl RoleStateTrait for Krampus {
             
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let ability_index = match self.ability {
             KrampusAbility::Kill => 0,
             KrampusAbility::DoNothing => 1
@@ -104,8 +102,10 @@ impl RoleStateTrait for Krampus {
             true
         )
     }
-}
-
-impl GetClientAbilityState<()> for Krampus {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) {}
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Krampus, ())
+    }
 }

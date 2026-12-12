@@ -2,7 +2,6 @@
 use serde::Serialize;
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*, role::godfather::Godfather, role_list_generation::*};
 
-
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Recruiter{
@@ -17,19 +16,14 @@ impl Default for Recruiter {
     }
 }
 
-
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Recruiter {
-    type ClientAbilityState = Recruiter;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Recruiter {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             recruits_remaining: crate::game::role::common_role::standard_charges(game),
         }
     }
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         let choose_attack = Self::choose_attack(game, actor_ref);
 
@@ -49,7 +43,7 @@ impl RoleStateTrait for Recruiter {
             }
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         let choose_attack = Self::choose_attack(game, actor_ref);
 
         ControllerParametersMap::combine([
@@ -75,7 +69,7 @@ impl RoleStateTrait for Recruiter {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -83,16 +77,19 @@ impl RoleStateTrait for Recruiter {
             false
         )
     }
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
         Godfather::pass_role_state_down(game, actor_ref, dead_player_ref, self);
     }
-    fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+    pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
     }
-    fn role_list_generation_criteria() -> Vec<GenerationCriterion> {
+    pub fn role_list_generation_criteria() -> Vec<GenerationCriterion> {
         vec![ENSURE_ONE_FEWER_SYNDICATE_PER_RECRUITER]
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }
 

@@ -17,3 +17,5 @@ chrono = { version = "0.4.25", default-features = false, features = ["clock"] }
 vec1 = { version = "1.12.1", features = ["serde"] }
 enum_delegate = "0.2.0"
 dotenv = "0.15"
+# Not on crates.io; pinned to a tag, since Cargo.lock isn't committed.
+partial-enums = { git = "https://github.com/Jack-Papel/partial-enums", tag = "v0.1.0" }

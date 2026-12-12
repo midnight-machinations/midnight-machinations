@@ -1,17 +1,12 @@
 use serde::Serialize;
 use crate::game::prelude::*;
 
-use super::RoleStateTrait;
-
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Chronokaiser;
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Chronokaiser {
-    type ClientAbilityState = Chronokaiser;
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+#[partial_enum::variant]
+impl Chronokaiser {
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
 
         if actor_ref.ability_deactivated_from_death(game) {
             return;

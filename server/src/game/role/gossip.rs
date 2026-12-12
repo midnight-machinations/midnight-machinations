@@ -2,16 +2,12 @@ use serde::Serialize;
 use crate::game::prelude::*;
 use super::detective::Detective;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Gossip;
 
-impl RoleStateTrait for Gossip {
-    type ClientAbilityState = Gossip;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Gossip {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Investigative {return;}
 
         if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Gossip) {
@@ -25,7 +21,7 @@ impl RoleStateTrait for Gossip {
             actor_ref.push_night_message(midnight_variables, ChatMessageVariant::GossipResult{ enemies });
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Gossip, 0))
             .single_player_selection_typical(actor_ref, false, true)
@@ -33,7 +29,7 @@ impl RoleStateTrait for Gossip {
             
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

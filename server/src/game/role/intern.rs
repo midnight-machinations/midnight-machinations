@@ -2,25 +2,21 @@ use rand::seq::IteratorRandom;
 use serde::Serialize;
 use crate::{game::prelude::*, vec_set::VecSet};
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Intern{
     current_role: Option<AbilityID>,
     next_role_pool: VecSet<Role>
 }
 
-impl RoleStateTrait for Intern {
-    type ClientAbilityState = Intern;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Intern {
+    pub fn new_state(game: &mut Game) -> Self {
         Intern{
             current_role: None,
             next_role_pool: Self::generate_role_pool(game)
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Intern, 0))
             .available_selection(AvailableRoleListSelection{
@@ -32,7 +28,7 @@ impl RoleStateTrait for Intern {
             
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -40,7 +36,7 @@ impl RoleStateTrait for Intern {
             false
         )
     }
-    fn on_ability_creation(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+    pub fn on_ability_creation(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
         if priority != OnAbilityCreationPriority::SideEffect {return}
         if event.id != (AbilityID::Role { role: Role::Intern, player: actor_ref }) {return}
         //give random role
@@ -53,12 +49,12 @@ impl RoleStateTrait for Intern {
         }
 
     }
-    fn on_ability_deletion(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), _priority: OnAbilityDeletionPriority) {
+    pub fn on_ability_deletion(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), _priority: OnAbilityDeletionPriority) {
         if event.id != (AbilityID::Role { role: Role::Intern, player: actor_ref }) {return};
         println!("sussy baka {:?}", event.id);
         Self::remove_current_role(&mut self.current_role, game);
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
         if phase != PhaseType::Obituary {return}
         if actor_ref.ability_deactivated_from_death(game) {return}
         if BlockedComponent::blocked(game, actor_ref) {return}
@@ -75,7 +71,6 @@ impl RoleStateTrait for Intern {
             let new_state = chosen_role.new_state(game);
             AbilityID::Role { role: chosen_role, player: actor_ref }.new_role_ability(game, new_state);
         }
-
 
         //give new role pool
         self.next_role_pool = Self::generate_role_pool(game);

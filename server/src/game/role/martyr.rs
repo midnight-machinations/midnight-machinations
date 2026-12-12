@@ -7,7 +7,6 @@ pub struct Martyr {
     pub state: MartyrState
 }
 
-
 #[derive(PartialEq, Eq, Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[serde(tag = "type")]
@@ -27,20 +26,16 @@ impl Default for Martyr {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Martyr {
+#[partial_enum::variant]
+impl Martyr {
     // More information is being sent than needed by the client.
     // This should be fixed later
-    type ClientAbilityState = Martyr;
-    fn new_state(game: &mut Game) -> Self {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             state: MartyrState::StillPlaying { bullets: crate::game::role::common_role::standard_charges(game) }
         }
     }
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Kill {return}
         let MartyrState::StillPlaying { bullets } = self.state else {return};
         if bullets == 0 {return}
@@ -68,7 +63,7 @@ impl RoleStateTrait for Martyr {
 
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Martyr, 0))
             .available_selection(AvailableBooleanSelection)
@@ -81,7 +76,7 @@ impl RoleStateTrait for Martyr {
             )
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let Some(BooleanSelection(true)) = ControllerID::role(actor_ref, Role::Martyr, 0).get_boolean_selection(game) else {return Vec::new()};
         vec![Visit {
             visitor: actor_ref,
@@ -94,7 +89,7 @@ impl RoleStateTrait for Martyr {
             indirect: false
         }]
     }
-    fn on_phase_start(self,  game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
+    pub fn on_phase_start(self,  game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
         if phase == PhaseType::Obituary && matches!(self.state, MartyrState::StillPlaying {..}) {
             game.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::MartyrFailed);
         }
@@ -103,7 +98,7 @@ impl RoleStateTrait for Martyr {
             actor_ref.die_and_add_grave(game, Grave::from_player_suicide(game, actor_ref));
         }
     }
-    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+    pub fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
         if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Martyr) {return}
         game.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::MartyrRevealed { martyr: actor_ref });
         for player in PlayerReference::all_players(game){
@@ -111,7 +106,7 @@ impl RoleStateTrait for Martyr {
         }
         
     }
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference) {
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference) {
         let left_town = GraveReference::all_graves(game).any(|grave| 
             grave.deref(game).player == dead_player_ref &&
             if let GraveInformation::Normal { death_causes, .. } = &grave.deref(game).information {
@@ -133,6 +128,9 @@ impl RoleStateTrait for Martyr {
                 state: MartyrState::Won
             }));
         }
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }
 

@@ -12,13 +12,9 @@ pub struct Warden{
 
 const MAX_PLAYERS_IN_PRISON: u8 = 3;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Warden {
-    type ClientAbilityState = Warden;
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Warden {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() == 1 {return}
         if priority != OnMidnightPriority::Kill {return}
         if actor_ref.night_blocked(midnight_variables) {return}
@@ -42,7 +38,7 @@ impl RoleStateTrait for Warden {
             actor_ref.edit_role_ability_helper(game, self);
         }
     }
-    fn send_player_chat_group_map(self, game: &Game, _actor_ref: PlayerReference) -> PlayerChatGroupMap {
+    pub fn send_player_chat_group_map(self, game: &Game, _actor_ref: PlayerReference) -> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         
         if game.current_phase().phase() == PhaseType::Night {
@@ -52,7 +48,7 @@ impl RoleStateTrait for Warden {
         }
         out
     }
-    fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
+    pub fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         out.insert(actor_ref, ChatGroup::Warden);
         if game.current_phase().phase() == PhaseType::Night {
@@ -62,7 +58,7 @@ impl RoleStateTrait for Warden {
         }
         out
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
             // Put players in prison
             ControllerParametersMap::builder(game)
@@ -80,7 +76,6 @@ impl RoleStateTrait for Warden {
             .allow_players([actor_ref])
             .build_map(),
 
-
             ControllerParametersMap::combine(
                 self.players_in_prison.iter().map(|&player|
                     ControllerParametersMap::builder(game)
@@ -93,7 +88,7 @@ impl RoleStateTrait for Warden {
             )
         ])
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
         match phase {
             PhaseType::Night => {
                 let Some(PlayerListSelection(players_in_prison)) = ControllerID::role(actor_ref, Role::Warden, 0)
@@ -130,6 +125,12 @@ impl RoleStateTrait for Warden {
             },
             _ => {}
         }
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
+    }
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
     }
 }
 

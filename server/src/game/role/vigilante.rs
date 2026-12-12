@@ -21,16 +21,12 @@ impl Default for Vigilante {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Vigilante {
-    type ClientAbilityState = Vigilante;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Vigilante {
+    pub fn new_state(game: &mut Game) -> Self {
         Self { state: VigilanteState::Loaded { bullets: crate::game::role::common_role::standard_charges(game) } }
     }
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Kill {return}
         if game.day_number() <= 1 {return}
 
@@ -52,7 +48,7 @@ impl RoleStateTrait for Vigilante {
         
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let can_shoot = if let VigilanteState::Loaded { bullets } = &self.state {
             *bullets >=1 && game.day_number() > 1
         } else {
@@ -66,7 +62,7 @@ impl RoleStateTrait for Vigilante {
             .add_grayed_out_condition(!can_shoot)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

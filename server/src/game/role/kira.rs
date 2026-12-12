@@ -82,12 +82,9 @@ pub enum KiraGuessResult {
 #[derive(Clone, Debug, Serialize, Deserialize, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct KiraControllerInput(Vec<(PlayerReference, KiraGuess)>);
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Kira {
-    type ClientAbilityState = Kira;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Kira {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if actor_ref.night_blocked(midnight_variables) {return;}
         if actor_ref.ability_deactivated_from_death(game) {return;}
 
@@ -118,7 +115,7 @@ impl RoleStateTrait for Kira {
             _ => {},
         }    
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         match PlayerReference::all_players(game).filter(|p|p.alive(game)).count().saturating_sub(1).try_into() {
             Ok(count) => {
                 ControllerParametersMap::builder(game)
@@ -137,5 +134,8 @@ impl RoleStateTrait for Kira {
                 ControllerParametersMap::default()
             }
         }        
+    }
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
     }
 }

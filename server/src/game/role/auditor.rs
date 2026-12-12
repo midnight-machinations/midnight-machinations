@@ -6,7 +6,6 @@ use crate::vec_set::VecSet;
 use rand::prelude::SliceRandom;
 use serde::{Deserialize, Serialize};
 
-
 #[derive(Clone, Debug, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Auditor{
@@ -17,12 +16,9 @@ pub struct Auditor{
 #[serde(rename_all = "camelCase")]
 pub struct AuditorResult(pub VecSet<Role>);
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Auditor {
-    type ClientAbilityState = Auditor;
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Auditor {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         if priority != OnMidnightPriority::Investigative {return;}
         if actor_ref.night_blocked(midnight_variables) {return;}
@@ -51,7 +47,7 @@ impl RoleStateTrait for Auditor {
 
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Auditor, 0))
             .available_selection(AvailableTwoRoleOutlineOptionSelection(
@@ -65,7 +61,7 @@ impl RoleStateTrait for Auditor {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let mut out = common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
