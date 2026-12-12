@@ -47,7 +47,7 @@ impl RoleChanges {
     }
 
     /// Changes the target's role, win condition and insider groups at the end of the night.
-    /// - Fails, returning false, if the target has protected defense.
+    /// - Fails, returning false, if `attack_power` can't pierce the target's night defense.
     /// - An insomniac who would get a cult role gets a random town role instead.
     pub fn educate(
         game: &mut Game,
