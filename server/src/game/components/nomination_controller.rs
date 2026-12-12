@@ -22,7 +22,8 @@ impl NominationController{
             .available_selection(AvailablePlayerListSelection {
                 available_players: PlayerReference::all_players(game).filter(|p|p.alive(game)).collect(),
                 can_choose_duplicates: false,
-                max_players: Some(1)
+                max_players: Some(1),
+                min_players: None
             })
             .add_grayed_out_condition(
                 !actor.alive(game) ||

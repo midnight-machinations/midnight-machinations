@@ -423,8 +423,6 @@ export function partitionWikiPages(
 
         if (wikiPage === "standard/mafia") {
             categories.push("mafia")
-        } else if (wikiPage === "standard/cult") {
-            categories.push("cult")
         }
         
         if ([

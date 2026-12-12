@@ -68,6 +68,7 @@ impl PlayerReference {
             }
             if !matches!(visit.tag,
                 VisitTag::Ability { ability: AbilityID::Role{role: Role::Transporter, ..}, ..} |
+                VisitTag::Ability { ability: AbilityID::Role{role: Role::Transwarper, ..}, ..} |
                 VisitTag::Ability { ability: AbilityID::Role{role: Role::Warper, ..}, ..} |
                 VisitTag::Ability { ability: AbilityID::Role{role: Role::Polymath, ..}, id: 3} |
                 VisitTag::Ability { ability: AbilityID::Role{role: Role::Witch, ..}, ..} |

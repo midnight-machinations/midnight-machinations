@@ -9,6 +9,7 @@ import { registerMigration } from "./registry";
 import { Success, Failure } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
 import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
+import { removeOldCultRolesFromEnabledRoles, removeOldCultRolesFromRoleList } from "./removeOldCultRoles";
 
 registerMigration("GameModeStorage", {
     id: "2025-09-28-add-adjournment",
@@ -118,6 +119,37 @@ registerMigration("GameModeStorage", {
         return Success({
             ...json,
             format: "2026-12-03-remove-naughty-list",
+            gameModes
+        });
+    }
+});
+
+registerMigration("GameModeStorage", {
+    id: "2026-12-09-remove-old-cult-roles",
+    description: "Remove the Disciple and Zealot roles and the cult insider group",
+    matches: (json) => json.format === "2026-12-03-remove-naughty-list",
+    transform: (json) => {
+        if (!json.gameModes || !Array.isArray(json.gameModes)) {
+            return Failure("gameModesMissing", json);
+        }
+
+        const gameModes = json.gameModes.map((gameMode: any) => ({
+            ...gameMode,
+            data: Object.fromEntries(
+                Object.entries(gameMode.data).map(([players, data]: [string, any]) => [
+                    players,
+                    {
+                        ...data,
+                        roleList: removeOldCultRolesFromRoleList(data.roleList),
+                        enabledRoles: removeOldCultRolesFromEnabledRoles(data.enabledRoles)
+                    }
+                ])
+            )
+        }));
+
+        return Success({
+            ...json,
+            format: "2026-12-09-remove-old-cult-roles",
             gameModes
         });
     }

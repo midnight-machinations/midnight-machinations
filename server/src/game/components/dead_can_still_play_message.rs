@@ -19,6 +19,7 @@ impl DeadCanStillPlayMessage {
                         AbilityID::Role { role: Role::Medium, .. }|
                         AbilityID::Role { role: Role::Intern, .. }|
                         AbilityID::Role { role: Role::Tailor, .. }|
+                        AbilityID::Role { role: Role::Outfitter, .. }|
                         AbilityID::Role { role: Role::Employer, .. }|
                         AbilityID::Role { role: Role::TownCommonWildcard, .. }|
                         AbilityID::Role { role: Role::Wildcard, .. }|

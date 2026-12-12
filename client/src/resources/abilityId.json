@@ -496,11 +496,43 @@
         "midnight": false,
         "instant": true
     },
-    "role/apostle/0": {
+    "role/troublemaker/0": {
         "midnight": true,
         "visit": "normal"
     },
-    "role/zealot/0": {
+    "role/outfitter/0": {
+        "midnight": true,
+        "visit": "normal"
+    },
+    "role/outfitter/1": {
+        "midnight": true,
+        "visit": "none"
+    },
+    "role/potionMaster/0": {
+        "midnight": true,
+        "visit": "none"
+    },
+    "role/potionMaster/1": {
+        "midnight": true,
+        "visit": "normal"
+    },
+    "role/robber/0": {
+        "midnight": true,
+        "visit": "normal"
+    },
+    "role/apostle/0": {
+        "midnight": true,
+        "visit": "none"
+    },
+    "role/transwarper/0": {
+        "midnight": true,
+        "visit": "normal"
+    },
+    "role/priest/0": {
+        "midnight": true,
+        "visit": "normal"
+    },
+    "role/seer/0": {
         "midnight": true,
         "visit": "normal"
     },
@@ -525,6 +557,14 @@
         "instant": true
     },
     "syndicateChooseBackup": {
+        "midnight": false,
+        "instant": true
+    },
+    "blowpipeShoot": {
+        "midnight": true,
+        "visit": "normal"
+    },
+    "blowpipePass": {
         "midnight": false,
         "instant": true
     },

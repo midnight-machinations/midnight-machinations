@@ -40,7 +40,8 @@ impl RoleStateTrait for Medium {
                     )
                     .collect(),
                 can_choose_duplicates: false,
-                max_players: Some(1)
+                max_players: Some(1),
+                min_players: None
             })
             .add_grayed_out_condition(actor_ref.ability_deactivated_from_death(game))
             .reset_on_phase_start(PhaseType::Night)

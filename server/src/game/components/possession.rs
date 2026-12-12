@@ -15,13 +15,14 @@ impl Possession {
                 matches!(role, 
                     Role::Medium
                     | Role::Bouncer | Role::Scarecrow
-                    | Role::Transporter  | Role::Warper | Role::Porter
+                    | Role::Transporter | Role::Transwarper | Role::Warper | Role::Porter
                     | Role::Witch
                     | Role::Dreamwalker
                 )
             },
             ControllerID::SyndicateGunShoot => false,
             ControllerID::SyndicateBackupAttack => false,
+            ControllerID::BlowpipeShoot => false,
             _ => true
         }
     }

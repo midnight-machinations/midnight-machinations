@@ -1,5 +1,5 @@
 use crate::game::{
-    abilities_component::Abilities, components::{cult::Cult, mafia::Mafia, role_reveal::RevealedPlayersComponent, synopsis::SynopsisTracker},
+    abilities_component::Abilities, components::{role_changes::RoleChanges, mafia::Mafia, role_reveal::RevealedPlayersComponent, synopsis::SynopsisTracker},
     event::EventData, player::PlayerReference, role::RoleState,
 };
 
@@ -20,7 +20,7 @@ impl EventData for OnRoleSwitch{
 
     fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![
         RevealedPlayersComponent::on_role_switch,
-        Cult::on_role_switch,
+        RoleChanges::on_role_switch,
         Mafia::on_role_switch,
         SynopsisTracker::on_role_switch,
         Abilities::on_role_switch,

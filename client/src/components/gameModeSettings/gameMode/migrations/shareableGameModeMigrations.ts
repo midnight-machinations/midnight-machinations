@@ -9,6 +9,7 @@ import { registerMigration } from "./registry";
 import { Success } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
 import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
+import { removeOldCultRolesFromEnabledRoles, removeOldCultRolesFromRoleList } from "./removeOldCultRoles";
 
 registerMigration("ShareableGameMode", {
     id: "2025-09-28-add-adjournment",
@@ -64,6 +65,20 @@ registerMigration("ShareableGameMode", {
             ...json,
             format: "2026-12-03-remove-naughty-list",
             roleList: removeNaughtyListFromRoleList(json.roleList)
+        });
+    }
+});
+
+registerMigration("ShareableGameMode", {
+    id: "2026-12-09-remove-old-cult-roles",
+    description: "Remove the Disciple and Zealot roles and the cult insider group",
+    matches: (json) => json.format === "2026-12-03-remove-naughty-list",
+    transform: (json) => {
+        return Success({
+            ...json,
+            format: "2026-12-09-remove-old-cult-roles",
+            roleList: removeOldCultRolesFromRoleList(json.roleList),
+            enabledRoles: removeOldCultRolesFromEnabledRoles(json.enabledRoles)
         });
     }
 });

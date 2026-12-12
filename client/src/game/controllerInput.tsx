@@ -106,6 +106,10 @@ export type ControllerID = {
     type: "syndicateChooseBackup"
 } | {
     type: "syndicateBackupAttack"
+} | {
+    type: "blowpipeShoot"
+} | {
+    type: "blowpipePass"
 }
 
 export type RoleControllerID = number;
@@ -123,7 +127,9 @@ export function controllerIdToLinkWithPlayer(id: ControllerID): string {
         id.type!=="syndicateGunShoot" &&
         id.type!=="syndicateBackupAttack" &&
         id.type!=="syndicateGunGive" &&
-        id.type!=="syndicateChooseBackup"
+        id.type!=="syndicateChooseBackup" &&
+        id.type!=="blowpipeShoot" &&
+        id.type!=="blowpipePass"
     ){
         out+=`/${id.player}`;
     }
@@ -174,10 +180,12 @@ export function sortControllerIdCompare(
         syndicateGunGive: 3,
         syndicateChooseBackup: 4,
         syndicateBackupAttack: 5,
-        forfeitNominationVote: 6,
-        pitchforkVote: 7,
-        nominate: 8,
-        callWitness: 9,
+        blowpipeShoot: 6,
+        blowpipePass: 7,
+        forfeitNominationVote: 8,
+        pitchforkVote: 9,
+        nominate: 10,
+        callWitness: 11,
     };
 
     // Get priority of types
@@ -339,7 +347,9 @@ export type PlayerListSelection = PlayerIndex[];
 export type AvailablePlayerListSelection = {
     availablePlayers: PlayerIndex[],
     canChooseDuplicates: boolean,
-    maxPlayers: number | null
+    maxPlayers: number | null,
+    /** A selection with any players needs at least this many. An empty selection is always allowed. */
+    minPlayers: number | null
 }
 
 export type RoleListSelection = Role[];

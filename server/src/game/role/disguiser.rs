@@ -63,6 +63,7 @@ impl RoleStateTrait for Disguiser {
                         .collect(),
                     can_choose_duplicates: false,
                     max_players: Some(1),
+                    min_players: None,
                 })
                 .night_typical(actor_ref)
                 .build_map(),
@@ -73,7 +74,8 @@ impl RoleStateTrait for Disguiser {
                 .available_selection(AvailablePlayerListSelection {
                     available_players: PlayerReference::all_players(game).collect(),
                     can_choose_duplicates: false,
-                    max_players: None
+                    max_players: None,
+                    min_players: None
                 })
                 .night_typical(actor_ref)
                 .add_grayed_out_condition(

@@ -1,4 +1,4 @@
-use mafia_server::{game::{controllers::*, chat::ChatMessageVariant, game_conclusion::GameConclusion, phase::PhaseState, player::{PlayerIndex, PlayerReference}, role::{Role, RoleState}, verdict::Verdict, Game}, packet::ToServerPacket};
+use mafia_server::{game::{components::win_condition::WinCondition, controllers::*, chat::ChatMessageVariant, game_conclusion::GameConclusion, phase::PhaseState, player::{PlayerIndex, PlayerReference}, role::{Role, RoleState}, verdict::Verdict, Game}, packet::ToServerPacket};
 
 #[derive(Clone, Copy, Debug)]
 pub struct TestPlayer(PlayerReference, *mut Game);
@@ -183,6 +183,10 @@ impl TestPlayer {
 
     pub fn role(&self) -> Role {
         self.0.role(game!(self))
+    }
+
+    pub fn win_condition(&self) -> &WinCondition {
+        self.0.win_condition(game!(self))
     }
 
     pub fn role_state(&self) -> &RoleState{

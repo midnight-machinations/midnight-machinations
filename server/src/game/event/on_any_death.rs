@@ -1,6 +1,6 @@
 use crate::game::{
     abilities_component::Abilities, components::{
-        cult::Cult, dead_can_still_play_message::DeadCanStillPlayMessage, mafia::Mafia, synopsis::SynopsisTracker
+        dead_can_still_play_message::DeadCanStillPlayMessage, mafia::Mafia, synopsis::SynopsisTracker
     }, event::EventData, modifiers::ModifierSettings, player::PlayerReference,
 };
 
@@ -20,7 +20,6 @@ impl EventData for OnAnyDeath{
 
     fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![
         Mafia::on_any_death,
-        Cult::on_any_death,
         ModifierSettings::on_any_death,
         Abilities::on_any_death,
         DeadCanStillPlayMessage::on_any_death,

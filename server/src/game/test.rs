@@ -8,7 +8,7 @@ use crate::{
 
 use super::{
     controllers::Controllers, components::{
-        cult::Cult, fragile_vest::FragileVests, insider_group::InsiderGroups,
+        role_changes::RoleChanges, fragile_vest::FragileVests, insider_group::InsiderGroups,
         mafia::Mafia, mafia_recruits::MafiaRecruits, player_component::PlayerComponent,
         poison::Poison, puppeteer_marionette::PuppeteerMarionette, silenced::Silenced,
         synopsis::SynopsisTracker, tags::Tags, verdicts_today::VerdictsToday, win_condition::WinCondition
@@ -63,7 +63,7 @@ pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignmen
         enfranchise: unsafe{EnfranchiseComponent::new(num_players)},
         graves: Graves::default(),
         controllers: Controllers::default(),
-        cult: Cult::default(),
+        role_changes: RoleChanges::default(),
         mafia: Mafia,
         puppeteer_marionette: PuppeteerMarionette::default(),
         mafia_recruits: MafiaRecruits::default(),

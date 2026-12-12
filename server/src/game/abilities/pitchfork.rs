@@ -111,7 +111,8 @@ impl AbilityTrait for PitchforkAbility{
                             .filter(|p|p.alive(game))
                             .collect(),
                         can_choose_duplicates: false,
-                        max_players: Some(1)
+                        max_players: Some(1),
+                        min_players: None
                     })
                     .add_grayed_out_condition(
                         game.day_number() == 1 ||

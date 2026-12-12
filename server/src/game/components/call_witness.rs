@@ -55,7 +55,8 @@ impl CallWitness{
                     .filter(|p|*p != actor)
                     .collect(),
                 can_choose_duplicates: false,
-                max_players: None
+                max_players: None,
+                min_players: None
             })
             .add_grayed_out_condition(!im_on_trial)
             .reset_on_phase_start(crate::game::phase::PhaseType::Judgement)

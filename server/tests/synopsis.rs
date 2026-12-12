@@ -35,7 +35,7 @@ fn synopsis_records_insider_group_changes_once() {
     InsiderGroupID::Mafia.add_player_to_revealed_group(game, detective);
     // Repeating the same membership fires add/remove events without changing anything.
     InsiderGroupID::Mafia.add_player_to_revealed_group(game, detective);
-    InsiderGroupID::Cult.remove_player_from_insider_group(game, detective);
+    InsiderGroupID::Puppeteer.remove_player_from_insider_group(game, detective);
     InsiderGroupID::set_player_insider_groups(VecSet::from_iter([InsiderGroupID::Mafia]), game, detective);
 
     let mafia = serde_json::to_value(InsiderGroupID::Mafia).expect("group serializes");

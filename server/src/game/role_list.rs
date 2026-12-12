@@ -252,7 +252,7 @@ impl RoleSet{
                     Role::Detective, Role::Philosopher, Role::Gossip, 
                     Role::Psychic, Role::Auditor, Role::Spy, 
                     Role::Lookout, Role::Tracker, Role::Snoop, Role::Spotter,
-                    Role::TallyClerk, Role::Dreamwalker
+                    Role::TallyClerk, Role::Dreamwalker, Role::Seer
                 ],
             RoleSet::TownProtective => 
                 vec_set![
@@ -270,7 +270,8 @@ impl RoleSet{
                     Role::Transporter, Role::Porter,
                     Role::Mayor, Role::Nepotist, Role::Reporter,
                     Role::Escort,
-                    Role::Polymath, Role::Employer, Role::Intern
+                    Role::Polymath, Role::Employer, Role::Intern,
+                    Role::Priest, Role::Insomniac
                 ],
             RoleSet::Mafia =>
                 vec_set![
@@ -313,7 +314,8 @@ impl RoleSet{
                 ],
             RoleSet::Cult =>
                 vec_set![
-                    Role::Apostle, Role::Disciple, Role::Zealot
+                    Role::Troublemaker, Role::Outfitter, Role::PotionMaster,
+                    Role::Robber, Role::Apostle, Role::Transwarper
                 ],
         }
     }

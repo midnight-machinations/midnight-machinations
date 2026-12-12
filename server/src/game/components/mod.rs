@@ -1,5 +1,6 @@
 pub mod mafia;
 pub mod cult;
+pub mod role_changes;
 pub mod puppeteer_marionette;
 pub mod verdicts_today;
 pub mod mafia_recruits;

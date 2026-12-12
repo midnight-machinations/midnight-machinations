@@ -76,7 +76,7 @@ use player::Player;
 use phase::PhaseStateMachine;
 use settings::Settings;
 use self::components::{
-    cult::Cult,
+    role_changes::RoleChanges,
     puppeteer_marionette::PuppeteerMarionette
 };
 use self::game_conclusion::GameConclusion;
@@ -119,7 +119,7 @@ pub struct Game {
     pub graves: Graves,
     pub controllers: Controllers,
     pub abilities: Abilities,
-    pub cult: Cult,
+    pub role_changes: RoleChanges,
     pub mafia: Mafia,
     pub puppeteer_marionette: PuppeteerMarionette,
     pub mafia_recruits: MafiaRecruits,

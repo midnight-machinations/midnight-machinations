@@ -1,6 +1,7 @@
 use crate::game::{
+    abilities::blowpipe::Blowpipe,
     components::{
-        cult::Cult, enfranchise::EnfranchiseComponent, forfeit_vote::ForfeitNominationVote, mafia::Mafia
+        enfranchise::EnfranchiseComponent, forfeit_vote::ForfeitNominationVote, mafia::Mafia
     }, event::EventData, modifiers::ModifierSettings,
 };
 
@@ -15,7 +16,7 @@ impl EventData for OnGameStart{
     fn listeners() -> Vec<super::EventListenerFunction<Self>> {vec![
         ModifierSettings::on_game_start,
         Mafia::on_game_start,
-        Cult::on_game_start,
+        Blowpipe::on_game_start,
         EnfranchiseComponent::on_game_start,
         ForfeitNominationVote::on_game_start,
     ]}

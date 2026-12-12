@@ -18,14 +18,17 @@ impl PlayerListSelection {
 pub struct AvailablePlayerListSelection{
     pub available_players: VecSet<PlayerReference>,
     pub can_choose_duplicates: bool,
-    pub max_players: Option<u8>
+    pub max_players: Option<u8>,
+    /// A selection with any players needs at least this many. An empty selection is always allowed.
+    pub min_players: Option<u8>
 }
 impl AvailableSelectionKind for AvailablePlayerListSelection{
     type Selection = PlayerListSelection;
     fn validate_selection(&self, _game: &Game, selection: &PlayerListSelection)->bool{
         self.available_players.is_superset(&selection.0.iter().copied().collect()) && 
         (self.can_choose_duplicates || selection.0.len() == selection.0.iter().collect::<Vec<_>>().len()) &&
-        self.max_players.is_none_or(|max| selection.0.len() <= max as usize)
+        self.max_players.is_none_or(|max| selection.0.len() <= max as usize) &&
+        (selection.0.is_empty() || self.min_players.is_none_or(|min| selection.0.len() >= min as usize))
     }
     
     fn default_selection(&self, _: &Game) -> Self::Selection {

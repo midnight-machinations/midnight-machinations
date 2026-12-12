@@ -78,7 +78,8 @@ impl Mafia{
             .available_selection(AvailablePlayerListSelection {
                 available_players: available_backup_players,
                 can_choose_duplicates: false,
-                max_players: Some(1)
+                max_players: Some(1),
+                min_players: None
             })
             .allow_players(players_with_gun.clone())
             .build_map();
@@ -101,7 +102,8 @@ impl Mafia{
                     .available_selection(AvailablePlayerListSelection {
                         available_players: attackable_players,
                         can_choose_duplicates: false,
-                        max_players: Some(1)
+                        max_players: Some(1),
+                        min_players: None
                     })
                     .add_grayed_out_condition(!backup.alive(game) || Detained::is_detained(game, *backup) || game.day_number() <= 1)
                     .reset_on_phase_start(PhaseType::Obituary)

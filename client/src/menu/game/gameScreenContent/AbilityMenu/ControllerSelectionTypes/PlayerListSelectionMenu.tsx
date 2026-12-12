@@ -1,9 +1,10 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { PlayerIndex } from "../../../../../game/gameState.d";
 import PlayerOptionDropdown from "../../../../../components/PlayerOptionDropdown";
 import { AvailablePlayerListSelection, PlayerListSelection, } from "../../../../../game/controllerInput";
 import { Button } from "../../../../../components/Button";
 import Icon from "../../../../../components/Icon";
+import translate from "../../../../../game/lang";
 
 export default function PlayerListSelectionMenu(props: Readonly<{
     availableSelection: AvailablePlayerListSelection
@@ -11,8 +12,24 @@ export default function PlayerListSelectionMenu(props: Readonly<{
     onChoose: (player: PlayerListSelection) => void
 }>){
 
+    // The server rejects a selection with fewer than minPlayers players, so a partial selection is kept here until it's complete.
+    const [draft, setDraft] = useState<PlayerListSelection | null>(null);
+    const serverSelectionKey = props.selection.join(",");
+    useEffect(() => setDraft(null), [serverSelectionKey]);
+    const selection = draft ?? props.selection;
+    const minPlayers = props.availableSelection.minPlayers ?? 0;
+
+    const choose = (newSelection: PlayerListSelection) => {
+        if (newSelection.length === 0 || newSelection.length >= minPlayers) {
+            setDraft(null);
+            props.onChoose(newSelection);
+        } else {
+            setDraft(newSelection);
+        }
+    }
+
     const handleSelection = (player: PlayerIndex | null, index: number) => {
-        let newSelection: PlayerListSelection = props.selection.slice();
+        let newSelection: PlayerListSelection = selection.slice();
 
         if(index >= newSelection.length && player !== null){
             newSelection.push(player);
@@ -24,30 +41,31 @@ export default function PlayerListSelectionMenu(props: Readonly<{
             }
         }
         
-        props.onChoose(newSelection);
+        choose(newSelection);
     }
 
     const newChoosablePlayers = props.availableSelection.availablePlayers.filter((p)=>
-        props.availableSelection.canChooseDuplicates || !props.selection.includes(p)
+        props.availableSelection.canChooseDuplicates || !selection.includes(p)
     ) as PlayerIndex[];
 
     return <div className="generic-list-controller-menu">
+        {draft !== null ? <div>{translate("menu.ability.playerList.minPlayers", minPlayers)}</div> : null}
         {
-            props.selection.map((p,i)=><PlayerOptionDropdown
+            selection.map((p,i)=><PlayerOptionDropdown
                 key={i}
                 value={p}
                 onChange={(p)=>handleSelection(p,i)}
                 choosablePlayers={props.availableSelection.availablePlayers.filter((p)=>
-                    props.availableSelection.canChooseDuplicates || !props.selection.includes(p) || p === props.selection[i]
+                    props.availableSelection.canChooseDuplicates || !selection.includes(p) || p === selection[i]
                 ) as PlayerIndex[]}
                 canChooseNone={true}
             />)
         }
         {
-            ((props.availableSelection.maxPlayers??Infinity) > props.selection.length) && newChoosablePlayers.length !== 0 ? 
+            ((props.availableSelection.maxPlayers??Infinity) > selection.length) && newChoosablePlayers.length !== 0 ? 
             <PlayerOptionDropdown
                 value={null}
-                onChange={(p)=>handleSelection(p,props.selection.length)}
+                onChange={(p)=>handleSelection(p,selection.length)}
                 choosablePlayers={newChoosablePlayers}
                 canChooseNone={true}
             /> : null
@@ -67,11 +85,11 @@ export default function PlayerListSelectionMenu(props: Readonly<{
             {
                 ((props.availableSelection.maxPlayers??Infinity) > 1) &&
                 props.availableSelection.availablePlayers.length > 1 &&
-                props.selection.length > 0
+                selection.length > 0
                 ?
                     <Button
                         className="flush"
-                        onClick={()=>props.onChoose([])}
+                        onClick={()=>choose([])}
                     >
                         <Icon>deselect</Icon>
                     </Button>
