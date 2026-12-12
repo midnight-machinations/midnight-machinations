@@ -24,8 +24,12 @@ impl RoleStateTrait for Tailor {
         if priority != OnMidnightPriority::Convert {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Tailor) else {return};
         let Some(&role) = ControllerID::role(actor_ref, Role::Tailor, 1).get_role_list_selection_first(game) else {return};
-        // The target's role is revealed even if it couldn't be changed.
-        RoleChanges::tailor(game, midnight_variables, target, role);
+        
+        let role_state = role.new_state(game);
+        if RoleSet::TownCommon.contains(target.role(game)) {
+            target.set_night_convert_role_to(midnight_variables, Some(role_state));
+        }
+
         actor_ref.edit_role_ability_helper(game, Tailor{previous_target: Some(target)});
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: crate::game::phase::PhaseType) {

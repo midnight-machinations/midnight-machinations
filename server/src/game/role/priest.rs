@@ -21,7 +21,7 @@ impl RoleStateTrait for Priest {
         actor_ref.edit_role_ability_helper(game, Priest{used: true});
 
         let role = RoleChanges::random_town_common_role(game, target.role(game));
-        RoleChanges::change_role(game, midnight_variables, target, role);
+        RoleChanges::educate(game, midnight_variables, target, role, AttackPower::ArmorPiercing);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)

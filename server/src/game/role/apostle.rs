@@ -24,7 +24,7 @@ impl RoleStateTrait for Apostle {
         if !actor_ref.all_direct_night_visitors_cloned(midnight_variables).any(|visitor| visitor == target) {return}
 
         let role = Cult::random_cult_role(game);
-        RoleChanges::change_role(game, midnight_variables, target, role);
+        RoleChanges::educate(game, midnight_variables, target, role, AttackPower::ArmorPiercing);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)

@@ -2520,10 +2520,10 @@
 
     "wiki.article.role.reeducator.reminder": "Once per game at night*, choose a player to join the syndicate. At night you can instantly change the role of fellow insiders.",
     "wiki.article.role.reeducator.lore": "Formerly an acclaimed instructor but condemned after questioning the Town's curriculum. The Syndicate's \"propaganda,\" they called it. Though the Reeducator insists they were teaching truth. Their lectures continue as whispers across unstable connections.\n",
-    "wiki.article.role.reeducator.guide": "- Once per game, on any night except the first, select a player and syndicate support role. If they have protected defense or lower:\n    - Their role switches to the role you choose\n    - They become a syndicate insider\n    - They become a syndicate loyalist\n    - The ability charge is not used if the ability fails due to defense being too high.\n - During night, choose a fellow insider or yourself to instantly change them to the syndicate support role you chose.\n- You have innocent aura on night 1, even if blocked.\n - For each reeducator that generates at the start of the game, one less syndicate support generates, and 1 extra town common generates in its place.",
+    "wiki.article.role.reeducator.guide": "- Once per game, on any night except the first, select a player and syndicate support role. If they have protected defense or lower:\n    - Their role switches to the role you choose\n    - They become a syndicate insider\n    - They become a syndicate loyalist\n    - If the convert is blocked by defense, the charge is not used.\n - During night, choose a fellow insider or yourself to instantly change them to the syndicate support role you chose.\n- You have innocent aura on night 1, even if blocked.\n - For each reeducator that generates at the start of the game, one less syndicate support generates, and 1 extra town common generates in its place.",
     "wiki.article.role.reeducator.abilities": "",
     "wiki.article.role.reeducator.attributes": "",
-    "wiki.article.role.reeducator.extra": "- It is possible to create roles that exceed role limits with this ability\n- You can't select roles that aren't enabled\n- If the convert is blocked by defense, the charge is not used.",
+    "wiki.article.role.reeducator.extra": "- It is possible to create roles that exceed role limits with this ability\n- You can't select roles that aren't enabled",
 
     "wiki.article.role.ambusher.reminder": "At night, choose a player to attack a random visitor to them",
     "wiki.article.role.ambusher.guide": "- At night, choose a player to camp\n    - You attack a random direct visitor to the player you chose to camp\n        - The attack prioritizes town loyalists\n   - All other visitors to your target are told you are the ambusher\n    - You can't use your ability night 1\n    - You only visit the player you camp",
@@ -2705,10 +2705,10 @@
     "wiki.article.role.fiendsWildcard.extra": "",
 
     "wiki.article.role.troublemaker.reminder": "Each night, choose 2 players to swap their roles.",
-    "wiki.article.role.troublemaker.guide": "- At night, choose 2 other players.\n    - They swap roles, and each gets the default win condition and insider groups of their new role.\n    - A player with protected defense or higher keeps their role, but the other player still takes it.",
+    "wiki.article.role.troublemaker.guide": "- At night, choose 2 other players.\n    - They swap roles, and each gets the default win condition and insider groups of their new role.\n    - A player with protected defense or higher keeps their role, but the other player still takes it.\n    - Charges will be refreshed, not kept.",
     "wiki.article.role.troublemaker.abilities": "",
     "wiki.article.role.troublemaker.attributes": "- You visit both players.\n- You can't choose yourself.",
-    "wiki.article.role.troublemaker.extra": "",
+    "wiki.article.role.troublemaker.extra": "- If you visit the same player twice, their role swaps with themselves (meaning they get their charges refreshed, and role data reset)",
 
     "wiki.article.role.outfitter.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles.",
     "wiki.article.role.outfitter.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - If you don't choose a role, you do not visit.\n    - If your target has protected defense or higher, their role doesn't change.\n    - Unlike the tailor, you don't learn your target's role.",
@@ -2723,7 +2723,7 @@
     "wiki.article.role.potionMaster.extra": "",
 
     "wiki.article.role.robber.reminder": "Each night, choose 3 players. One of them, at random, becomes a random cult role, and you become the role they had.",
-    "wiki.article.role.robber.guide": "- At night, choose exactly 3 players, or none to skip.\n    - A random one of them is chosen, preferring players who don't have a cult role and don't have protected defense or higher. If there are none, any of them can be chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - A player with protected defense or higher keeps their role, but the other still changes.",
+    "wiki.article.role.robber.guide": "- At night, choose exactly 3 players, or none to skip.\n    - A random one of them is chosen, preferring players who don't have a cult role and don't have protected defense or higher. If there are none, any of them can be chosen.\n    - That player becomes a random cult role and a cult loyalist.\n    - You become the role they had, with its default win condition and insider groups.\n    - A player with protected defense or higher keeps their role, but the other still changes.\n    - Charges will be refreshed, not kept.",
     "wiki.article.role.robber.abilities": "",
     "wiki.article.role.robber.attributes": "- You visit every player you choose.\n- You can only choose exactly 3 other living players, or nobody.",
     "wiki.article.role.robber.extra": "",

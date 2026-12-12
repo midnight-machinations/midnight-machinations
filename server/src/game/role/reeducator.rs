@@ -25,8 +25,8 @@ impl RoleStateTrait for Reeducator {
         let Some(role) = ControllerID::role(actor_ref, Role::Reeducator, 1).get_role_list_selection_first(game) else {return};
         
 
-        let success = RoleChanges::change_role(game, midnight_variables, target, *role);
-        if !success {
+        let success = RoleChanges::educate(game, midnight_variables, target, *role, AttackPower::ProtectionPiercing);
+        if success {
             self.convert_charges_remaining = false;
             actor_ref.edit_role_ability_helper(game, self);
         }
