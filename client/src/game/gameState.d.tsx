@@ -117,7 +117,6 @@ export type PlayerGameState = {
     myIndex: PlayerIndex,
     
     myRole: Role,
-    roleStates: ListMap<Role, RoleState>,
     abilityStates: ListMap<AbilityID, RoleState>,
 
     notes: UnsafeString[],

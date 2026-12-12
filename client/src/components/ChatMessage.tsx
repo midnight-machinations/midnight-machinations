@@ -4,7 +4,7 @@ import GAME_MANAGER, { find, replaceMentions } from "..";
 import StyledText, { KeywordDataMap, PLAYER_SENDER_KEYWORD_DATA } from "./StyledText";
 import "./chatMessage.css"
 import { ChatGroup, Conclusion, DefensePower, InsiderGroup, PhaseState, PlayerIndex, Tag, translateConclusion, translateVisitTag, translateWinCondition, UnsafeString, Verdict, VisitTag, WinCondition } from "../game/gameState.d";
-import { Role, RoleState } from "../game/roleState.d";
+import { AbilityID, Role, RoleState } from "../game/roleState.d";
 import { Grave, translateGraveDeathCauses } from "../game/graveState";
 import GraveComponent from "./grave";
 import { RoleList, translateRoleOutline } from "../game/roleListState.d";
@@ -22,9 +22,9 @@ import { PlayerSynopsis } from "../game/packet";
 const chatMessageStyles = chatMessageStylesImport as Record<string, string>;
 
 
-function canCopyPasteChatMessages(roleStates?: ListMap<Role, RoleState>): boolean{
-    if(roleStates===undefined) return false;
-    for(const roleState of roleStates.values()){
+function canCopyPasteChatMessages(abilityStates?: ListMap<AbilityID, RoleState>): boolean{
+    if(abilityStates===undefined) return false;
+    for(const roleState of abilityStates.values()){
         if(roleState.type === "forger" || roleState.type === "counterfeiter" || roleState.type === "cerenovous"){
             return true;
         }
@@ -45,11 +45,11 @@ const ChatElement = React.memo((
         noLinks?: boolean
     }, 
 ) => {
-    const roleStates = usePlayerState(
-        playerState => playerState.roleStates,
+    const abilityStates = usePlayerState(
+        playerState => playerState.abilityStates,
         ["abilityState"]
     );
-    const canCopyPaste = props.noLinks !== true && (props.canCopyPaste ?? canCopyPasteChatMessages(roleStates));
+    const canCopyPaste = props.noLinks !== true && (props.canCopyPaste ?? canCopyPasteChatMessages(abilityStates));
     const forwardButton = usePlayerState(
         playerState => {
             let controller = new ListMap(playerState.savedControllers, (a,b)=>a.type===b.type)
