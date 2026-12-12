@@ -17,6 +17,8 @@ impl RoleStateTrait for Troublemaker {
         let mut targets = Visits::into_iter(midnight_variables).default_targets(actor_ref, Role::Troublemaker);
         let Some(a) = targets.next() else {return};
         let Some(b) = targets.next() else {return};
+        // Players can't pick the same target twice, but a warper can move both visits onto one player.
+        if a == b {return}
 
         // Each player takes the other's role unless they're protected. The troublemaker isn't told either way.
         let a_role = a.role(game);
