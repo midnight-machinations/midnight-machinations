@@ -141,10 +141,10 @@ impl RoleStateTrait for Dreamwalker {
     }
     fn on_player_possessed(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerPossessed, _fold: &mut OnMidnightFold, _priority: ()) {}
     fn on_role_switch(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
-        let Some(seen_result) = self.results.get_mut(&event.player) else {return};
+        let Some(seen_result) = self.results.get(&event.player) else {return};
         if !seen_result.contains(&event.new.role()) {
             self.results.remove(&event.player);
-            AbilityID::Role { role: Role::Dreamwalker, player: actor_ref }.set_role_ability(game, Some(self));
+            actor_ref.edit_role_ability_helper(game, self);
         }
     }
 }
