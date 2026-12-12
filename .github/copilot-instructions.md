@@ -61,7 +61,8 @@ cargo audit                  # Check for security vulnerabilities
 
 * Create a file for the role in the roles folder named `server/src/game/role/<role>.rs`, with:
   - a struct named after the role, deriving `Clone, Debug, Default` (and `Serialize`, unless it defines `get_client_ability_state`);
-  - one `#[partial_enum::variant] impl <Role> { .. }` block with the methods the role overrides. Instance methods (`on_midnight`, `controller_parameters_map`, ...) override the defaults in `impl RoleState` in `mod.rs`; associated functions (`new_state`, `default_maximum_count`, `defense`, `role_list_generation_criteria`) override those in `impl Role`. They must be `pub` with the same signatures. Leave out any whose default is right.
+  - one `#[partial_enum::variant] impl <Role> { .. }` block with the methods the role overrides. Instance methods (`on_midnight`, `controller_parameters_map`, ...) override the defaults in `impl RoleState` in `mod.rs`; associated functions (`new_state`, `default_maximum_count`, `defense`, `role_list_generation_criteria`) override those in `impl Role`. They must be `pub` with the same signatures. Leave out any whose default is right. A method whose name doesn't match one there compiles as a plain helper and is never called, so check the spelling.
+  - To send the client something other than the struct, define `get_client_ability_state` returning `ClientRoleStateEnum::new(Role::<Role>, ..)` with the role's own `Role` variant.
   - The `RoleState` and `Role` variants are generated from these files, so they need no other registration.
 
 #### In `server/src/game/role/mod.rs`
