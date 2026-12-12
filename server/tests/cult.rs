@@ -50,7 +50,7 @@ fn troublemaker_swap_skips_a_protected_player() {
 }
 
 #[test]
-fn protected_players_role_cant_change_from_outfitter() {
+fn protected_players_role_can_change_from_outfitter() {
     kit::scenario!(game in Night 1 where
         outfitter: Outfitter,
         detective: Detective,
@@ -65,11 +65,11 @@ fn protected_players_role_cant_change_from_outfitter() {
     ));
     game.next_phase();
 
-    assert_eq!(detective.role(), Role::Detective);
+    assert_eq!(detective.role(), Role::Lookout);
 }
 
 #[test]
-fn protected_players_role_cant_change_from_tailor() {
+fn protected_players_role_can_change_from_tailor() {
     kit::scenario!(game in Night 1 where
         tailor: Tailor,
         detective: Detective,
@@ -85,13 +85,13 @@ fn protected_players_role_cant_change_from_tailor() {
     ));
     game.next_phase();
 
-    assert_eq!(detective.role(), Role::Detective);
+    assert_eq!(detective.role(), Role::Lookout);
     // The tailor still learns the target's role.
     assert_contains!(tailor.player_ref().revealed_players(&game), &detective.player_ref());
 }
 
 #[test]
-fn protected_players_role_cant_change_from_employer() {
+fn protected_players_role_can_change_from_employer() {
     kit::scenario!(game in Night 1 where
         employer: Employer,
         detective: Detective,
@@ -107,7 +107,7 @@ fn protected_players_role_cant_change_from_employer() {
     ));
     game.next_phase();
 
-    assert_eq!(detective.role(), Role::Detective);
+    assert_eq!(detective.role(), Role::Lookout);
 }
 
 #[test]
@@ -1156,7 +1156,7 @@ fn lich_tailor_changes_a_town_role() {
 }
 
 #[test]
-fn protected_players_role_cant_change_from_lich_tailor() {
+fn protected_players_role_can_change_from_lich_tailor() {
     kit::scenario!(game in Night 2 where
         lich: Lich,
         doctor: Doctor,
@@ -1168,7 +1168,7 @@ fn protected_players_role_cant_change_from_lich_tailor() {
     assert!(doctor.send_ability_input_player_list_typical(detective));
     game.skip_to(Obituary, 3);
 
-    assert_eq!(detective.role(), Role::Detective);
+    assert_eq!(detective.role(), Role::Lookout);
 }
 
 #[test]

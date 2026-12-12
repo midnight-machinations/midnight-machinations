@@ -28,7 +28,7 @@ impl RoleStateTrait for Robber {
             .filter(|p| *p != actor_ref && p.alive(game))
             .collect();
         let preferred: Vec<PlayerReference> = living_targets.iter().copied()
-            .filter(|p| !Cult::has_cult_role(game, *p) && !AttackPower::ArmorPiercing.can_pierce(p.night_defense(game, midnight_variables)))
+            .filter(|p| !Cult::has_cult_role(game, *p) && AttackPower::ArmorPiercing.can_pierce(p.night_defense(game, midnight_variables)))
             .collect();
         let candidates = if preferred.is_empty() {living_targets} else {preferred};
         let Some(&victim) = candidates.choose(&mut game.rng) else {return};
