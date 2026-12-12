@@ -2695,6 +2695,21 @@ fn reeducator_convert(reeducator: TestPlayer, target: TestPlayer, role: Role) {
 }
 
 #[test]
+fn reeducator_converts_a_protected_player() {
+    kit::scenario!(game in Night 2 where
+        reeducator: Reeducator,
+        doctor: Doctor,
+        a: Villager,
+        _town: Villager
+    );
+    // The reeducator's convert is protection-piercing, so a doctor's protection doesn't stop it.
+    assert!(doctor.send_ability_input_player_list_typical(a));
+    reeducator_convert(reeducator, a, Role::Framer);
+    game.skip_to(Obituary, 3);
+    assert_eq!(a.role(), Role::Framer);
+}
+
+#[test]
 fn reeducator_convert_uses_its_only_charge() {
     kit::scenario!(game in Night 2 where
         reeducator: Reeducator,
@@ -3111,4 +3126,33 @@ fn intern_survives_changing_their_borrowed_role() {
         game.skip_to(Night, 4);
         assert_eq!(intern.role(), Role::Intern);
     }
+}
+
+#[test]
+fn santa_has_half_player_count_charges() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        a: Villager,
+        b: Villager,
+        c: Villager,
+        _mafia: Godfather
+    );
+    // 5 players -> 2 charges
+    santa.send_ability_input_player_list_typical(a);
+    game.skip_to(Night, 2);
+    santa.send_ability_input_player_list_typical(b);
+    game.skip_to(Night, 3);
+    santa.send_ability_input_player_list_typical(c);
+    game.skip_to(Obituary, 4);
+
+    for p in [a, b] {
+        assert_contains!(
+            p.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
+            GameConclusion::NiceList
+        );
+    }
+    assert_not_contains!(
+        c.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
+        GameConclusion::NiceList
+    );
 }

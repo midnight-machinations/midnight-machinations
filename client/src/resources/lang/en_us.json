@@ -2263,7 +2263,7 @@
     "wiki.article.role.escort.exampleAlibi.description":"An example of an alibi from a Escort who, on night 1, roleblocked @12, and on night 2, roleblocked @16.",
 
     "wiki.article.role.employer.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles. If you choose a player with a non town role, then they gain the ability of the role you chose.",
-    "wiki.article.role.employer.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - If you don't choose a role, you do not visit.\n    - If the target does not have a town common role, they gain the ability of the role you chose in addition to their current abilities.\n    - If your target has protected defense or higher, nothing happens.",
+    "wiki.article.role.employer.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - If you don't choose a role, you do not visit.\n    - If the target does not have a town common role, they gain the ability of the role you chose in addition to their current abilities.",
     "wiki.article.role.employer.abilities": "",
     "wiki.article.role.employer.attributes": "",
     "wiki.article.role.employer.extra": "",
@@ -2618,7 +2618,7 @@
     "wiki.article.role.pawn.extra": "",
     
     "wiki.article.role.tailor.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles.",
-    "wiki.article.role.tailor.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - At the start of obituary, your target's role is revealed to you.\n    - If you don't choose a role, you do not visit.\n    - If your target has protected defense or higher, their role doesn't change, but it's still revealed to you.",
+    "wiki.article.role.tailor.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - At the start of obituary, your target's role is revealed to you.\n    - If you don't choose a role, you do not visit.",
     "wiki.article.role.tailor.abilities": "",
     "wiki.article.role.tailor.attributes": "",
     "wiki.article.role.tailor.extra": "",
@@ -2661,7 +2661,7 @@
     "wiki.article.role.puppeteer.extra":"- You can't select anybody who is a puppeteer, marionette, or is being strung into a marionette\n- A puppeteer can't be stringed into a marionette\n- A marionette can't be stringed into a marionette twice, if 2 puppeteers choose a player to be turned into a marionette on the same night, they get the message only once",
 
     "wiki.article.role.lich.reminder": "Each night*, dead players vote on who you attack. Each night, you may do one of warp, ward, tailor, roleblock, transport, or upgrade your attack to protection-piercing. You may choose not to attack.",
-    "wiki.article.role.lich.guide":"- Each night except the first, the dead anonymously votes on who you attack\n   - If there is a tie then you attack all tied players.\n- You may choose a player to try to attack\n   - If the dead choses to attack you (or nobody), then then you attack the player you chose instead.\n   - If you chose nobody, then you attack nobody, even if the dead voted on someone to attack.\n\n- You may choose between transport, warp, ward, roleblock, possess, tailor, and pierce.\n   - If you choose transport, choose 2 players to transport them into eachother.\n   - If you choose warp, choose 2 players to transport the first into the second.\n   - If you choose tailor, choose a player and a town common role, if that player has a town common role then they become the role you chose. Players with protected defense or higher can't have their role changed.\n   - If you choose ward, choose a player to ward off all non wardblock immune visitors to them.\n   - If you chose roleblock, choose a player to roleblock.\n   - If you choose possess, choose 2 players and possess the first into the second.\n   - If you choose pierce, your attack becomes protection-piercing.\n- The dead are only given the ability to vote on who you attack if there is a lich in the game, and they are given a seperate vote controller for each alive lich in the game.",
+    "wiki.article.role.lich.guide":"- Each night except the first, the dead anonymously votes on who you attack\n   - If there is a tie then you attack all tied players.\n- You may choose a player to try to attack\n   - If the dead choses to attack you (or nobody), then then you attack the player you chose instead.\n   - If you chose nobody, then you attack nobody, even if the dead voted on someone to attack.\n\n- You may choose between transport, warp, ward, roleblock, possess, tailor, and pierce.\n   - If you choose transport, choose 2 players to transport them into eachother.\n   - If you choose warp, choose 2 players to transport the first into the second.\n   - If you choose tailor, choose a player and a town common role, if that player has a town common role then they become the role you chose.\n   - If you choose ward, choose a player to ward off all non wardblock immune visitors to them.\n   - If you chose roleblock, choose a player to roleblock.\n   - If you choose possess, choose 2 players and possess the first into the second.\n   - If you choose pierce, your attack becomes protection-piercing.\n- The dead are only given the ability to vote on who you attack if there is a lich in the game, and they are given a seperate vote controller for each alive lich in the game.",
     "wiki.article.role.lich.abilities":"",
     "wiki.article.role.lich.attributes":"",
     "wiki.article.role.lich.extra":"- Your attack is armor-piercing by default",
@@ -2710,10 +2710,10 @@
     "wiki.article.role.troublemaker.extra": "- If you visit the same player twice, their role swaps with themselves (meaning they get their charges refreshed, and role data reset)",
 
     "wiki.article.role.outfitter.reminder": "Each night, choose a player to change their role. You can only change players from town roles to town roles.",
-    "wiki.article.role.outfitter.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - If you don't choose a role, you do not visit.\n    - If your target has protected defense or higher, their role doesn't change.\n    - Unlike the tailor, you don't learn your target's role.",
+    "wiki.article.role.outfitter.guide": "- At night, choose a player and a town common role.\n    - If that player has a town common role, you change their role to the role you chose.\n    - If you don't choose a role, you do not visit.\n    - Unlike the tailor, you don't learn your target's role.",
     "wiki.article.role.outfitter.abilities": "",
     "wiki.article.role.outfitter.attributes": "",
-    "wiki.article.role.outfitter.extra": "- Players with protected defense or higher can't have their role changed.",
+    "wiki.article.role.outfitter.extra": "",
 
     "wiki.article.role.potionMaster.reminder": "Each night, choose one potion: read the ledger of living loyalists, guard a player, or roleblock a player.",
     "wiki.article.role.potionMaster.guide": "- At night, choose one of these potions:\n    - Ledger: learn how many living loyalists there are of each conclusion. Conclusions with no loyalists aren't listed.\n    - Guard: choose a player to guard them.\n    - Roleblock: choose a player to roleblock them.\n    - If you are roleblocked, the ledger tells you nothing.",
