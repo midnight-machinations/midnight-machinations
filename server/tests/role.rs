@@ -3112,6 +3112,74 @@ fn politician_countdown_starts_with_nice_listed_townie() {
 }
 
 #[test]
+fn dreamwalker_role_swap() {
+    kit::scenario!(game in Dusk 1 where
+        _mafioso: Mafioso,
+        dreamwalker: Dreamwalker,
+        employer: Employer,
+        detective: Detective
+    );
+
+    dreamwalker.send_ability_input_player_list_typical(detective);
+
+    employer.send_ability_input_player_list_typical(detective);
+    employer.send_ability_input(ControllerInput {
+        id: ControllerID::Role { player: employer.player_ref(), role: Role::Employer, id: 1 },
+        selection: ControllerSelection::RoleList(RoleListSelection(vec![Role::Gossip]))
+    });
+
+    game.skip_to(Night, 1);
+
+    assert!(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+
+    game.skip_to(Dusk, 2);
+
+    dreamwalker.send_ability_input_player_list_typical(detective);
+
+    game.skip_to(Night, 2);
+    
+    assert_eq!(detective.role(), Role::Gossip);
+    
+    assert!(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+}
+
+#[test]
+fn dreamwalker_role_swap_to_role_in_result_keeps_result() {
+    kit::scenario!(game in Dusk 1 where
+        _mafioso: Mafioso,
+        dreamwalker: Dreamwalker,
+        consort: Consort,
+        _detective: Detective
+    );
+
+    // Night 1: the consort is a town enemy, so it is its own nightmare and adds Informant.
+    dreamwalker.send_ability_input_player_list_typical(consort);
+    game.skip_to(Night, 1);
+    consort.send_ability_input(ControllerInput::new(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1),
+        RoleListSelection(vec![Role::Informant])
+    ));
+    game.skip_to(Dusk, 2);
+
+    // The consort becomes a role that was already in the result, so the result stays cached.
+    consort.player_ref().set_new_role(&mut game, Role::Informant.default_state(), true);
+
+    dreamwalker.send_ability_input_player_list_typical(consort);
+    game.skip_to(Night, 2);
+
+    assert!(
+        !ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+}
+
+#[test]
 fn intern_survives_changing_their_borrowed_role() {
     // Each obituary, the intern drops the role they borrowed and gets another. Dropping it partway
     // through the phase start listeners mustn't crash. The borrowed roles are random, so repeat.
