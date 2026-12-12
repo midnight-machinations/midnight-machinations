@@ -912,7 +912,6 @@ export function translateChatMessage(
         case "revolutionaryWon":
         case "wardblocked":
         case "roleBlocked":
-        case "yourConvertFailed":
         case "someoneSurvivedYourAttack":
         case "transported":
         case "youSurvivedAttack":
@@ -1109,8 +1108,6 @@ export type ChatMessageVariant = {
 } | {
     type: "wardenPlayersImprisoned",
     players: PlayerIndex[]
-} | {
-    type: "yourConvertFailed"
 } | {
     type: "mediumHauntStarted",
     medium: PlayerIndex,
