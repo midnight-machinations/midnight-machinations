@@ -22,14 +22,13 @@ impl RoleStateTrait for Employer {
         if priority != OnMidnightPriority::Convert {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Employer) else {return};
         let Some(&role) = ControllerID::role(actor_ref, Role::Employer, 1).get_role_list_selection_first(game) else {return};
-        if RoleChanges::protected(game, midnight_variables, target) {return}
 
-        // A target without a town common role gains the role's ability instead.
-        if !RoleChanges::tailor(game, midnight_variables, target, role) {
-            let role_state = role.new_state(game);
-            AbilityID::Role { role, player: target }.new_role_ability(game, role_state)
+        let role_state = role.new_state(game);
+        if RoleSet::TownCommon.contains(target.role(game)) {
+            target.set_night_convert_role_to(midnight_variables, Some(role_state));
+        }else{
+            AbilityID::Role { role, player: target }.new_role_ability(game, role_state);
         }
-        // actor_ref.edit_role_ability_helper(game, Employer);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::combine([

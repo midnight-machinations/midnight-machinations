@@ -871,7 +871,6 @@
         "maxCount": 1,
         "canWriteCallingCard": false,
         "chatMessages":[
-            {"type": "yourConvertFailed"},
             {"type": "roleBlocked"}
         ]
     },
@@ -987,8 +986,7 @@
         "maxCount": 1,
         "canWriteCallingCard": false,
         "chatMessages":[
-            {"type": "targetHasRole", "role": "godfather"},
-            {"type": "yourConvertFailed"}
+            {"type": "targetHasRole", "role": "godfather"}
         ]
     },
     "krampus": {
@@ -1263,7 +1261,6 @@
         "canWriteCallingCard": true,
         "chatMessages":[
             {"type": "puppeteerPlayerIsNowMarionette","player": 32},
-            {"type": "yourConvertFailed"},
             {
                 "type": "normal", 
                 "messageSender": {

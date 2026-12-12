@@ -319,6 +319,9 @@ impl RoleSet{
                 ],
         }
     }
+    pub fn contains(&self, role: Role) -> bool {
+        self.get_roles().contains(&role)
+    }
 }
 
 
