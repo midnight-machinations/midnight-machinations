@@ -3163,6 +3163,9 @@ fn dreamwalker_role_swap_to_role_in_result_keeps_result() {
         !ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
             .exists(&game)
     );
+}
+
+#[test]
 fn intern_survives_changing_their_borrowed_role() {
     // Each obituary, the intern drops the role they borrowed and gets another. Dropping it partway
     // through the phase start listeners mustn't crash. The borrowed roles are random, so repeat.
