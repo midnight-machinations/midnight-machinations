@@ -16,13 +16,11 @@ impl RoleStateTrait for Apostle {
     type ClientAbilityState = Apostle;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert {return}
-        if self.charge_used || game.day_number() <= 1 {return}
-        // A roleblock removes the visit, so a roleblocked apostle keeps their charge.
+
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Apostle) else {return};
 
         actor_ref.edit_role_ability_helper(game, Apostle{charge_used: true});
 
-        // Visitors are found the same way as the armorsmith's. The apostle isn't told whether it worked.
         if !actor_ref.all_direct_night_visitors_cloned(midnight_variables).any(|visitor| visitor == target) {return}
 
         let role = Cult::random_cult_role(game);

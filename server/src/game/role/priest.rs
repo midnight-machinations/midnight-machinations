@@ -15,12 +15,12 @@ impl RoleStateTrait for Priest {
     type ClientAbilityState = Priest;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert {return}
-        if self.used {return}
+        
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Priest) else {return};
 
         actor_ref.edit_role_ability_helper(game, Priest{used: true});
 
-        let role = RoleChanges::random_town_role(game, target.role(game));
+        let role = RoleChanges::random_town_common_role(game, target.role(game));
         RoleChanges::change_role(game, midnight_variables, target, role);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {

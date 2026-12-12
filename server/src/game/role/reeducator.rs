@@ -23,18 +23,14 @@ impl RoleStateTrait for Reeducator {
         if !matches!(priority, OnMidnightPriority::Convert) {return}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Reeducator) else {return};
         let Some(role) = ControllerID::role(actor_ref, Role::Reeducator, 1).get_role_list_selection_first(game) else {return};
-        if !self.convert_charges_remaining {return}
         
-        if !AttackPower::ProtectionPiercing.can_pierce(target.night_defense(game, midnight_variables)) {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
-            return;
+
+        let success = RoleChanges::change_role(game, midnight_variables, target, *role);
+        if !success {
+            self.convert_charges_remaining = false;
+            actor_ref.edit_role_ability_helper(game, self);
         }
 
-        self.convert_charges_remaining = false;
-
-        target.set_role_win_con_insider_group_midnight(game, midnight_variables, role.default_state());
-
-        actor_ref.edit_role_ability_helper(game, self);
     }
     fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: crate::game::controllers::ControllerInput) {
         if actor_ref != input_player {return;}

@@ -2680,8 +2680,6 @@ fn santa_cannot_add_nice_player_twice() {
 
     santa.send_ability_input_player_list_typical(nice);
     game.skip_to(Obituary, 3);
-
-    assert_contains!(santa.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]

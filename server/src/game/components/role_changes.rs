@@ -39,7 +39,7 @@ impl RoleChanges {
     }
 
     /// A random enabled town common role, other than `exclude`, that isn't at its role limit.
-    pub fn random_town_role(game: &mut Game, exclude: Role) -> Role {
+    pub fn random_town_common_role(game: &mut Game, exclude: Role) -> Role {
         let candidates: Vec<Role> = RoleSet::TownCommon.get_roles().into_iter()
             .filter(|r| *r != exclude)
             .filter(|r| game.settings.enabled_roles.contains(r))
@@ -60,7 +60,7 @@ impl RoleChanges {
         }
 
         let new_role = if target.role(game) == Role::Insomniac && RoleSet::Cult.get_roles().contains(&new_role) {
-            Self::random_town_role(game, Role::Insomniac)
+            Self::random_town_common_role(game, Role::Insomniac)
         } else {
             new_role
         };

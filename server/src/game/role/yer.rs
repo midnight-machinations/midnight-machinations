@@ -50,10 +50,8 @@ impl RoleStateTrait for Yer {
                     .attack(game, midnight_variables, target_ref);
             } else {
                 if priority != OnMidnightPriority::Convert {return}
-                if self.star_passes_remaining == 0 {return}
 
                 if target_ref.night_defense(game, midnight_variables).can_block(AttackPower::ArmorPiercing) {
-                    actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
                     return
                 }
 

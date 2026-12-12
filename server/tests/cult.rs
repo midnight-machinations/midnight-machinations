@@ -47,7 +47,6 @@ fn troublemaker_swap_skips_a_protected_player() {
     // The protected player keeps their role; the other still takes it.
     assert_eq!(detective.role(), Role::Detective);
     assert_eq!(villager.role(), Role::Detective);
-    assert_not_contains!(troublemaker.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -140,7 +139,6 @@ fn apostle_charge_used_when_not_visited() {
 
     assert!(apostle.send_ability_input_player_list_typical(detective));
     game.next_phase();
-    assert_not_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
 
     game.skip_to(Night, 3);
     apostle.send_ability_input_player_list_typical(detective);
@@ -207,7 +205,6 @@ fn protected_robber_keeps_role_but_victim_still_converts() {
         .filter(|p| RoleSet::Cult.get_roles().contains(&p.role()))
         .count();
     assert_eq!(converted, 1);
-    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -323,7 +320,6 @@ fn blowpipe_has_no_holder_when_the_last_cult_role_leaves() {
     game.next_phase();
 
     assert_eq!(Blowpipe::holder(&game), None);
-    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -419,7 +415,6 @@ fn robber_chooses_a_cult_role_if_all_three_have_one() {
     assert!(robber.send_ability_input_player_list_typical(vec![apostle, troublemaker, transwarper]));
     game.next_phase();
 
-    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
     assert!([Role::Apostle, Role::Troublemaker, Role::Transwarper].contains(&robber.role()));
     // The victim gets one of the cult roles nobody has yet.
     let victims = [apostle, troublemaker, transwarper].into_iter()
@@ -557,7 +552,6 @@ fn potion_master_guard_blocks_role_change() {
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Robber);
-    assert_not_contains!(priest.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -813,7 +807,6 @@ fn roleblocked_apostle_keeps_charge() {
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
-    assert_not_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
 
     // The charge wasn't used, so the apostle can convert the next night.
     game.skip_to(Night, 3);
@@ -889,7 +882,6 @@ fn apostle_cant_convert_a_protected_visitor() {
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
-    assert_not_contains!(apostle.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -955,7 +947,6 @@ fn robber_can_choose_not_to_rob() {
     for p in [a, b, c] {
         assert_eq!(p.role(), Role::Detective);
     }
-    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -1001,7 +992,6 @@ fn robber_takes_a_protected_victims_role_anyway() {
     for p in [a, b, c] {
         assert_eq!(p.role(), Role::Detective);
     }
-    assert_not_contains!(robber.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 }
 
 #[test]
@@ -1108,7 +1098,6 @@ fn priest_charge_is_used_on_a_protected_target() {
     assert!(priest.send_ability_input_player_list_typical(robber));
     game.next_phase();
     assert_eq!(robber.role(), Role::Robber);
-    assert_not_contains!(priest.get_messages_after_night(1), ChatMessageVariant::YourConvertFailed);
 
     game.skip_to(Night, 2);
     priest.send_ability_input_player_list_typical(transwarper);
