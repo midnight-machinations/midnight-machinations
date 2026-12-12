@@ -1212,7 +1212,7 @@ fn possessed_blowpipe_holder_doesnt_shoot_night_1() {
 }
 
 #[test]
-fn troublemaker_does_nothing_when_both_visits_are_warped_onto_one_player() {
+fn troublemaker_resets_role_when_both_visits_land_on_one_player() {
     kit::scenario!(game in Night 1 where
         troublemaker: Troublemaker,
         warper: Warper,
@@ -1223,13 +1223,14 @@ fn troublemaker_does_nothing_when_both_visits_are_warped_onto_one_player() {
     let nice_town = WinCondition::GameConclusionReached {
         win_if_any: [GameConclusion::Town, GameConclusion::NiceList].into_iter().collect()
     };
-    b.player_ref().set_win_condition(&mut game, nice_town.clone());
+    b.player_ref().set_win_condition(&mut game, nice_town);
 
     // The warper moves the visit to `a` onto `b`, so both of the troublemaker's visits land on `b`.
+    // `b` swaps with themself: they keep their role, but it is reset, so they lose the nice list.
     assert!(troublemaker.send_ability_input_two_player_typical(a, b));
     assert!(warper.send_ability_input_two_player_typical(a, b));
     game.skip_to(Obituary, 2);
 
     assert_eq!(b.role(), Role::Villager);
-    assert_eq!(*b.win_condition(), nice_town);
+    assert_eq!(*b.win_condition(), Role::Villager.default_state().default_win_condition());
 }
