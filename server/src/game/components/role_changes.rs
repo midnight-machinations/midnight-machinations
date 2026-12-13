@@ -50,10 +50,9 @@ impl RoleChanges {
     /// a new role state, and their win condition and insider groups are reset to that role's defaults.
     /// - Fails, returning false, if `attack_power` can't pierce the target's night defense. Educating is usually
     ///   armor-piercing; pass a stronger attack power only for abilities whose wiki page says so.
-    /// - An insomniac who would get a cult role gets a random town role instead.
+    /// - An insomniac is educated into a random town common role instead.
     ///
-    /// Abilities that change a role but not the win condition and insider groups (Tailor, Employer, Outfitter, Yer...)
-    /// don't educate, and the Insomniac doesn't react to them.
+    /// Don't use this for abilities that change only a player's role; those aren't educates.
     pub fn educate(
         game: &mut Game,
         midnight_variables: &mut OnMidnightFold,
@@ -78,9 +77,9 @@ impl RoleChanges {
     }
 
     /// The role state an educated player gets: a new state of `new_role`, or of a random town common role
-    /// for an insomniac who would get a cult role.
+    /// for an insomniac.
     fn educated_role_state(game: &mut Game, target: PlayerReference, new_role: Role) -> RoleState {
-        let new_role = if target.role(game) == Role::Insomniac && RoleSet::Cult.get_roles().contains(&new_role) {
+        let new_role = if target.role(game) == Role::Insomniac {
             Self::random_town_common_role(game, Role::Insomniac)
         } else {
             new_role
