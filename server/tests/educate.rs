@@ -1,6 +1,6 @@
 //! Educate: an ability changes a player's role to a new role state, and resets their win condition and
 //! insider groups to that role's defaults. Reeducator and the cult's role changes educate; Tailor, Employer,
-//! Puppeteer, Recruiter and Yer don't. The Insomniac only reacts to being educated.
+//! Puppeteer, Recruiter and Yer don't. The Insomniac only reacts to being educated into a cult role.
 mod kit;
 
 use mafia_server::game::prelude::*;
@@ -95,43 +95,52 @@ fn insomniac_reacts_to_being_educated_into_the_cult() {
     assert_eq!(apostle.role(), Role::Insomniac);
 }
 
+// The Tailor and the Yer can't give anyone a cult role, so these check the other half of "not an educate":
+// the target's win condition and insider groups aren't reset.
+
 #[test]
-fn insomniac_doesnt_react_to_tailor() {
+fn tailor_doesnt_educate() {
     kit::scenario!(game in Night 1 where
         tailor: Tailor,
-        insomniac: Insomniac,
+        detective: Detective,
         _gf: Godfather,
         _a: Villager
     );
-    assert!(tailor.send_ability_input_player_list_typical(insomniac));
+    detective.player_ref().set_win_condition(&mut game, WinCondition::new_loyalist(GameConclusion::Fiends));
+
+    tailor.send_ability_input_player_list_typical(detective);
     tailor.send_ability_input(ControllerInput::new(
         ControllerID::role(tailor.player_ref(), Role::Tailor, 1),
         RoleListSelection(vec![Role::Lookout])
     ));
     game.next_phase();
 
-    // The tailor's choice, not a random town common role.
-    assert_eq!(insomniac.role(), Role::Lookout);
+    assert_eq!(detective.role(), Role::Lookout);
+    assert!(detective.win_condition().is_loyalist_for(GameConclusion::Fiends));
+    assert!(!detective.win_condition().is_loyalist_for(GameConclusion::Town));
 }
 
 #[test]
-fn insomniac_doesnt_react_to_yer() {
+fn yer_doesnt_educate() {
     kit::scenario!(game in Night 2 where
         yer: Yer,
-        insomniac: Insomniac,
+        informant: Informant,
+        _gf: Godfather,
         _a: Villager,
-        _b: Villager,
-        _c: Villager
+        _b: Villager
     );
+    assert!(InsiderGroupID::Mafia.contains_player(&game, informant.player_ref()));
+
     yer.send_ability_input_boolean_typical(true);
-    yer.send_ability_input_player_list(insomniac, 1);
+    yer.send_ability_input_player_list(informant, 1);
     yer.send_ability_input(ControllerInput::new(
         ControllerID::Role { player: yer.player_ref(), role: Role::Yer, id: 2 },
         RoleListSelection(vec![Role::Villager])
     ));
     game.next_phase();
 
-    // Yer isn't an educate (for now), so the insomniac becomes a yer.
-    assert_eq!(insomniac.role(), Role::Yer);
-    assert!(insomniac.win_condition().is_loyalist_for(GameConclusion::Fiends));
+    // Yer isn't an educate (for now): the target becomes a yer and a fiends loyalist, but keeps their insider groups.
+    assert_eq!(informant.role(), Role::Yer);
+    assert!(informant.win_condition().is_loyalist_for(GameConclusion::Fiends));
+    assert!(InsiderGroupID::Mafia.contains_player(&game, informant.player_ref()));
 }
