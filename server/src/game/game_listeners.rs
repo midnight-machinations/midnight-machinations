@@ -28,6 +28,7 @@ impl Game{
         self.send_packet_to_all(ToClientPacket::GameOver{ reason: event.reason });
         
         self.ticking = false;
+        self.game_over_reason = Some(event.reason);
     }
 }
 

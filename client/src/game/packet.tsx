@@ -188,7 +188,7 @@ export type ToClientPacket = {
     graveRef: GraveIndex,
 } | {
     type: "gameOver",
-    reason: string
+    reason: "reachedMaxDay" | "concluded"
 } | {
     type: "gameResults",
     playerNames: string[],

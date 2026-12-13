@@ -8,7 +8,7 @@ use mafia_server::{
         phase::{PhaseStateMachine, PhaseType},
         player::PlayerReference,
         role::Role,
-        Game,
+        Game, GameOverReason,
     },
     room::RoomState as _,
     vec_set::vec_set,
@@ -41,6 +41,7 @@ fn reaching_the_max_day_ends_the_game_in_a_draw() {
     let _ = game.tick(std::time::Duration::ZERO);
     assert_eq!(game.current_phase().phase(), PhaseType::Recess);
     assert!(!game.ticking);
+    assert_eq!(game.game_over_reason, Some(GameOverReason::ReachedMaxDay));
     assert_eq!(game_over_conclusions(game, a), vec![serde_json::to_value(vec_set![GameConclusion::Draw]).unwrap()]);
 }
 
@@ -56,5 +57,6 @@ fn a_game_won_on_the_max_day_ends_once_with_the_winner() {
     let _ = game.tick(std::time::Duration::ZERO);
     assert_eq!(game.current_phase().phase(), PhaseType::Recess);
     assert!(!game.ticking);
+    assert_eq!(game.game_over_reason, Some(GameOverReason::Concluded));
     assert_eq!(game_over_conclusions(game, a), vec![serde_json::to_value(vec_set![GameConclusion::Town]).unwrap()]);
 }

@@ -44,7 +44,7 @@ fn saved(game: &Game, player: PlayerReference) -> Option<String> {
 }
 
 fn end_game(game: &mut Game) {
-    OnGameEnding::new(vec_set![GameConclusion::Draw], GameOverReason::Draw).as_invokable().invoke(game);
+    OnGameEnding::new(vec_set![GameConclusion::Draw], GameOverReason::Concluded).as_invokable().invoke(game);
 }
 
 /// Everything sent after the game over message, as (phase type, day) headers and (sender index, text) entries

@@ -3,7 +3,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::{
-    client_connection::ClientConnection, game::{components::graves::grave_reference::GraveReference, player::PlayerReference, Game, GameOverReason}, packet::ToClientPacket
+    client_connection::ClientConnection, game::{components::graves::grave_reference::GraveReference, player::PlayerReference, Game}, packet::ToClientPacket
 };
 
 use super::Spectator;
@@ -97,8 +97,8 @@ impl SpectatorPointer {
             }
         ]);
 
-        if !game.ticking {
-            self.send_packet(game, ToClientPacket::GameOver { reason: GameOverReason::Draw })
+        if let Some(reason) = game.game_over_reason {
+            self.send_packet(game, ToClientPacket::GameOver { reason })
         }
 
         game.send_player_votes();

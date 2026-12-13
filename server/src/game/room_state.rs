@@ -31,7 +31,7 @@ impl RoomState for Game {
         }
 
         if let Some(conclusions) = GameConclusion::game_is_over_game(self) {
-            OnGameEnding::new(conclusions, GameOverReason::Draw).as_invokable().invoke(self);
+            OnGameEnding::new(conclusions, GameOverReason::Concluded).as_invokable().invoke(self);
         } else if self.phase_machine.day_number == u8::MAX {
             OnGameEnding::new(vec_set![GameConclusion::Draw], GameOverReason::ReachedMaxDay).as_invokable().invoke(self);
             return RoomTickResult { close_room: !self.is_any_client_connected() };
