@@ -50,8 +50,8 @@ pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignmen
         
         assignments: assignments.clone(),
         ticking: true,
-                paused: false,
-                pause_allows_speech: false,
+        paused: false,
+        pause_allows_speech: false,
         rng: rng.clone(),
         spectators: Vec::new(),
         spectator_chat_messages: Vec::new(),
