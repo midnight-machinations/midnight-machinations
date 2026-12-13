@@ -212,7 +212,7 @@ function PlayerCard(props: Readonly<{
                     <StyledText noLinks={true}>
                         {
                             translateChatMessage(mostRecentBlockMessage[1].variant, playerNames, roleList)
-                                .split("\n")[1]
+                                .split("\n")[0]
                                 .trim()
                                 .substring(0,30)
                                 .trim()

@@ -383,7 +383,7 @@ function NormalChatMessage(props: Readonly<{
                 roleListKeywordData={props.roleListKeywordData}
                 noLinks={props.noLinks}
             >
-                {translateChatMessage(props.message.variant, props.playerNames, props.roleList)}
+                {props.message.variant.block===true?"\n":""}{translateChatMessage(props.message.variant, props.playerNames, props.roleList)}
             </StyledText>
         </span>
         {props.mouseHovering && <div
@@ -519,7 +519,7 @@ export function translateChatMessage(
         case "lobbyMessage":
             return encodeString(replaceMentions(message.text, playerNames, roleList));
         case "normal":
-            return (message.block===true?"\n":"")+encodeString(replaceMentions(message.text, playerNames, roleList));
+            return encodeString(replaceMentions(message.text, playerNames, roleList));
         case "whisper":
             return translate("chatMessage.whisper", 
                 encodeString(playerNames[message.fromPlayerIndex]),
