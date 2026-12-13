@@ -48,13 +48,16 @@ impl RoomState for Game {
             return RoomTickResult { close_room: !self.is_any_client_connected() };
         }
 
-        while self.phase_machine.time_remaining.is_some_and(|d| d.is_zero()) {
+        // While paused, the phase timer is frozen. A skip during the pause takes effect on resume.
+        while !self.is_paused() && self.phase_machine.time_remaining.is_some_and(|d| d.is_zero()) {
             PhaseStateMachine::next_phase(self, None);
         }
         PlayerReference::all_players(self).for_each(|p|p.tick(self, time_passed));
         SpectatorPointer::all_spectators(self).for_each(|s|s.tick(self, time_passed));
 
-        self.phase_machine.time_remaining = self.phase_machine.time_remaining.map(|d|d.saturating_sub(time_passed));
+        if !self.is_paused() {
+            self.phase_machine.time_remaining = self.phase_machine.time_remaining.map(|d|d.saturating_sub(time_passed));
+        }
 
         OnTick::new().as_invokable().invoke(self);
 

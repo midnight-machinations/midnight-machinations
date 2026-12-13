@@ -923,6 +923,8 @@ export function translateChatMessage(
         case "targetsMessage":
         case "psychicFailed":
         case "phaseFastForwarded":
+        case "gamePaused":
+        case "gameResumed":
         case "pawnVisitedYou":
         case "invalidWhisper":
         case "politicianCountdownStarted":
@@ -1084,6 +1086,10 @@ export type ChatMessageVariant = {
     
 } | {
     type: "phaseFastForwarded"
+} | {
+    type: "gamePaused"
+} | {
+    type: "gameResumed"
 } |
 // Role-specific
 {

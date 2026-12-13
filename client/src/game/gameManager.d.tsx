@@ -111,6 +111,8 @@ export type GameManager = {
     sendHostEndGamePacket(): void;
     sendHostSkipPhase(fastForward: FastForwardSetting): void;
     sendHostSetPlayerNamePacket(player_id: number, name: string): void;
+    sendHostSetPaused(paused: boolean): void;
+    sendHostSetPauseAllowsSpeech(allowed: boolean): void;
 
     messageListener(serverMessage: ToClientPacket): void;
 
