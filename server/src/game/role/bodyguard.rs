@@ -47,10 +47,11 @@ impl RoleStateTrait for Bodyguard {
                     .map_visitor()
                     .collect::<Vec<_>>();
                 
+                let attacking_visit = QueuedAttacks::attacking_visit_filter(midnight_variables);
                 Transport::transport(
                     midnight_variables, TransportPriority::Bodyguard,
                     vec_map![(target_ref, actor_ref)],
-                    |v| v.attack,
+                    attacking_visit,
                     false, 
                 );
 
@@ -104,8 +105,7 @@ impl RoleStateTrait for Bodyguard {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Bodyguard, 0),
-            false
+            ControllerID::role(actor_ref, Role::Bodyguard, 0)
         )
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){

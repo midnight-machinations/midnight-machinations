@@ -39,17 +39,28 @@ impl RoleStateTrait for Mercenary {
         Self { won: false, roles, attacks_remaining }
     }
     fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        let can_attack = game.day_number() > 1 && self.attacks_remaining > 0;
+        if priority == OnMidnightPriority::Deception {
+            QueuedAttacks::queue(
+                midnight_variables,
+                actor_ref,
+                VisitTag::Ability { ability: *id, id: 2 },
+                if can_attack {
+                    AttackEffect::Attack(NightAttack::new()
+                        .attackers([actor_ref])
+                        .grave_killer(Role::Mercenary)
+                        .leave_calling_card())
+                } else {
+                    AttackEffect::Ability
+                }
+            );
+        }
+
         let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Mercenary) else {return};
 
         match (priority, visit.tag) {
             (OnMidnightPriority::Kill, VisitTag::Ability { ability, id: 2 }) if ability == *id => {
-                if game.day_number() <= 1 || self.attacks_remaining == 0 {return}
-
-                NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Mercenary)
-                    .leave_calling_card()
-                    .attack(game, midnight_variables, visit.target);
+                if !can_attack {return}
 
                 actor_ref.edit_role_ability_helper(game, Self{attacks_remaining: self.attacks_remaining.saturating_sub(1), ..self});
             },
@@ -89,7 +100,6 @@ impl RoleStateTrait for Mercenary {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Mercenary, controller_id),
-            controller_id == 2,
             VisitTag::Ability { ability: *id, id: controller_id }
         )
     }

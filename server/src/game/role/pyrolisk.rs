@@ -17,6 +17,10 @@ pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 impl RoleStateTrait for Pyrolisk {
     type ClientAbilityState = ClientRoleState;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority == OnMidnightPriority::Deception {
+            // This ability attacks its target at Kill priority, only if it killed no visitor
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Pyrolisk, AttackEffect::Ability);
+        }
         if game.day_number() <= 1 {return;}
         if priority != OnMidnightPriority::Kill {return}
         let mut tagged_for_obscure = self.tagged_for_obscure.clone();
@@ -68,8 +72,7 @@ impl RoleStateTrait for Pyrolisk {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Pyrolisk, 0),
-            true
+            ControllerID::role(actor_ref, Role::Pyrolisk, 0)
         )
     }
     fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave_ref: GraveReference){

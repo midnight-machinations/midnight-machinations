@@ -62,7 +62,6 @@ impl AbilityTrait for SyndicateGun {
                 visitor: player_with_gun,
                 target: *gun_target,
                 tag: VisitTag::SyndicateGun,
-                attack: true,
                 wardblock_immune: false,
                 transport_immune: false,
                 investigate_immune: false,
@@ -104,40 +103,34 @@ impl AbilityTrait for SyndicateGun {
     }
     fn on_midnight(&self, game: &mut Game, _id: &AbilityID, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() <= 1 {return}
-        match priority {
-            OnMidnightPriority::TopPriority => {
-                let Some(player_with_gun) = self.player_with_gun else {return}; 
+        if priority != OnMidnightPriority::TopPriority {return}
+        let Some(player_with_gun) = self.player_with_gun else {return}; 
 
-                let Some(PlayerListSelection(gun_target)) = ControllerID::syndicate_gun_item_shoot().get_player_list_selection(game) else {return};
-                let Some(gun_target) = gun_target.first() else {return};
+        // Queued even without a target: possession can add the gun's visit later
+        QueuedAttacks::queue(
+            midnight_variables,
+            player_with_gun,
+            VisitTag::SyndicateGun,
+            AttackEffect::Attack(NightAttack::new()
+                .attackers([player_with_gun])
+                .grave_killer(RoleSet::Mafia))
+        );
 
-                Visits::add_visit(
-                    midnight_variables,
-                    Visit {
-                        visitor: player_with_gun,
-                        target: *gun_target,
-                        tag: VisitTag::SyndicateGun,
-                        attack: true,
-                        wardblock_immune: false,
-                        transport_immune: false,
-                        investigate_immune: false,
-                        indirect: false
-                    } 
-                );
-            }
-            OnMidnightPriority::Kill => {
-                for (attacker, target) in Visits::into_iter(midnight_variables)
-                    .with_tag(VisitTag::SyndicateGun)
-                    .map(|visit| (visit.visitor, visit.target))
-                {
-                    NightAttack::new()
-                        .attackers([attacker])
-                        .grave_killer(RoleSet::Mafia)
-                        .attack(game, midnight_variables, target);
-                }
-            }
-            _ => {}
-        }
+        let Some(PlayerListSelection(gun_target)) = ControllerID::syndicate_gun_item_shoot().get_player_list_selection(game) else {return};
+        let Some(gun_target) = gun_target.first() else {return};
+
+        Visits::add_visit(
+            midnight_variables,
+            Visit {
+                visitor: player_with_gun,
+                target: *gun_target,
+                tag: VisitTag::SyndicateGun,
+                wardblock_immune: false,
+                transport_immune: false,
+                investigate_immune: false,
+                indirect: false
+            } 
+        );
     }
     fn on_validated_ability_input_received(&self, game: &mut Game, _id: &AbilityID, event: &OnValidatedControllerInputReceived, _fold: &mut (), _priority: ()) {
         if let Some(player_with_gun) = self.player_with_gun {

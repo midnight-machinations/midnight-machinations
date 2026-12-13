@@ -34,13 +34,8 @@ impl RoleStateTrait for Werewolf {
                         Tags::has_tag(game, TagSetID::WerewolfTracked(actor_ref), target)
                     )
                 {
-                    Visits::push_ledger_event(midnight_variables, move |visits|
-                        visits
-                            .iter_mut()
-                            .default_role_visit(actor_ref, Role::Werewolf)
-                            .into_iter()
-                            .for_each(|v|v.attack = true)
-                    )
+                    // The attack is resolved at Kill priority, only if the target is already tracked
+                    QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Werewolf, AttackEffect::Ability);
                 }
             }
             OnMidnightPriority::Kill => {
@@ -62,7 +57,7 @@ impl RoleStateTrait for Werewolf {
                         .rampage(game, midnight_variables, my_visit.target, |v| *v != my_visit);
                     
                     //If target visits or you are enraged, attack them
-                    if my_visit.attack {
+                    if QueuedAttacks::is_attack(midnight_variables, &my_visit) {
                         NightAttack::new()
                             .attackers([actor_ref])
                             .grave_killer(Role::Werewolf)
@@ -114,8 +109,7 @@ impl RoleStateTrait for Werewolf {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Werewolf, 0),
-            false
+            ControllerID::role(actor_ref, Role::Werewolf, 0)
         )
     }
 

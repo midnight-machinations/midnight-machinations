@@ -20,6 +20,10 @@ pub(super) const DEFENSE: DefensePower = DefensePower::None;
 impl RoleStateTrait for Reeducator {
     type ClientAbilityState = Reeducator;
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority == OnMidnightPriority::Deception {
+            // This ability converts at Convert priority
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Reeducator, AttackEffect::Ability);
+        }
         if !matches!(priority, OnMidnightPriority::Convert) {return}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Reeducator) else {return};
         let Some(role) = ControllerID::role(actor_ref, Role::Reeducator, 1).get_role_list_selection_first(game) else {return};
@@ -85,8 +89,7 @@ impl RoleStateTrait for Reeducator {
         common_role::convert_controller_selection_to_visits(
             game, 
             actor_ref, 
-            ControllerID::role(actor_ref, Role::Reeducator, 0),
-            true
+            ControllerID::role(actor_ref, Role::Reeducator, 0)
         )
     }
     fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {

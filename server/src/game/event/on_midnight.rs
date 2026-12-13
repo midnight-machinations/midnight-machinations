@@ -18,12 +18,12 @@ event_priority!(OnMidnightPriority{
     Ward,
     Roleblock,
 
-    Deception,  //set aura //set attack
+    Deception,  //set aura //queue attacks (QueuedAttacks) by here
     Heal,   //set protection
 
     Bodyguard,  //set protection //use attack 
     
-    Kill,   //use attack //use protection
+    Kill,   //QueuedAttacks run first //use attack //use protection
     Convert,    //role swap & win condition change //use protection
     Poison, //set poison
     Investigative,  //use aura
@@ -50,6 +50,7 @@ impl EventData for OnMidnight {
             MafiaRecruits::on_midnight,
             ModifierSettings::on_midnight,
             Mafia::on_midnight,
+            QueuedAttacks::on_midnight,
             PlayerReference::on_midnight,
             Abilities::on_midnight,
             FragileVestsComponent::on_midnight,
@@ -62,6 +63,7 @@ impl EventData for OnMidnight {
 pub struct OnMidnightFold {
     player_data: Vec<PlayerMidnightVariables>,
     visits: Visits,
+    attacks: Vec<QueuedAttack>,
 }
 
 impl OnMidnightFold {
@@ -70,7 +72,8 @@ impl OnMidnightFold {
             player_data: PlayerReference::all_players(game)
                 .map(|player_ref| PlayerMidnightVariables::new(game, player_ref))
                 .collect(),
-            visits: Visits::default()
+            visits: Visits::default(),
+            attacks: Vec::new(),
         }
     }
 
@@ -91,6 +94,13 @@ impl OnMidnightFold {
     }
     pub fn visits_mut(&mut self)->&mut Visits{
         &mut self.visits
+    }
+    /// The attacks queued tonight. Use [`QueuedAttacks`] to read and change them.
+    pub fn attacks(&self)->&Vec<QueuedAttack>{
+        &self.attacks
+    }
+    pub fn attacks_mut(&mut self)->&mut Vec<QueuedAttack>{
+        &mut self.attacks
     }
 }
 

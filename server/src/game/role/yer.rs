@@ -29,26 +29,32 @@ impl RoleStateTrait for Yer {
         }
     }
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if game.day_number() == 1 {return}
-
         let chose_to_convert = ControllerID::role(actor_ref, Role::Yer, 0)
             .get_boolean_selection(game)
             .map(|selection| selection.0)
             .unwrap_or(false);
 
+        if priority == OnMidnightPriority::Deception {
+            // Converting is resolved below, at Convert priority
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Yer,
+                if game.day_number() == 1 || chose_to_convert {
+                    AttackEffect::Ability
+                } else {
+                    AttackEffect::Attack(NightAttack::new()
+                        .attackers([actor_ref])
+                        .grave_killer(Role::Yer)
+                        .power(AttackPower::ArmorPiercing)
+                        .leave_calling_card())
+                }
+            );
+        }
+
+        if game.day_number() == 1 {return}
+
         if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Yer) {
             let target_ref = visit.target;
 
-            if !chose_to_convert {
-                if priority != OnMidnightPriority::Kill {return}
-
-                NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Yer)
-                    .power(AttackPower::ArmorPiercing)
-                    .leave_calling_card()
-                    .attack(game, midnight_variables, target_ref);
-            } else {
+            if chose_to_convert {
                 if priority != OnMidnightPriority::Convert {return}
 
                 if target_ref.night_defense(game, midnight_variables).can_block(AttackPower::ArmorPiercing) {
@@ -114,8 +120,7 @@ impl RoleStateTrait for Yer {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Yer, 1),
-            true
+            ControllerID::role(actor_ref, Role::Yer, 1)
         )
     }
 }

@@ -9,7 +9,6 @@ pub struct Visit {
 
     pub tag: VisitTag,
     
-    pub attack: bool,
     pub wardblock_immune: bool,
     pub transport_immune: bool,
     pub investigate_immune: bool,
@@ -25,7 +24,6 @@ impl Visit {
             visitor,
             target,
             tag: VisitTag::Appeared,
-            attack: false,
             wardblock_immune: true,
             transport_immune: false,
             investigate_immune: true,

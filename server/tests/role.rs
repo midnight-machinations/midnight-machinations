@@ -3224,3 +3224,48 @@ fn santa_has_half_player_count_charges() {
         GameConclusion::NiceList
     );
 }
+
+#[test]
+fn engineer_trap_kills_queued_attacker_only() {
+    kit::scenario!(game in Night 2 where
+        eng: Engineer,
+        vig: Vigilante,
+        dt: Detective,
+        target: Villager,
+        _gf: Godfather
+    );
+
+    assert!(eng.send_ability_input_player_list_typical(target));
+    assert!(vig.send_ability_input_player_list_typical(target));
+    assert!(dt.send_ability_input_player_list_typical(target));
+
+    game.next_phase();
+
+    // The Vigilante's queued attack sets off the trap; the Detective's visit isn't an attack
+    assert!(!vig.alive());
+    assert!(dt.alive());
+    assert!(target.alive());
+    assert!(eng.alive());
+}
+
+#[test]
+fn engineer_trap_kills_marksman() {
+    kit::scenario!(game in Night 2 where
+        eng: Engineer,
+        mk: Marksman,
+        dt: Detective,
+        gf: Godfather
+    );
+
+    // The Marksman's visit only becomes an attack at Deception priority, when the mark visits the camp
+    assert!(eng.send_ability_input_player_list_typical(dt));
+    assert!(dt.send_ability_input_player_list_typical(gf));
+    assert!(mk.send_ability_input_two_player_typical(dt, gf));
+
+    game.next_phase();
+
+    assert!(!mk.alive());
+    assert!(dt.alive());
+    assert!(gf.alive());
+    assert!(eng.alive());
+}

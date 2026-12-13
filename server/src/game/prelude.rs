@@ -47,6 +47,10 @@ pub use crate::game::{
             Visits,
             visit::*,
         },
+        attack::{
+            night_attack::NightAttack,
+            queued_attack::{QueuedAttacks, QueuedAttack, AttackEffect, AttackOutcome},
+        },
         graves::{
             grave_reference::GraveReference,
             grave::*,

@@ -62,7 +62,6 @@ impl RoleStateTrait for Tailor {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Tailor, 0),
-            false,
         )
     }
 }

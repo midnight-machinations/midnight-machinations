@@ -29,7 +29,6 @@ impl RoleStateTrait for Framer {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Framer, 0),
-            false,
         )
     }
     fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {

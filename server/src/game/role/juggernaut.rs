@@ -17,15 +17,19 @@ pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 impl RoleStateTrait for Juggernaut {
     type ClientAbilityState = Juggernaut;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if priority != OnMidnightPriority::Kill {return}
-        if game.day_number() == 1 {return}
-        let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Juggernaut) else {return};
-        NightAttack::new()
-            .attackers([actor_ref])
-            .grave_killer(Role::Juggernaut)
-            .power(AttackPower::ArmorPiercing)
-            .leave_calling_card()
-            .attack(game, midnight_variables, target_ref);
+        if priority != OnMidnightPriority::Deception {return}
+
+        QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Juggernaut,
+            if game.day_number() == 1 {
+                AttackEffect::Ability
+            } else {
+                AttackEffect::Attack(NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::Juggernaut)
+                    .power(AttackPower::ArmorPiercing)
+                    .leave_calling_card())
+            }
+        );
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -39,8 +43,7 @@ impl RoleStateTrait for Juggernaut {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Juggernaut, 0),
-            true
+            ControllerID::role(actor_ref, Role::Juggernaut, 0)
         )
     }
     fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &crate::game::event::on_ability_creation::OnAbilityCreation, _fold: &mut crate::game::event::on_ability_creation::OnAbilityCreationFold, priority: crate::game::event::on_ability_creation::OnAbilityCreationPriority) {

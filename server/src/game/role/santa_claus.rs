@@ -20,6 +20,10 @@ impl RoleStateTrait for SantaClaus {
         }
     }
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority == OnMidnightPriority::Deception {
+            // This ability adds to the nice list at Convert priority
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::SantaClaus, AttackEffect::Ability);
+        }
         if priority != OnMidnightPriority::Convert { return }
 
         let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::SantaClaus) else { return };
@@ -64,7 +68,6 @@ impl RoleStateTrait for SantaClaus {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::SantaClaus, 0),
-            true,
         )
     }
     fn default_win_condition(self) -> WinCondition where super::RoleState: From<Self> {

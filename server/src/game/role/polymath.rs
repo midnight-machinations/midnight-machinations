@@ -146,26 +146,22 @@ impl RoleStateTrait for Polymath {
             PolymathAbilityType::Investigate => crate::game::role::common_role::convert_controller_selection_to_visits(
                     game,
                     actor_ref,
-                    ControllerID::role(actor_ref, Role::Polymath, 1),
-                    false
+                    ControllerID::role(actor_ref, Role::Polymath, 1)
                 ),
             PolymathAbilityType::Protect => crate::game::role::common_role::convert_controller_selection_to_visits(
                 game,
                 actor_ref,
-                ControllerID::role(actor_ref, Role::Polymath, 2),
-                false
+                ControllerID::role(actor_ref, Role::Polymath, 2)
             ),
             PolymathAbilityType::Support => crate::game::role::common_role::convert_controller_selection_to_visits(
                 game,
                 actor_ref,
-                ControllerID::role(actor_ref, Role::Polymath, 3),
-                false
+                ControllerID::role(actor_ref, Role::Polymath, 3)
             ),
             PolymathAbilityType::Kill => crate::game::role::common_role::convert_controller_selection_to_visits(
                 game,
                 actor_ref,
-                ControllerID::role(actor_ref, Role::Polymath, 5),
-                false
+                ControllerID::role(actor_ref, Role::Polymath, 5)
             ),
         }
     }

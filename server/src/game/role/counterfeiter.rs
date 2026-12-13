@@ -36,6 +36,18 @@ impl RoleStateTrait for Counterfeiter {
         }
     }
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority == OnMidnightPriority::Deception {
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Counterfeiter,
+                if game.day_number() <= 1 {
+                    AttackEffect::Ability
+                } else {
+                    AttackEffect::Attack(NightAttack::new()
+                        .attackers([actor_ref])
+                        .grave_killer(RoleSet::Mafia))
+                }
+            );
+        }
+
         if game.day_number() <= 1 {return}
 
         match priority {
@@ -60,13 +72,6 @@ impl RoleStateTrait for Counterfeiter {
                     forged_ref: Some(target_ref)
                 });
             },
-            OnMidnightPriority::Kill => {
-                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Counterfeiter) else {return};
-                NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(RoleSet::Mafia)
-                    .attack(game, midnight_variables, target_ref);
-            },
             OnMidnightPriority::Investigative => {
                 if let Some(forged_ref) = self.forged_ref && forged_ref.night_died(midnight_variables) {
                     actor_ref.push_night_message(midnight_variables, ChatMessageVariant::PlayerRoleAndAlibi{
@@ -83,8 +88,7 @@ impl RoleStateTrait for Counterfeiter {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Counterfeiter, 0),
-            true
+            ControllerID::role(actor_ref, Role::Counterfeiter, 0)
         )
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {

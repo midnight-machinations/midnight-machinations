@@ -94,9 +94,9 @@ impl Marksman {
                 //input 0 for the mark id here because it is the other other potential attacking visit with this ability
                 if
                     mark_id == 2 &&
-                    Visits::into_iter(midnight_variables)
+                    QueuedAttacks::attacking_visits(midnight_variables)
                         .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: 0 })
-                        .any(|v|v.attack)
+                        .next().is_some()
                 {
                     return;
                 }
@@ -117,27 +117,29 @@ impl Marksman {
                         visitor: actor_ref,
                         target: mark,
                         tag: VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id },
-                        attack: true,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,
                         indirect: false
                     });
+                    QueuedAttacks::queue(
+                        midnight_variables,
+                        actor_ref,
+                        VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id },
+                        AttackEffect::Attack(NightAttack::new()
+                            .attackers([actor_ref])
+                            .grave_killer(Role::Marksman))
+                    );
                 }
             },
             OnMidnightPriority::Kill => {
-                let Some(mark) = Visits::into_iter(midnight_variables)
-                    .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id })
-                    .filter(|v|v.attack)
-                    .map_target()
-                    .next() else {return};
+                let Some(outcome) = QueuedAttacks::outcome(
+                    midnight_variables,
+                    actor_ref,
+                    VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id }
+                ) else {return};
 
-                let killed = NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Marksman)
-                    .attack(game, midnight_variables, mark);
-
-                if killed && mark.win_condition(game).is_loyalist_for(GameConclusion::Town) {
+                if outcome.pierced && outcome.target.win_condition(game).is_loyalist_for(GameConclusion::Town) {
                     self.state = MarksmanState::ShotTownie;
                     actor_ref.edit_role_ability_helper(game, self);
                 }
@@ -155,7 +157,6 @@ impl Marksman {
                 visitor: actor_ref,
                 target: *target_1,
                 tag: VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id },
-                attack: false,
                 wardblock_immune: false,
                 transport_immune: false,
                 investigate_immune: false,
@@ -165,7 +166,6 @@ impl Marksman {
                 visitor: actor_ref,
                 target: *target_2,
                 tag: VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: camp_id },
-                attack: false,
                 wardblock_immune: false,
                 transport_immune: false,
                 investigate_immune: false,

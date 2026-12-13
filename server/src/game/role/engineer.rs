@@ -91,19 +91,18 @@ impl RoleStateTrait for Engineer {
             }
             OnMidnightPriority::Kill => {
                 if let Trap::Set { target, .. } = self.trap {
-                    for visit in Visits::into_iter(midnight_variables) {
-                        if 
-                            visit.attack &&
-                            visit.target == target &&
-                            visit.visitor != actor_ref &&
-                            !visit.indirect
-                        {
-                            NightAttack::new()
-                                .attackers([actor_ref])
-                                .grave_killer(Role::Engineer)
-                                .power(AttackPower::ArmorPiercing)
-                                .attack(game, midnight_variables, visit.visitor);
-                        }
+                    let attackers: Vec<PlayerReference> = QueuedAttacks::attacking_visits(midnight_variables)
+                        .with_target(target)
+                        .without_visitor(actor_ref)
+                        .with_direct()
+                        .map_visitor()
+                        .collect();
+                    for attacker in attackers {
+                        NightAttack::new()
+                            .attackers([actor_ref])
+                            .grave_killer(Role::Engineer)
+                            .power(AttackPower::ArmorPiercing)
+                            .attack(game, midnight_variables, attacker);
                     }
                 }
             }
@@ -166,8 +165,7 @@ impl RoleStateTrait for Engineer {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref, 
-            ControllerID::role(actor_ref, Role::Engineer, 0),
-            false
+            ControllerID::role(actor_ref, Role::Engineer, 0)
         )
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){

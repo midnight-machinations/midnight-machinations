@@ -24,16 +24,19 @@ impl RoleStateTrait for Krampus {
         let actor_visits = Visits::into_iter(midnight_variables).default_role_visits(actor_ref, Role::Krampus).collect::<Vec<_>>();
 
         match (priority, self.ability) {
+            (OnMidnightPriority::Deception, ability) => {
+                QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Krampus,
+                    match ability {
+                        KrampusAbility::Kill => AttackEffect::Attack(NightAttack::new()
+                            .attackers([actor_ref])
+                            .grave_killer(Role::Krampus)
+                            .leave_calling_card()),
+                        KrampusAbility::DoNothing => AttackEffect::Ability,
+                    }
+                );
+            }
             (OnMidnightPriority::Kill, KrampusAbility::Kill) => {
-                if let Some(visit) = actor_visits.first() {
-                    let target_ref = visit.target;
-
-                    NightAttack::new()
-                        .attackers([actor_ref])
-                        .grave_killer(Role::Krampus)
-                        .leave_calling_card()
-                        .attack(game, midnight_variables, target_ref);
-
+                if !actor_visits.is_empty() {
                     actor_ref.edit_role_ability_helper(game, Krampus {
                         last_used_ability: Some(KrampusAbility::Kill),
                         ..self
@@ -100,8 +103,7 @@ impl RoleStateTrait for Krampus {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Krampus, ability_index),
-            true
+            ControllerID::role(actor_ref, Role::Krampus, ability_index)
         )
     }
 }

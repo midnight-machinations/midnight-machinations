@@ -14,6 +14,10 @@ pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 impl RoleStateTrait for Spiral {
     type ClientAbilityState = ClientRoleState;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority == OnMidnightPriority::Deception {
+            // This ability attacks at Poison priority
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Spiral, AttackEffect::Ability);
+        }
         if priority != OnMidnightPriority::Poison { return };
         
         if Tags::tagged(game, TagSetID::UzumakiSpiral(actor_ref)).is_empty() && game.day_number() > 1 {
@@ -45,8 +49,7 @@ impl RoleStateTrait for Spiral {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Spiral, 0),
-            true
+            ControllerID::role(actor_ref, Role::Spiral, 0)
         )
     }
     fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {

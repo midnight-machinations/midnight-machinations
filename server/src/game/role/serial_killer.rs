@@ -10,21 +10,19 @@ pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
 impl RoleStateTrait for SerialKiller {
     type ClientAbilityState = SerialKiller;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if priority != OnMidnightPriority::Kill {return}
-        if game.day_number() == 1 {return}
+        if priority != OnMidnightPriority::Deception {return}
 
-
-        if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::SerialKiller) {
-
-            let target_ref = visit.target;
-            
-            NightAttack::new()
-                .attackers([actor_ref])
-                .grave_killer(Role::SerialKiller)
-                .power(AttackPower::ArmorPiercing)
-                .leave_calling_card()
-                .attack(game, midnight_variables, target_ref);
-        }
+        QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::SerialKiller,
+            if game.day_number() == 1 {
+                AttackEffect::Ability
+            } else {
+                AttackEffect::Attack(NightAttack::new()
+                    .attackers([actor_ref])
+                    .grave_killer(Role::SerialKiller)
+                    .power(AttackPower::ArmorPiercing)
+                    .leave_calling_card())
+            }
+        );
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -38,8 +36,7 @@ impl RoleStateTrait for SerialKiller {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::SerialKiller, 0),
-            true
+            ControllerID::role(actor_ref, Role::SerialKiller, 0)
         )
     }
 }

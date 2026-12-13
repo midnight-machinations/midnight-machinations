@@ -131,7 +131,6 @@ impl RoleStateTrait for Dreamwalker {
                 visitor: actor_ref,
                 target,
                 tag: VisitTag::Ability { ability: AbilityID::Role { role: Role::Dreamwalker, player: actor_ref }, id: 0 },
-                attack: false,
                 wardblock_immune: false,
                 transport_immune: true,
                 investigate_immune: false,

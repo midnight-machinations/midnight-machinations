@@ -79,8 +79,7 @@ impl RoleStateTrait for Recruiter {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Recruiter, 0),
-            false
+            ControllerID::role(actor_ref, Role::Recruiter, 0)
         )
     }
     fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){

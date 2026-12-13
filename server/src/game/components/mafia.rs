@@ -54,7 +54,6 @@ impl Mafia{
             visitor: backup,
             target: *backup_target,
             tag: VisitTag::SyndicateBackupAttack,
-            attack: true,
             wardblock_immune: false,
             transport_immune: false,
             investigate_immune: false,
@@ -132,16 +131,25 @@ impl Mafia{
         match priority {
             OnMidnightPriority::TopPriority => {
                 let Some(PlayerListSelection(backup)) = ControllerID::syndicate_choose_backup().get_player_list_selection(game) else {return};
-                let Some(backup) = backup.first() else {return};
+                let Some(backup) = backup.first().copied() else {return};
+
+                // Queued even without a target: possession can add the backup's visit later
+                QueuedAttacks::queue(
+                    midnight_variables,
+                    backup,
+                    VisitTag::SyndicateBackupAttack,
+                    AttackEffect::Attack(NightAttack::new()
+                        .attackers([backup])
+                        .grave_killer(RoleSet::Mafia))
+                );
 
                 let Some(PlayerListSelection(backup_target)) = ControllerID::syndicate_backup_attack().get_player_list_selection(game) else {return};
                 let Some(backup_target) = backup_target.first() else {return};
 
                 Visits::add_visit(midnight_variables, Visit {
-                    visitor: *backup,
+                    visitor: backup,
                     target: *backup_target,
                     tag: VisitTag::SyndicateBackupAttack,
-                    attack: true,
                     wardblock_immune: false,
                     transport_immune: false,
                     investigate_immune: false,
@@ -152,13 +160,10 @@ impl Mafia{
                 Visits::retain(midnight_variables, |v|v.tag != VisitTag::SyndicateBackupAttack);
             }
             OnMidnightPriority::Kill => {
+                // The attack itself is run by QueuedAttacks
                 for backup_visit in Visits::into_iter(midnight_variables)
                     .with_tag(VisitTag::SyndicateBackupAttack)
                 {
-                    NightAttack::new()
-                        .attackers([backup_visit.visitor])
-                        .grave_killer(RoleSet::Mafia)
-                        .attack(game, midnight_variables, backup_visit.target);
                     game.add_message_to_chat_group(ChatGroup::Mafia, 
                         ChatMessageVariant::GodfatherBackupKilled { backup: backup_visit.visitor }
                     );

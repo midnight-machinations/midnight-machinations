@@ -41,6 +41,10 @@ impl RoleStateTrait for Martyr {
         }
     }
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+        if priority == OnMidnightPriority::Deception {
+            // This ability attacks at Kill priority; the grave depends on who it hits
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Martyr, AttackEffect::Ability);
+        }
         if priority != OnMidnightPriority::Kill {return}
         let MartyrState::StillPlaying { bullets } = self.state else {return};
         if bullets == 0 {return}
@@ -87,7 +91,6 @@ impl RoleStateTrait for Martyr {
             visitor: actor_ref,
             target: actor_ref,
             tag: VisitTag::Ability{ability: *id, id: 0},
-            attack: true,
             wardblock_immune: false,
             transport_immune: false,
             investigate_immune: false,

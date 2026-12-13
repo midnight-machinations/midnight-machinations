@@ -52,7 +52,6 @@ impl RoleStateTrait for Employer {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Employer, 0),
-            false,
         )
     }
 }

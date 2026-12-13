@@ -43,7 +43,6 @@ impl RoleStateTrait for Outfitter {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Outfitter, 0),
-            false,
         )
     }
 }

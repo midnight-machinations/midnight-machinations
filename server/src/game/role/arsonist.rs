@@ -67,8 +67,7 @@ impl RoleStateTrait for Arsonist {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Arsonist, 1),
-            false
+            ControllerID::role(actor_ref, Role::Arsonist, 1)
         )
     }
     fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority){

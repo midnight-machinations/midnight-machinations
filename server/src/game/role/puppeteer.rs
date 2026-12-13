@@ -25,30 +25,36 @@ impl RoleStateTrait for Puppeteer {
     }
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
+        let chose_string = ControllerID::role(actor_ref, Role::Puppeteer, 1).get_integer_selection(game)
+            .unwrap_or(&IntegerSelection(0)).0 == 1;
+
+        if priority == OnMidnightPriority::Deception {
+            // Stringing is resolved below, at Kill priority
+            QueuedAttacks::queue_role(midnight_variables, actor_ref, Role::Puppeteer,
+                if game.day_number() <= 1 || chose_string {
+                    AttackEffect::Ability
+                } else {
+                    AttackEffect::Attack(NightAttack::new()
+                        .attackers([actor_ref])
+                        .grave_killer(Role::Puppeteer)
+                        .power(AttackPower::ArmorPiercing)
+                        .leave_calling_card())
+                }
+            );
+        }
+
         if priority != OnMidnightPriority::Kill {return;}
         if game.day_number() <= 1 {return;}
 
-        if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Puppeteer) {
-            let target = visit.target;
-            
-            if 
-                ControllerID::role(actor_ref, Role::Puppeteer, 1).get_integer_selection(game)
-                    .unwrap_or(&IntegerSelection(0)).0 == 1
-            {
-                if AttackPower::ArmorPiercing.can_pierce(target.night_defense(game, midnight_variables)) {
-                    if PuppeteerMarionette::string(game, midnight_variables, target){
-                        self.marionettes_remaining = self.marionettes_remaining.saturating_sub(1);
-                    }
-                    actor_ref.edit_role_ability_helper(game, self);
-                }
-            }else{
-                NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Puppeteer)
-                    .power(AttackPower::ArmorPiercing)
-                    .leave_calling_card()
-                    .attack(game, midnight_variables, target);
+        if
+            chose_string &&
+            let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Puppeteer) &&
+            AttackPower::ArmorPiercing.can_pierce(visit.target.night_defense(game, midnight_variables))
+        {
+            if PuppeteerMarionette::string(game, midnight_variables, visit.target){
+                self.marionettes_remaining = self.marionettes_remaining.saturating_sub(1);
             }
+            actor_ref.edit_role_ability_helper(game, self);
         }
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
@@ -89,7 +95,6 @@ impl RoleStateTrait for Puppeteer {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Puppeteer, 0),
-            true,
         )
     }
      fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {

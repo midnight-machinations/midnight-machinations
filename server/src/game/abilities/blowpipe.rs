@@ -105,6 +105,8 @@ impl AbilityTrait for Blowpipe {
                 let Some(gun_target) = gun_target.first() else {return};
 
                 Visits::add_visit(midnight_variables, Self::visit(holder, *gun_target));
+                // The blowpipe poisons at Poison priority
+                QueuedAttacks::queue(midnight_variables, holder, VisitTag::Blowpipe, AttackEffect::Ability);
             }
             OnMidnightPriority::Poison => {
                 for (attacker, target) in Visits::into_iter(midnight_variables)
@@ -165,7 +167,6 @@ impl Blowpipe {
             visitor: holder,
             target,
             tag: VisitTag::Blowpipe,
-            attack: true,
             wardblock_immune: false,
             transport_immune: false,
             investigate_immune: false,
