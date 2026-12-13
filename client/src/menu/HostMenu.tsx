@@ -43,7 +43,16 @@ export default function HostMenu(): ReactElement {
             >{translate("refresh")}</Button>
         </header>
         <main className="settings-menu">
-            <RoomVoiceSetting>
+            <section className="chat-menu-colors selector-section">
+                <RoomVoiceSetting/>
+                <div className="voice-setting-row">
+                    <span>{translate("menu.hostSettings.pauseAllowsSpeech")}</span>
+                    <CheckBox
+                        checked={pauseAllowsSpeech}
+                        ariaLabel={translate("menu.hostSettings.pauseAllowsSpeech")}
+                        onChange={checked => GAME_MANAGER.sendHostSetPauseAllowsSpeech(checked)}
+                    />
+                </div>
                 <div className="host-buttons">
                     <Button onClick={()=>GAME_MANAGER.sendBackToLobbyPacket()}>
                         {translate("backToLobby")}
@@ -55,15 +64,8 @@ export default function HostMenu(): ReactElement {
                     <Button onClick={()=>GAME_MANAGER.sendHostSetPaused(!paused)}>
                         {translate(paused ? "menu.hostSettings.resume" : "menu.hostSettings.pause")}
                     </Button>
-                    <label className="settings-row">
-                        <span>{translate("menu.hostSettings.pauseAllowsSpeech")}</span>
-                        <CheckBox
-                            checked={pauseAllowsSpeech}
-                            onChange={checked => GAME_MANAGER.sendHostSetPauseAllowsSpeech(checked)}
-                        />
-                    </label>
                 </div>
-            </RoomVoiceSetting>
+            </section>
             <LobbyPlayerList />
         </main>
         <footer>

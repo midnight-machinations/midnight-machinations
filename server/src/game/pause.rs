@@ -18,8 +18,8 @@ impl Game {
         self.pause_allows_speech
     }
 
-    /// Whether players can't talk (text or voice) because the game is paused.
-    pub fn speech_muted_by_pause(&self) -> bool {
+    /// Whether players can't talk (text or voice) due to the game being paused.
+    pub fn speech_muted_due_to_pause(&self) -> bool {
         self.paused && !self.pause_allows_speech
     }
 
@@ -35,7 +35,7 @@ impl Game {
         } else {
             ChatMessageVariant::GameResumed
         });
-        self.on_pause_state_changed();
+        self.send_game_paused_packet_to_all_and_update_controllers();
         // Resync clients' local timers with the frozen (or resumed) server timer.
         self.send_packet_to_all(self.phase_time_left_packet());
     }
@@ -46,32 +46,27 @@ impl Game {
             return;
         }
         self.pause_allows_speech = allowed;
-        self.on_pause_state_changed();
+        self.send_game_paused_packet_to_all_and_update_controllers();
     }
 
     /// Clears the pause when the game ends, without announcing a resume in chat.
     pub(super) fn unpause_silently(&mut self) {
         if self.paused {
             self.paused = false;
-            self.on_pause_state_changed();
+            self.send_game_paused_packet_to_all_and_update_controllers();
         }
     }
 
-    fn on_pause_state_changed(&mut self) {
+    /// Sends the `GamePaused` packet (pause and speech states) to every client, and
+    /// updates controllers so that chat sending grays out or comes back with the pause mute.
+    /// Doesn't send a chat message.
+    fn send_game_paused_packet_to_all_and_update_controllers(&mut self) {
         self.send_packet_to_all(self.game_paused_packet());
-        // Chat controllers gray out (or come back) depending on the pause mute.
         Controllers::update_controllers_from_parameters(self);
     }
 
     pub fn game_paused_packet(&self) -> ToClientPacket {
         ToClientPacket::GamePaused { paused: self.paused, allow_speech: self.pause_allows_speech }
-    }
-
-    pub fn phase_time_left_packet(&self) -> ToClientPacket {
-        ToClientPacket::PhaseTimeLeft {
-            seconds_left: self.phase_machine.time_remaining
-                .map(|o|o.as_secs().try_into().expect("Phase time should be below 18 hours"))
-        }
     }
 }
 
@@ -90,7 +85,7 @@ impl ControllerID {
             ControllerID::Confessional { .. } |
             ControllerID::SubmitConfessional { .. } => true,
             ControllerID::SendChat { .. } |
-            ControllerID::SendWhisper { .. } => !game.speech_muted_by_pause(),
+            ControllerID::SendWhisper { .. } => !game.speech_muted_due_to_pause(),
             _ => false,
         }
     }

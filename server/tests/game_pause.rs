@@ -125,7 +125,7 @@ fn players_are_muted_while_paused_by_default() {
     let (sender, host) = join_host(&mut game);
 
     set_paused(&mut game, &sender, &host, true);
-    assert!(game.speech_muted_by_pause());
+    assert!(game.speech_muted_due_to_pause());
     det.send_message("muted");
     assert_eq!(count_normal_messages(town, "muted"), 0);
 
@@ -147,7 +147,7 @@ fn host_can_allow_speech_during_pause() {
     let _ = game.on_client_message(&sender, host.id, ToServerPacket::HostSetPauseAllowsSpeech { allowed: true });
     set_paused(&mut game, &sender, &host, true);
     assert!(game.is_paused());
-    assert!(!game.speech_muted_by_pause());
+    assert!(!game.speech_muted_due_to_pause());
     det.send_message("allowed");
     assert_eq!(count_normal_messages(town, "allowed"), 1);
 
