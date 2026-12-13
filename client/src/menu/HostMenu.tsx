@@ -10,6 +10,7 @@ import "./lobby/lobbyMenu.css"
 import "./settings.css";
 import LobbyPlayerList from "./lobby/LobbyPlayerList";
 import FastForwardButton from "../components/FastForwardButton";
+import CheckBox from "../components/CheckBox";
 
 export default function HostMenu(): ReactElement {
     const anchorController = useContext(AnchorControllerContext)!;
@@ -32,6 +33,8 @@ export default function HostMenu(): ReactElement {
     });
 
     const fastForward = useGameState(state => state.host?.fastForward, ["hostData"]) ?? { type: "none" };
+    const paused = useGameState(state => state.paused, ["gamePaused"]) ?? false;
+    const pauseAllowsSpeech = useGameState(state => state.pauseAllowsSpeech, ["gamePaused"]) ?? false;
 
     return <div className="settings-menu-card host-settings-menu">
         <header>
@@ -49,6 +52,16 @@ export default function HostMenu(): ReactElement {
                         {translate("menu.hostSettings.endGame")}
                     </Button>
                     <FastForwardButton value={fastForward} onChange={setting => GAME_MANAGER.sendHostSkipPhase(setting)}/>
+                    <Button onClick={()=>GAME_MANAGER.sendHostSetPaused(!paused)}>
+                        {translate(paused ? "menu.hostSettings.resume" : "menu.hostSettings.pause")}
+                    </Button>
+                    <label className="settings-row">
+                        <span>{translate("menu.hostSettings.pauseAllowsSpeech")}</span>
+                        <CheckBox
+                            checked={pauseAllowsSpeech}
+                            onChange={checked => GAME_MANAGER.sendHostSetPauseAllowsSpeech(checked)}
+                        />
+                    </label>
                 </div>
             </RoomVoiceSetting>
             <LobbyPlayerList />

@@ -116,6 +116,9 @@ pub enum ToClientPacket{
     Phase{phase: PhaseState, day_number: u8},
     #[serde(rename_all = "camelCase")]
     PhaseTimeLeft{seconds_left: Option<u16>},
+    /// Whether the host has paused the game. While paused the phase timer is frozen.
+    #[serde(rename_all = "camelCase")]
+    GamePaused{paused: bool, allow_speech: bool},
 
     PlayerAlive{alive: Vec<bool>},
     #[serde(rename_all = "camelCase")]
@@ -238,6 +241,8 @@ pub enum ToServerPacket{
     #[serde(rename_all = "camelCase")]
     HostForceSkipPhase { fast_forward: FastForwardSetting },
     HostForceSetPlayerName { id: RoomClientID, name: String },
+    HostSetPaused { paused: bool },
+    HostSetPauseAllowsSpeech { allowed: bool },
 
     // Game
     SendSpectatorMessage{text: String},

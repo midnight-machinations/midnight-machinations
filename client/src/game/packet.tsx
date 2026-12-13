@@ -123,6 +123,10 @@ export type ToClientPacket = {
 } | {
     type: "phaseTimeLeft",
     secondsLeft: number | null
+} | {
+    type: "gamePaused",
+    paused: boolean,
+    allowSpeech: boolean
 } |{
     type: "playerAlive", 
     alive: [boolean]
@@ -354,4 +358,10 @@ export type ToServerPacket = {
     type: "hostForceSetPlayerName",
     id: number,
     name: string
+} | {
+    type: "hostSetPaused",
+    paused: boolean
+} | {
+    type: "hostSetPauseAllowsSpeech",
+    allowed: boolean
 }

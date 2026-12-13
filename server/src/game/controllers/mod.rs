@@ -35,7 +35,7 @@ impl Controllers{
 
 
     // mutators
-    fn update_controllers_from_parameters(game: &mut Game){
+    pub(crate) fn update_controllers_from_parameters(game: &mut Game){
         let current_controller_parameters = &game.controllers.controller_parameters();
 
         let new_controller_parameters_map = ControllerParametersMap::combine([

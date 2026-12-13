@@ -144,6 +144,7 @@ impl ChatComponent{
         let send_whisper = ControllerParametersMap::builder(game)
             .id(ControllerID::SendWhisper{ player })
             .available_selection(AvailableUnitSelection)
+            .add_grayed_out_condition(game.speech_muted_by_pause())
             .allow_players(allowed_players)
             .build_map();
 

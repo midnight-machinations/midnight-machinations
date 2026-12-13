@@ -98,7 +98,7 @@ impl WebsocketListener {
                                     Some(Ability::Role(RoleAbility(RoleState::Cerenovous(state))))
                                         if state.currently_brained == Some(player)
                                 ));
-                                    let silenced = brained || Silenced::silenced(game, player);
+                                    let silenced = brained || Silenced::silenced(game, player) || game.speech_muted_by_pause();
                                     let groups = |map: &crate::game::chat::PlayerChatGroupMap| {
                                         map.get(player)
                                             .iter()

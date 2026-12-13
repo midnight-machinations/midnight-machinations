@@ -67,6 +67,8 @@ export function createGameState(): GameState {
         modifierSettings: new ListMap<ModifierID, ModifierState>(),
 
         ticking: true,
+        paused: false,
+        pauseAllowsSpeech: false,
 
         clientState: createPlayerGameState(),
         host: null,

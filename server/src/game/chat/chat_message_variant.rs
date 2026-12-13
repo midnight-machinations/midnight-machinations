@@ -110,6 +110,8 @@ pub enum ChatMessageVariant {
 
     #[serde(rename_all = "camelCase")]
     PhaseFastForwarded,
+    GamePaused,
+    GameResumed,
 
     /* Role-specific */
     #[serde(rename_all = "camelCase")]
