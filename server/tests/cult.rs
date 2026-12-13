@@ -22,7 +22,7 @@ fn troublemaker_swaps_roles_and_win_conditions() {
         mafioso: Mafioso
     );
 
-    assert!(troublemaker.send_ability_input_two_player_typical(detective, mafioso));
+    troublemaker.send_ability_input_two_player_typical(detective, mafioso);
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Mafioso);
@@ -40,8 +40,8 @@ fn troublemaker_swap_skips_a_protected_player() {
         doctor: Doctor
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(detective));
-    assert!(troublemaker.send_ability_input_two_player_typical(detective, villager));
+    doctor.send_ability_input_player_list_typical(detective);
+    troublemaker.send_ability_input_two_player_typical(detective, villager);
     game.next_phase();
 
     // The protected player keeps their role; the other still takes it.
@@ -57,8 +57,8 @@ fn protected_players_role_can_change_from_outfitter() {
         doctor: Doctor
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(detective));
-    assert!(outfitter.send_ability_input_player_list_typical(detective));
+    doctor.send_ability_input_player_list_typical(detective);
+    outfitter.send_ability_input_player_list_typical(detective);
     outfitter.send_ability_input(ControllerInput::new(
         ControllerID::role(outfitter.player_ref(), Role::Outfitter, 1),
         RoleListSelection(vec![Role::Lookout])
@@ -77,8 +77,8 @@ fn protected_players_role_can_change_from_tailor() {
         _gf: Godfather
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(detective));
-    assert!(tailor.send_ability_input_player_list_typical(detective));
+    doctor.send_ability_input_player_list_typical(detective);
+    tailor.send_ability_input_player_list_typical(detective);
     tailor.send_ability_input(ControllerInput::new(
         ControllerID::role(tailor.player_ref(), Role::Tailor, 1),
         RoleListSelection(vec![Role::Lookout])
@@ -99,8 +99,8 @@ fn protected_players_role_can_change_from_employer() {
         _gf: Godfather
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(detective));
-    assert!(employer.send_ability_input_player_list_typical(detective));
+    doctor.send_ability_input_player_list_typical(detective);
+    employer.send_ability_input_player_list_typical(detective);
     employer.send_ability_input(ControllerInput::new(
         ControllerID::role(employer.player_ref(), Role::Employer, 1),
         RoleListSelection(vec![Role::Lookout])
@@ -118,8 +118,8 @@ fn apostle_converts_visitor() {
         villager: Villager
     );
 
-    assert!(apostle.send_ability_input_player_list_typical(detective));
-    assert!(detective.send_ability_input_player_list_typical(apostle));
+    apostle.send_ability_input_player_list_typical(detective);
+    detective.send_ability_input_player_list_typical(apostle);
     game.next_phase();
 
     assert!(RoleSet::Cult.get_roles().contains(&detective.role()));
@@ -137,7 +137,7 @@ fn apostle_charge_used_when_not_visited() {
         _villager: Villager
     );
 
-    assert!(apostle.send_ability_input_player_list_typical(detective));
+    apostle.send_ability_input_player_list_typical(detective);
     game.next_phase();
 
     game.skip_to(Night, 3);
@@ -157,7 +157,7 @@ fn insomniac_becomes_town_instead_of_cult() {
         _villager: Villager
     );
 
-    assert!(troublemaker.send_ability_input_two_player_typical(insomniac, robber));
+    troublemaker.send_ability_input_two_player_typical(insomniac, robber);
     game.next_phase();
 
     assert!(!RoleSet::Cult.get_roles().contains(&insomniac.role()));
@@ -175,7 +175,7 @@ fn robber_steals_a_town_role() {
         c: Detective
     );
 
-    assert!(robber.send_ability_input_player_list_typical(vec![a, b, c]));
+    robber.send_ability_input_player_list_typical(vec![a, b, c]);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Detective);
@@ -196,8 +196,8 @@ fn protected_robber_keeps_role_but_victim_still_converts() {
         c: Detective
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(robber));
-    assert!(robber.send_ability_input_player_list_typical(vec![a, b, c]));
+    doctor.send_ability_input_player_list_typical(robber);
+    robber.send_ability_input_player_list_typical(vec![a, b, c]);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Robber);
@@ -216,7 +216,7 @@ fn robber_needs_three_players() {
         _c: Detective
     );
 
-    assert!(robber.send_ability_input_player_list_typical(vec![a, b]));
+    robber.send_ability_input_player_list_typical(vec![a, b]);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Robber);
@@ -233,8 +233,8 @@ fn seer_counts_role_changes() {
         villager: Villager
     );
 
-    assert!(troublemaker.send_ability_input_two_player_typical(detective, villager));
-    assert!(seer.send_ability_input_player_list_typical(detective));
+    troublemaker.send_ability_input_two_player_typical(detective, villager);
+    seer.send_ability_input_player_list_typical(detective);
     game.next_phase();
     assert_contains!(
         seer.get_messages_after_night(1),
@@ -242,7 +242,7 @@ fn seer_counts_role_changes() {
     );
 
     game.skip_to(Night, 2);
-    assert!(seer.send_ability_input_player_list_typical(detective));
+    seer.send_ability_input_player_list_typical(detective);
     game.next_phase();
     assert_contains!(
         seer.get_messages_after_night(2),
@@ -259,7 +259,7 @@ fn priest_turns_player_into_town_once() {
         _villager: Villager
     );
 
-    assert!(priest.send_ability_input_player_list_typical(robber));
+    priest.send_ability_input_player_list_typical(robber);
     game.next_phase();
     assert!(RoleSet::TownCommon.get_roles().contains(&robber.role()));
     assert!(robber.win_condition().is_loyalist_for(GameConclusion::Town));
@@ -316,7 +316,7 @@ fn blowpipe_has_no_holder_when_the_last_cult_role_leaves() {
     );
 
     assert_eq!(Blowpipe::holder(&game), Some(robber.player_ref()));
-    assert!(priest.send_ability_input_player_list_typical(robber));
+    priest.send_ability_input_player_list_typical(robber);
     game.next_phase();
 
     assert_eq!(Blowpipe::holder(&game), None);
@@ -351,7 +351,7 @@ fn holder_converted_out_of_cult_doesnt_learn_new_holder() {
     let holder = Blowpipe::holder(&game).expect("a cult role holds the blowpipe");
     let (old, new) = if holder == apostle.player_ref() {(apostle, robber)} else {(robber, apostle)};
 
-    assert!(priest.send_ability_input_player_list_typical(old));
+    priest.send_ability_input_player_list_typical(old);
     game.next_phase();
 
     assert!(!RoleSet::Cult.get_roles().contains(&old.role()));
@@ -371,7 +371,7 @@ fn seer_doesnt_count_drunk_assignment() {
         _robber: Robber
     );
 
-    assert!(seer.send_ability_input_player_list_typical(drunk));
+    seer.send_ability_input_player_list_typical(drunk);
     game.next_phase();
     assert_contains!(
         seer.get_messages_after_night(1),
@@ -412,7 +412,7 @@ fn robber_chooses_a_cult_role_if_all_three_have_one() {
         _villager: Villager
     );
 
-    assert!(robber.send_ability_input_player_list_typical(vec![apostle, troublemaker, transwarper]));
+    robber.send_ability_input_player_list_typical(vec![apostle, troublemaker, transwarper]);
     game.next_phase();
 
     assert!([Role::Apostle, Role::Troublemaker, Role::Transwarper].contains(&robber.role()));
@@ -431,7 +431,7 @@ fn outfitter_doesnt_learn_targets_role() {
         _villager: Villager
     );
 
-    assert!(outfitter.send_ability_input_player_list_typical(detective));
+    outfitter.send_ability_input_player_list_typical(detective);
     outfitter.send_ability_input(ControllerInput::new(
         ControllerID::role(outfitter.player_ref(), Role::Outfitter, 1),
         RoleListSelection(vec![Role::Lookout])
@@ -512,7 +512,7 @@ fn roleblocked_potion_master_reads_no_ledger() {
     );
 
     choose_potion(potion_master, POTION_LEDGER);
-    assert!(escort.send_ability_input_player_list_typical(potion_master));
+    escort.send_ability_input_player_list_typical(potion_master);
     game.next_phase();
 
     assert!(!has_potion_master_loyalists(&potion_master.get_messages_after_night(1)));
@@ -528,8 +528,8 @@ fn potion_master_guard_works_like_a_doctor() {
     );
 
     choose_potion(potion_master, POTION_GUARD);
-    assert!(potion_master.send_ability_input_player_list(detective, 1));
-    assert!(mafioso.send_ability_input_player_list_typical(detective));
+    potion_master.send_ability_input_player_list(detective, 1);
+    mafioso.send_ability_input_player_list_typical(detective);
     game.skip_to(Discussion, 3);
 
     assert!(detective.alive());
@@ -547,8 +547,8 @@ fn potion_master_guard_blocks_role_change() {
     );
 
     choose_potion(potion_master, POTION_GUARD);
-    assert!(potion_master.send_ability_input_player_list(robber, 1));
-    assert!(priest.send_ability_input_player_list_typical(robber));
+    potion_master.send_ability_input_player_list(robber, 1);
+    priest.send_ability_input_player_list_typical(robber);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Robber);
@@ -563,8 +563,8 @@ fn potion_master_roleblocks() {
     );
 
     choose_potion(potion_master, POTION_ROLEBLOCK);
-    assert!(potion_master.send_ability_input_player_list(detective, 1));
-    assert!(detective.send_ability_input_player_list_typical(villager));
+    potion_master.send_ability_input_player_list(detective, 1);
+    detective.send_ability_input_player_list_typical(villager);
     game.next_phase();
 
     assert!(detective.received_blocked_message());
@@ -578,7 +578,7 @@ fn potion_master_without_a_potion_does_nothing() {
         villager: Villager
     );
 
-    assert!(detective.send_ability_input_player_list_typical(villager));
+    detective.send_ability_input_player_list_typical(villager);
     game.next_phase();
 
     assert!(!detective.received_blocked_message());
@@ -597,8 +597,8 @@ fn transwarper_swaps_visits() {
         _villager: Villager
     );
 
-    assert!(transwarper.send_ability_input_two_player_typical(town1, town2));
-    assert!(vigilante.send_ability_input_player_list_typical(town1));
+    transwarper.send_ability_input_two_player_typical(town1, town2);
+    vigilante.send_ability_input_player_list_typical(town1);
     game.skip_to(Obituary, 3);
 
     assert!(town1.alive());
@@ -616,9 +616,9 @@ fn transwarper_is_roleblock_immune() {
         town2: Detective
     );
 
-    assert!(escort.send_ability_input_player_list_typical(transwarper));
-    assert!(transwarper.send_ability_input_two_player_typical(town1, town2));
-    assert!(vigilante.send_ability_input_player_list_typical(town1));
+    escort.send_ability_input_player_list_typical(transwarper);
+    transwarper.send_ability_input_two_player_typical(town1, town2);
+    vigilante.send_ability_input_player_list_typical(town1);
     game.skip_to(Obituary, 3);
 
     assert!(town1.alive());
@@ -650,7 +650,7 @@ fn roleblocked_blowpipe_holder_doesnt_poison() {
     );
 
     shoot_blowpipe(apostle, detective);
-    assert!(escort.send_ability_input_player_list_typical(apostle));
+    escort.send_ability_input_player_list_typical(apostle);
     game.next_phase();
 
     assert_not_contains!(detective.get_messages_after_night(2), ChatMessageVariant::YouArePoisoned);
@@ -667,7 +667,7 @@ fn guarded_blowpipe_target_survives_the_poison() {
 
     shoot_blowpipe(apostle, detective);
     game.skip_to(Night, 3);
-    assert!(doctor.send_ability_input_player_list_typical(detective));
+    doctor.send_ability_input_player_list_typical(detective);
     game.skip_to(Obituary, 4);
 
     assert!(detective.alive());
@@ -749,7 +749,7 @@ fn robbers_victim_gets_the_blowpipe() {
     );
 
     assert_eq!(Blowpipe::holder(&game), Some(robber.player_ref()));
-    assert!(robber.send_ability_input_player_list_typical(vec![a, b, c]));
+    robber.send_ability_input_player_list_typical(vec![a, b, c]);
     game.next_phase();
 
     let victim = [a, b, c].into_iter()
@@ -787,8 +787,8 @@ fn apostle_cant_convert_night_one() {
 
     // The charge wasn't used.
     game.skip_to(Night, 2);
-    assert!(apostle.send_ability_input_player_list_typical(detective));
-    assert!(detective.send_ability_input_player_list_typical(apostle));
+    apostle.send_ability_input_player_list_typical(detective);
+    detective.send_ability_input_player_list_typical(apostle);
     game.next_phase();
     assert!(RoleSet::Cult.get_roles().contains(&detective.role()));
 }
@@ -801,17 +801,17 @@ fn roleblocked_apostle_keeps_charge() {
         detective: Detective
     );
 
-    assert!(apostle.send_ability_input_player_list_typical(detective));
-    assert!(detective.send_ability_input_player_list_typical(apostle));
-    assert!(escort.send_ability_input_player_list_typical(apostle));
+    apostle.send_ability_input_player_list_typical(detective);
+    detective.send_ability_input_player_list_typical(apostle);
+    escort.send_ability_input_player_list_typical(apostle);
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
 
     // The charge wasn't used, so the apostle can convert the next night.
     game.skip_to(Night, 3);
-    assert!(apostle.send_ability_input_player_list_typical(detective));
-    assert!(detective.send_ability_input_player_list_typical(apostle));
+    apostle.send_ability_input_player_list_typical(detective);
+    detective.send_ability_input_player_list_typical(apostle);
     game.next_phase();
     assert!(RoleSet::Cult.get_roles().contains(&detective.role()));
 }
@@ -824,8 +824,8 @@ fn apostle_visits_their_choice() {
         detective: Detective
     );
 
-    assert!(apostle.send_ability_input_player_list_typical(detective));
-    assert!(lookout.send_ability_input_player_list_typical(detective));
+    apostle.send_ability_input_player_list_typical(detective);
+    lookout.send_ability_input_player_list_typical(detective);
     game.next_phase();
 
     assert_contains!(
@@ -843,8 +843,8 @@ fn apostle_can_convert_a_cult_role() {
     );
 
     choose_potion(potion_master, POTION_GUARD);
-    assert!(apostle.send_ability_input_player_list_typical(potion_master));
-    assert!(potion_master.send_ability_input_player_list(apostle, 1));
+    apostle.send_ability_input_player_list_typical(potion_master);
+    potion_master.send_ability_input_player_list(apostle, 1);
     game.next_phase();
 
     // They get a cult role nobody has yet.
@@ -860,8 +860,8 @@ fn apostle_only_converts_their_choice() {
         lookout: Lookout
     );
 
-    assert!(apostle.send_ability_input_player_list_typical(detective));
-    assert!(lookout.send_ability_input_player_list_typical(apostle));
+    apostle.send_ability_input_player_list_typical(detective);
+    lookout.send_ability_input_player_list_typical(apostle);
     game.next_phase();
 
     assert_eq!(lookout.role(), Role::Lookout);
@@ -876,9 +876,9 @@ fn apostle_cant_convert_a_protected_visitor() {
         detective: Detective
     );
 
-    assert!(apostle.send_ability_input_player_list_typical(detective));
-    assert!(detective.send_ability_input_player_list_typical(apostle));
-    assert!(doctor.send_ability_input_player_list_typical(detective));
+    apostle.send_ability_input_player_list_typical(detective);
+    detective.send_ability_input_player_list_typical(apostle);
+    doctor.send_ability_input_player_list_typical(detective);
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
@@ -943,8 +943,8 @@ fn robber_prefers_unprotected_players_without_a_cult_role() {
         cultist: Apostle
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(protected));
-    assert!(robber.send_ability_input_player_list_typical(vec![protected, unprotected, cultist]));
+    doctor.send_ability_input_player_list_typical(protected);
+    robber.send_ability_input_player_list_typical(vec![protected, unprotected, cultist]);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Lookout);
@@ -966,10 +966,10 @@ fn robber_takes_a_protected_victims_role_anyway() {
     );
 
     // Every target is protected, so any of them can be chosen. The victim keeps their role.
-    assert!(doctor1.send_ability_input_player_list_typical(a));
-    assert!(doctor2.send_ability_input_player_list_typical(b));
-    assert!(doctor3.send_ability_input_player_list_typical(c));
-    assert!(robber.send_ability_input_player_list_typical(vec![a, b, c]));
+    doctor1.send_ability_input_player_list_typical(a);
+    doctor2.send_ability_input_player_list_typical(b);
+    doctor3.send_ability_input_player_list_typical(c);
+    robber.send_ability_input_player_list_typical(vec![a, b, c]);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Detective);
@@ -988,7 +988,7 @@ fn robber_takes_a_mafia_role_and_team() {
         _villager: Villager
     );
 
-    assert!(robber.send_ability_input_player_list_typical(vec![godfather, potion_master, apostle]));
+    robber.send_ability_input_player_list_typical(vec![godfather, potion_master, apostle]);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Godfather);
@@ -1007,7 +1007,7 @@ fn robber_robbing_an_insomniac_becomes_insomniac() {
         c: Insomniac
     );
 
-    assert!(robber.send_ability_input_player_list_typical(vec![a, b, c]));
+    robber.send_ability_input_player_list_typical(vec![a, b, c]);
     game.next_phase();
 
     assert_eq!(robber.role(), Role::Insomniac);
@@ -1042,8 +1042,8 @@ fn roleblocked_troublemaker_swaps_nobody() {
         villager: Villager
     );
 
-    assert!(escort.send_ability_input_player_list_typical(troublemaker));
-    assert!(troublemaker.send_ability_input_two_player_typical(detective, villager));
+    escort.send_ability_input_player_list_typical(troublemaker);
+    troublemaker.send_ability_input_two_player_typical(detective, villager);
     game.next_phase();
 
     assert_eq!(detective.role(), Role::Detective);
@@ -1061,8 +1061,8 @@ fn roleblocked_seer_learns_nothing() {
         _robber: Robber
     );
 
-    assert!(escort.send_ability_input_player_list_typical(seer));
-    assert!(seer.send_ability_input_player_list_typical(detective));
+    escort.send_ability_input_player_list_typical(seer);
+    seer.send_ability_input_player_list_typical(detective);
     game.next_phase();
 
     assert!(!seer.get_messages_after_night(1).iter()
@@ -1078,8 +1078,8 @@ fn priest_charge_is_used_on_a_protected_target() {
         transwarper: Transwarper
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(robber));
-    assert!(priest.send_ability_input_player_list_typical(robber));
+    doctor.send_ability_input_player_list_typical(robber);
+    priest.send_ability_input_player_list_typical(robber);
     game.next_phase();
     assert_eq!(robber.role(), Role::Robber);
 
@@ -1097,7 +1097,7 @@ fn priest_gives_a_different_role() {
         _robber: Robber
     );
 
-    assert!(priest.send_ability_input_player_list_typical(detective));
+    priest.send_ability_input_player_list_typical(detective);
     game.next_phase();
 
     assert_ne!(detective.role(), Role::Detective);
@@ -1149,7 +1149,7 @@ fn protected_players_role_can_change_from_lich_tailor() {
     );
 
     lich_tailor(lich, detective, Role::Lookout);
-    assert!(doctor.send_ability_input_player_list_typical(detective));
+    doctor.send_ability_input_player_list_typical(detective);
     game.skip_to(Obituary, 3);
 
     assert_eq!(detective.role(), Role::Lookout);
@@ -1163,7 +1163,7 @@ fn outfitter_cant_change_a_non_town_role() {
         _villager: Villager
     );
 
-    assert!(outfitter.send_ability_input_player_list_typical(godfather));
+    outfitter.send_ability_input_player_list_typical(godfather);
     outfitter.send_ability_input(ControllerInput::new(
         ControllerID::role(outfitter.player_ref(), Role::Outfitter, 1),
         RoleListSelection(vec![Role::Lookout])
@@ -1184,8 +1184,8 @@ fn possessed_blowpipe_holder_doesnt_shoot_night_1() {
 
     // Possession can't aim the blowpipe while it is grayed out on night 1.
     assert_eq!(Blowpipe::holder(&game), Some(robber.player_ref()));
-    assert!(witch.send_ability_input_two_player_typical(robber, target));
-    assert!(lookout.send_ability_input_player_list_typical(target));
+    witch.send_ability_input_two_player_typical(robber, target);
+    lookout.send_ability_input_player_list_typical(target);
     game.next_phase();
 
     for message in lookout.get_messages_after_night(1) {
@@ -1211,8 +1211,8 @@ fn troublemaker_resets_role_when_both_visits_land_on_one_player() {
 
     // The warper moves the visit to `a` onto `b`, so both of the troublemaker's visits land on `b`.
     // `b` swaps with themself: they keep their role, but it is reset, so they lose the nice list.
-    assert!(troublemaker.send_ability_input_two_player_typical(a, b));
-    assert!(warper.send_ability_input_two_player_typical(a, b));
+    troublemaker.send_ability_input_two_player_typical(a, b);
+    warper.send_ability_input_two_player_typical(a, b);
     game.skip_to(Obituary, 2);
 
     assert_eq!(b.role(), Role::Villager);

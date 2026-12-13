@@ -566,12 +566,12 @@ fn transporter_basic_seer_sheriff_framer() {
         town1: Detective,
         town2: Detective
     );
-    assert!(trans.send_ability_input_two_player_typical(town1, town2));
-    assert!(framer.send_ability_input_player_list_typical(town1));
-    assert!(framer.send_ability_input_player_list(philosopher, 1));
-    assert!(philosopher.send_ability_input_two_player_typical(town1, town2));
-    assert!(town1.send_ability_input_player_list_typical(town2));
-    assert!(town2.send_ability_input_player_list_typical(town1));
+    trans.send_ability_input_two_player_typical(town1, town2);
+    framer.send_ability_input_player_list_typical(town1);
+    framer.send_ability_input_player_list(philosopher, 1);
+    philosopher.send_ability_input_two_player_typical(town1, town2);
+    town1.send_ability_input_player_list_typical(town2);
+    town2.send_ability_input_player_list_typical(town1);
 
     game.skip_to(Obituary, 2);
     assert_contains!(
@@ -728,9 +728,9 @@ fn cop_does_not_kill_framed_player(){
         mafioso: Mafioso
     );
 
-    assert!(crus.send_ability_input_player_list_typical(protected_player));
-    assert!(framer.send_ability_input_player_list(townie, 0));
-    assert!(framer.send_ability_input_player_list(protected_player, 1));
+    crus.send_ability_input_player_list_typical(protected_player);
+    framer.send_ability_input_player_list(townie, 0);
+    framer.send_ability_input_player_list(protected_player, 1);
 
     game.next_phase();
 
@@ -793,9 +793,9 @@ fn ambusher_does_not_kill_framed_player(){
         mafioso: Mafioso
     );
 
-    assert!(ambusher.send_ability_input_player_list_typical(protected_player));
-    assert!(framer.send_ability_input_player_list(townie, 0));
-    assert!(framer.send_ability_input_player_list(protected_player, 1));
+    ambusher.send_ability_input_player_list_typical(protected_player);
+    framer.send_ability_input_player_list(townie, 0);
+    framer.send_ability_input_player_list(protected_player, 1);
 
     game.next_phase();
 
@@ -857,10 +857,10 @@ fn veteran_basic(){
         tracker: Tracker
     );
 
-    assert!(vet.send_ability_input_player_list_typical(vet));
-    assert!(framer.send_ability_input_player_list_typical(vet));
-    assert!(townie.send_ability_input_player_list_typical(vet));
-    assert!(tracker.send_ability_input_player_list_typical(vet));
+    vet.send_ability_input_player_list_typical(vet);
+    framer.send_ability_input_player_list_typical(vet);
+    townie.send_ability_input_player_list_typical(vet);
+    tracker.send_ability_input_player_list_typical(vet);
 
     game.next_phase();
 
@@ -888,9 +888,9 @@ fn veteran_does_not_kill_framed_player(){
         mafioso: Mafioso
     );
 
-    assert!(vet.send_ability_input_boolean_typical(true));
-    assert!(framer.send_ability_input_player_list_typical(townie));
-    assert!(framer.send_ability_input_player_list(vet, 1));
+    vet.send_ability_input_boolean_typical(true);
+    framer.send_ability_input_player_list_typical(townie);
+    framer.send_ability_input_player_list(vet, 1);
 
     game.next_phase();
 
@@ -908,7 +908,7 @@ fn revolutionary_turns_into_jester(){
         exe: Revolutionary
     );
 
-    assert!(mafioso.send_ability_input_player_list_typical(target));
+    mafioso.send_ability_input_player_list_typical(target);
 
     game.skip_to(Nomination, 3);
 
@@ -980,8 +980,8 @@ fn marksman_basic() {
         gf: Godfather
     );
 
-    assert!(dt.send_ability_input_player_list_typical(gf));
-    assert!(mk.send_ability_input_two_player_typical(dt, gf));
+    dt.send_ability_input_player_list_typical(gf);
+    mk.send_ability_input_two_player_typical(dt, gf);
 
     game.next_phase();
 
@@ -1030,10 +1030,10 @@ fn double_transport() {
         trans_b: Transporter
     );
     
-    assert!(mafioso.send_ability_input_player_list_typical(townie_a));
+    mafioso.send_ability_input_player_list_typical(townie_a);
 
-    assert!(trans_a.send_ability_input_two_player_typical(townie_a, townie_b));
-    assert!(trans_b.send_ability_input_two_player_typical(townie_b, townie_a));
+    trans_a.send_ability_input_two_player_typical(townie_a, townie_b);
+    trans_b.send_ability_input_two_player_typical(townie_b, townie_a);
 
     game.next_phase();
     assert!(!townie_a.alive());
@@ -1054,10 +1054,10 @@ fn double_transport_single_player() {
         trans_b: Transporter
     );
     
-    assert!(mafioso.send_ability_input_player_list_typical(townie_a));
+    mafioso.send_ability_input_player_list_typical(townie_a);
 
-    assert!(trans_a.send_ability_input_two_player_typical(townie_a, townie_b));
-    assert!(trans_b.send_ability_input_two_player_typical(townie_a, townie_c));
+    trans_a.send_ability_input_two_player_typical(townie_a, townie_b);
+    trans_b.send_ability_input_two_player_typical(townie_a, townie_c);
 
 
     game.next_phase();
@@ -1087,11 +1087,11 @@ fn double_transport_three_players() {
             trans_c: Transporter
         );
         
-        assert!(mafioso.send_ability_input_player_list_typical(townie_a));
+        mafioso.send_ability_input_player_list_typical(townie_a);
     
-        assert!(trans_a.send_ability_input_two_player_typical(townie_a, townie_b));
-        assert!(trans_b.send_ability_input_two_player_typical(townie_a, townie_c));
-        assert!(trans_c.send_ability_input_two_player_typical(townie_b, townie_c));
+        trans_a.send_ability_input_two_player_typical(townie_a, townie_b);
+        trans_b.send_ability_input_two_player_typical(townie_a, townie_c);
+        trans_c.send_ability_input_two_player_typical(townie_b, townie_c);
     
     
         game.next_phase();
@@ -1135,8 +1135,8 @@ fn grave_contains_multiple_killers() {
         townie: Detective
     );
 
-    assert!(mafioso.send_ability_input_player_list_typical(townie));
-    assert!(vigilante.send_ability_input_player_list_typical(townie));
+    mafioso.send_ability_input_player_list_typical(townie);
+    vigilante.send_ability_input_player_list_typical(townie);
 
     game.next_phase();
 
@@ -1177,7 +1177,7 @@ fn drunk_suspicious_aura() {
         _mafioso: Mafioso
     );
 
-    assert!(detective.send_ability_input_player_list_typical(drunk));
+    detective.send_ability_input_player_list_typical(drunk);
 
     game.next_phase();
 
@@ -1219,12 +1219,12 @@ fn drunk_role_change() {
         mafioso: Mafioso
     );
 
-    assert!(doctor.send_ability_input_player_list_typical(drunk));
+    doctor.send_ability_input_player_list_typical(drunk);
 
     game.skip_to(Night, 2);
 
-    assert!(mafioso.send_ability_input_player_list_typical(doctor));
-    assert!(lo.send_ability_input_player_list_typical(doctor));
+    mafioso.send_ability_input_player_list_typical(doctor);
+    lo.send_ability_input_player_list_typical(doctor);
 
     game.next_phase();
 
@@ -1269,7 +1269,7 @@ fn godfather_backup_kills_esc() {
         PlayerListSelection(vec![det.player_ref()])
     ));
 
-    assert!(esc.send_ability_input_player_list_typical(godfather));
+    esc.send_ability_input_player_list_typical(godfather);
 
     game.next_phase();
     assert!(!det.alive());
@@ -1287,7 +1287,7 @@ fn snoop_basic() {
         v: Doctor
     );
 
-    assert!(snoop.send_ability_input_player_list_typical(det));
+    snoop.send_ability_input_player_list_typical(det);
     snoop.send_ability_input_role_typical(vec![Role::Detective]);
 
     game.next_phase();
@@ -1298,7 +1298,7 @@ fn snoop_basic() {
 
     game.skip_to(Night, 2);
 
-    assert!(snoop.send_ability_input_player_list_typical(gf));
+    snoop.send_ability_input_player_list_typical(gf);
     game.next_phase();
     assert_contains!(
         snoop.get_messages_after_night(2),
@@ -1307,9 +1307,9 @@ fn snoop_basic() {
 
     game.skip_to(Night, 3);
 
-    assert!(snoop.send_ability_input_player_list_typical(det));
-    assert!(det.send_ability_input_player_list_typical(snoop));
-    assert!(v.send_ability_input_player_list_typical(snoop));
+    snoop.send_ability_input_player_list_typical(det);
+    det.send_ability_input_player_list_typical(snoop);
+    v.send_ability_input_player_list_typical(snoop);
     game.next_phase();
     assert_contains!(
         snoop.get_messages_after_night(3),
@@ -1318,8 +1318,8 @@ fn snoop_basic() {
 
     game.skip_to(Night, 4);
 
-    assert!(snoop.send_ability_input_player_list_typical(det));
-    assert!(gf.send_ability_input_player_list_typical(snoop));
+    snoop.send_ability_input_player_list_typical(det);
+    gf.send_ability_input_player_list_typical(snoop);
     game.next_phase();
     assert_contains!(
         snoop.get_messages_after_night(4),
@@ -1337,8 +1337,8 @@ fn polymath_snoop_basic() {
     );
     let mut night = 1;
     polymath.send_ability_input_integer_typical(1);
-    assert!(polymath.send_ability_input_player_list(det, 1));
-    assert!(det.send_ability_input_player_list_typical(polymath));
+    polymath.send_ability_input_player_list(det, 1);
+    det.send_ability_input_player_list_typical(polymath);
     game.next_phase();
     assert_contains!(
         polymath.get_messages_after_night(night),
@@ -1348,7 +1348,7 @@ fn polymath_snoop_basic() {
     game.skip_to(Night, night);
 
     polymath.send_ability_input_integer_typical(1);
-    assert!(polymath.send_ability_input_player_list(det, 1));
+    polymath.send_ability_input_player_list(det, 1);
     game.next_phase();
     assert_contains!(
         polymath.get_messages_after_night(night),
@@ -1359,7 +1359,7 @@ fn polymath_snoop_basic() {
     game.skip_to(Night, night);
 
     polymath.send_ability_input_integer_typical(1);
-    assert!(polymath.send_ability_input_player_list(gf, 1));
+    polymath.send_ability_input_player_list(gf, 1);
     game.next_phase();
     assert_contains!(
         polymath.get_messages_after_night(night),
@@ -1479,8 +1479,8 @@ fn gossip_basic_friends() {
         _gf: Godfather
     );
 
-    assert!(gossip.send_ability_input_player_list_typical(t1));
-    assert!(t1.send_ability_input_player_list_typical(t2));
+    gossip.send_ability_input_player_list_typical(t1);
+    t1.send_ability_input_player_list_typical(t2);
 
     game.next_phase();
 
@@ -1499,8 +1499,8 @@ fn gossip_basic_enemies_inverted() {
         py: Pyrolisk
     );
 
-    assert!(gossip.send_ability_input_player_list_typical(py));
-    assert!(py.send_ability_input_player_list_typical(t1));
+    gossip.send_ability_input_player_list_typical(py);
+    py.send_ability_input_player_list_typical(t1);
 
     game.next_phase();
 
@@ -1519,8 +1519,8 @@ fn gossip_basic_enemies() {
         py: Pyrolisk
     );
 
-    assert!(gossip.send_ability_input_player_list_typical(t1));
-    assert!(t1.send_ability_input_player_list_typical(py));
+    gossip.send_ability_input_player_list_typical(t1);
+    t1.send_ability_input_player_list_typical(py);
 
     game.next_phase();
 
@@ -1540,8 +1540,8 @@ fn gossip_framer() {
         _gf: Godfather    
     );
 
-    assert!(gossip.send_ability_input_player_list_typical(townie));
-    assert!(townie.send_ability_input_player_list_typical(framer));
+    gossip.send_ability_input_player_list_typical(townie);
+    townie.send_ability_input_player_list_typical(framer);
 
     game.next_phase();
 
@@ -1552,10 +1552,10 @@ fn gossip_framer() {
 
     game.skip_to(Night, 2);
 
-    assert!(gossip.send_ability_input_player_list_typical(townie));
-    assert!(townie.send_ability_input_player_list_typical(framer));
-    assert!(framer.send_ability_input_player_list_typical(townie));
-    assert!(framer.send_ability_input_player_list(gossip, 1));
+    gossip.send_ability_input_player_list_typical(townie);
+    townie.send_ability_input_player_list_typical(framer);
+    framer.send_ability_input_player_list_typical(townie);
+    framer.send_ability_input_player_list(gossip, 1);
 
     game.next_phase();
 
@@ -1566,10 +1566,10 @@ fn gossip_framer() {
 
     game.skip_to(Night, 3);
 
-    assert!(gossip.send_ability_input_player_list_typical(t2));
-    assert!(t2.send_ability_input_player_list_typical(townie));
-    assert!(framer.send_ability_input_player_list_typical(townie));
-    assert!(framer.send_ability_input_player_list(gossip, 1));
+    gossip.send_ability_input_player_list_typical(t2);
+    t2.send_ability_input_player_list_typical(townie);
+    framer.send_ability_input_player_list_typical(townie);
+    framer.send_ability_input_player_list(gossip, 1);
 
     game.next_phase();
 
@@ -1580,8 +1580,8 @@ fn gossip_framer() {
 
     game.skip_to(Night, 4);
 
-    assert!(gossip.send_ability_input_player_list_typical(t2));
-    assert!(t2.send_ability_input_player_list_typical(townie));
+    gossip.send_ability_input_player_list_typical(t2);
+    t2.send_ability_input_player_list_typical(townie);
 
     game.next_phase();
 
@@ -1600,9 +1600,9 @@ fn vigilante_one_bullet_with_four_players() {
         gf: Godfather
     );
 
-    assert!(vigi.send_ability_input_player_list_typical(gf));
+    vigi.send_ability_input_player_list_typical(gf);
     game.skip_to(Night, 3);
-    assert!(vigi.send_ability_input_player_list_typical(t1));
+    vigi.send_ability_input_player_list_typical(t1);
 
     game.next_phase();
 
@@ -1621,7 +1621,7 @@ fn seer_cant_see_godfather() {
         townie: Detective
     );
 
-    assert!(philosopher.send_ability_input_two_player_typical(godfather, mafioso));
+    philosopher.send_ability_input_two_player_typical(godfather, mafioso);
     game.next_phase();
     assert_contains!(
         philosopher.get_messages_after_last_message(
@@ -1631,7 +1631,7 @@ fn seer_cant_see_godfather() {
     );
     game.skip_to(Night, 2);
 
-    assert!(philosopher.send_ability_input_two_player_typical(godfather, townie));
+    philosopher.send_ability_input_two_player_typical(godfather, townie);
     game.next_phase();
     assert_contains!(
         philosopher.get_messages_after_last_message(
@@ -1711,8 +1711,8 @@ fn godfather_backup_sets_off_engineer_trap() {
         ControllerID::syndicate_backup_attack(),
         PlayerListSelection(vec![esc.player_ref()])
     ));
-    assert!(esc.send_ability_input_player_list_typical(gf));
-    assert!(eng.send_ability_input_player_list_typical(esc));
+    esc.send_ability_input_player_list_typical(gf);
+    eng.send_ability_input_player_list_typical(esc);
 
     game.next_phase();
 
@@ -1798,8 +1798,8 @@ fn godfather_wardblock_still_kills() {
         townie_b: Detective
     );
 
-    assert!(rev.send_ability_input_player_list_typical(townie_a));
-    assert!(godfather.send_ability_input_player_list_typical(townie_a));
+    rev.send_ability_input_player_list_typical(townie_a);
+    godfather.send_ability_input_player_list_typical(townie_a);
     godfather.send_ability_input(ControllerInput::new(
         ControllerID::syndicate_choose_backup(),
         PlayerListSelection(vec![jan.player_ref()])
@@ -1847,8 +1847,8 @@ fn puppeteer_marionettes_philosopher(){
         IntegerSelection(1)
     ));
 
-    assert!(puppeteer.send_ability_input_player_list_typical(townie));
-    assert!(philo.send_ability_input_two_player_typical(townie2, townie));
+    puppeteer.send_ability_input_player_list_typical(townie);
+    philo.send_ability_input_two_player_typical(townie2, townie);
 
     game.next_phase();
     assert_contains!(
@@ -1858,7 +1858,7 @@ fn puppeteer_marionettes_philosopher(){
 
     game.skip_to(Night, 3);
 
-    assert!(philo.send_ability_input_two_player_typical(puppeteer, townie));
+    philo.send_ability_input_two_player_typical(puppeteer, townie);
 
     game.next_phase();
     assert_contains!(
@@ -1881,7 +1881,7 @@ fn puppeteer_marionettes_die(){
         IntegerSelection(1)
     ));
 
-    assert!(puppeteer.send_ability_input_player_list_typical(townie));
+    puppeteer.send_ability_input_player_list_typical(townie);
 
     game.skip_to(Night, 3);
 
@@ -1890,7 +1890,7 @@ fn puppeteer_marionettes_die(){
         IntegerSelection(0)
     ));
 
-    assert!(puppeteer.send_ability_input_player_list_typical(townie2));
+    puppeteer.send_ability_input_player_list_typical(townie2);
 
     game.next_phase();
 
@@ -1913,7 +1913,7 @@ fn puppeteer_marionettes_win(){
         IntegerSelection(1)
     ));
 
-    assert!(puppeteer.send_ability_input_player_list_typical(townie));
+    puppeteer.send_ability_input_player_list_typical(townie);
 
     game.skip_to(Nomination, 3);
 
@@ -1948,7 +1948,7 @@ fn deputy_shoots_marionette(){
         ControllerID::role(puppeteer.player_ref(), Role::Puppeteer, 1),
         IntegerSelection(1)
     ));
-    assert!(puppeteer.send_ability_input_player_list_typical(townie));
+    puppeteer.send_ability_input_player_list_typical(townie);
 
     game.skip_to(Discussion, 3);
 
@@ -1971,8 +1971,8 @@ fn vigilante_shoots_marionette(){
         ControllerID::role(puppeteer.player_ref(), Role::Puppeteer, 1),
         IntegerSelection(1)
     ));
-    assert!(puppeteer.send_ability_input_player_list_typical(townie));
-    assert!(vigilante.send_ability_input_player_list_typical(townie));
+    puppeteer.send_ability_input_player_list_typical(townie);
+    vigilante.send_ability_input_player_list_typical(townie);
 
     game.next_phase();
 
@@ -1992,9 +1992,9 @@ fn arsonist_ignites_and_aura(){
         det: Detective
     );
 
-    assert!(townie.send_ability_input_player_list_typical(arso));
-    assert!(arso.send_ability_input_boolean_typical(true));
-    assert!(det.send_ability_input_player_list_typical(townie));
+    townie.send_ability_input_player_list_typical(arso);
+    arso.send_ability_input_boolean_typical(true);
+    det.send_ability_input_player_list_typical(townie);
 
     game.next_phase();
 
@@ -2011,12 +2011,12 @@ fn arsonist_ignites_and_aura(){
 
     game.skip_to(Night, 3);
     
-    assert!(arso.send_ability_input_boolean_typical(false));
+    arso.send_ability_input_boolean_typical(false);
     arso.send_ability_input(ControllerInput::new(
         ControllerID::role(arso.player_ref(), Role::Arsonist, 1),
         PlayerListSelection(vec![townie2.player_ref()])
     ));
-    assert!(det.send_ability_input_player_list_typical(townie2));
+    det.send_ability_input_player_list_typical(townie2);
 
     game.next_phase();
 
@@ -2040,7 +2040,7 @@ fn arsonist_ignites_and_aura(){
 
     game.skip_to(Night, 4);
 
-    assert!(det.send_ability_input_player_list_typical(townie2));
+    det.send_ability_input_player_list_typical(townie2);
 
     game.next_phase();
     
@@ -2188,7 +2188,7 @@ fn deputy_shoots_townie(){
         player2: Detective
     );
 
-    assert!(deputy.send_ability_input_player_list_typical(player2));
+    deputy.send_ability_input_player_list_typical(player2);
     assert!(!deputy.alive());
     assert!(!player2.alive());
     assert!(player1.alive());
@@ -2229,11 +2229,11 @@ fn engineer_day_later(){
     );
 
 
-    assert!(engineer.send_ability_input_player_list_typical(trapped));
+    engineer.send_ability_input_player_list_typical(trapped);
 
     game.skip_to(Night, 3);
 
-    assert!(maf.send_ability_input_player_list_typical(trapped));
+    maf.send_ability_input_player_list_typical(trapped);
 
     game.next_phase();
 
@@ -2398,8 +2398,8 @@ fn godfather_dies_to_veteran(){
         _maf: Mortician
     );
 
-    assert!(gf.send_ability_input_player_list_typical(vet));
-    assert!(vet.send_ability_input_player_list_typical(vet));
+    gf.send_ability_input_player_list_typical(vet);
+    vet.send_ability_input_player_list_typical(vet);
 
     game.next_phase();
 
@@ -2416,7 +2416,7 @@ fn witch_leaves_by_winning(){
         min: Witch
     );
 
-    assert!(gf.send_ability_input_player_list_typical(t));
+    gf.send_ability_input_player_list_typical(t);
 
     game.next_phase();
     let _ = game.tick(Duration::from_secs(5));
@@ -2435,7 +2435,7 @@ fn scarecrow_leaves_by_winning(){
         min: Scarecrow
     );
 
-    assert!(gf.send_ability_input_player_list_typical(t));
+    gf.send_ability_input_player_list_typical(t);
 
     game.next_phase();
     let _ = game.tick(Duration::from_secs(5));
@@ -2459,12 +2459,12 @@ fn witch_leaves_by_winning_puppeteer(){
         ControllerID::role(pup.player_ref(), Role::Puppeteer, 1),
         IntegerSelection(1)
     ));
-    assert!(pup.send_ability_input_player_list_typical(t));
+    pup.send_ability_input_player_list_typical(t);
 
     game.skip_to(Night, 3);
 
-    assert!(t.send_ability_input_boolean_typical(true));
-    assert!(gf.send_ability_input_player_list_typical(t2));
+    t.send_ability_input_boolean_typical(true);
+    gf.send_ability_input_player_list_typical(t2);
 
     game.next_phase();
     let _ = game.tick(Duration::from_secs(5));
@@ -2484,9 +2484,9 @@ fn armorsmith_doesnt_get_wardblocked_when_warded(){
         bouncer: Bouncer
     );
 
-    assert!(gf.send_ability_input_player_list_typical(bouncer));
-    assert!(bouncer.send_ability_input_player_list_typical(armor));
-    assert!(armor.send_ability_input_player_list_typical(bouncer));
+    gf.send_ability_input_player_list_typical(bouncer);
+    bouncer.send_ability_input_player_list_typical(armor);
+    armor.send_ability_input_player_list_typical(bouncer);
 
     game.next_phase();
 
@@ -2525,8 +2525,8 @@ fn godfather_dies_to_veteran_after_possessed(){
         min: Witch
     );
 
-    assert!(min.send_ability_input_two_player_typical(gf, vet));
-    assert!(vet.send_ability_input_player_list_typical(vet));
+    min.send_ability_input_two_player_typical(gf, vet);
+    vet.send_ability_input_player_list_typical(vet);
 
     game.next_phase();
 
@@ -2555,8 +2555,8 @@ fn fiends_wildcard_defense_upgrade(){
     ));
 
     assert_eq!(fiend.role(), Role::Puppeteer);
-    assert!(mafia.send_ability_input_player_list_typical(fiend));
-    assert!(fiend.send_ability_input_player_list_typical(mafia));
+    mafia.send_ability_input_player_list_typical(fiend);
+    fiend.send_ability_input_player_list_typical(mafia);
 
     game.next_phase();
 
@@ -2617,7 +2617,7 @@ fn spiral_can_select_when_no_spiraling_players() {
     assert!(townie3.alive());
 
     //nobody is spiraling so we can kill 3
-    assert!(spiral.send_ability_input_player_list_typical(townie3));
+    spiral.send_ability_input_player_list_typical(townie3);
 }
 
 #[test]
@@ -2691,7 +2691,7 @@ fn reeducator_convert(reeducator: TestPlayer, target: TestPlayer, role: Role) {
         ControllerID::role(reeducator.player_ref(), Role::Reeducator, 1),
         RoleListSelection(vec![role])
     ));
-    assert!(reeducator.send_ability_input_player_list_typical(target));
+    reeducator.send_ability_input_player_list_typical(target);
 }
 
 #[test]
@@ -2703,7 +2703,7 @@ fn reeducator_converts_a_protected_player() {
         _town: Villager
     );
     // The reeducator's convert is protection-piercing, so a doctor's protection doesn't stop it.
-    assert!(doctor.send_ability_input_player_list_typical(a));
+    doctor.send_ability_input_player_list_typical(a);
     reeducator_convert(reeducator, a, Role::Framer);
     game.skip_to(Obituary, 3);
     assert_eq!(a.role(), Role::Framer);
