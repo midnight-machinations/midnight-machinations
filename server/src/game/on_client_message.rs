@@ -10,7 +10,7 @@ use super::{
     game_conclusion::GameConclusion,
     player::PlayerReference,
     role::RoleState,
-    spectator::spectator_pointer::SpectatorPointer, Game
+    spectator::spectator_pointer::SpectatorPointer, Game, GameOverReason
 };
 
 
@@ -121,7 +121,7 @@ impl Game {
 
                 let conclusions = GameConclusion::get_premature_conclusions(self);
 
-                OnGameEnding::new(conclusions).as_invokable().invoke(self);
+                OnGameEnding::new(conclusions, GameOverReason::Draw).as_invokable().invoke(self);
             }
             ToServerPacket::HostForceSkipPhase { fast_forward } => {
                 if !is_host {return Ok(GameClientMessageResult::None)}

@@ -13,7 +13,7 @@ use mafia_server::{
         modifiers::ModifierID,
         phase::{PhaseState, PhaseStateMachine, PhaseType},
         role::Role,
-        Game,
+        Game, GameOverReason,
     },
     packet::ToServerPacket,
     vec_set::vec_set,
@@ -44,7 +44,7 @@ fn saved(game: &Game, player: PlayerReference) -> Option<String> {
 }
 
 fn end_game(game: &mut Game) {
-    OnGameEnding::new(vec_set![GameConclusion::Draw]).as_invokable().invoke(game);
+    OnGameEnding::new(vec_set![GameConclusion::Draw], GameOverReason::Draw).as_invokable().invoke(game);
 }
 
 /// Everything sent after the game over message, as (phase type, day) headers and (sender index, text) entries
@@ -184,6 +184,9 @@ fn confessionals_are_revealed_when_the_game_reaches_the_max_day() {
     assert_eq!(game.day_number(), u8::MAX);
 
     let _ = game.tick(std::time::Duration::ZERO);
+    assert_eq!(game.current_phase().phase(), PhaseType::Recess);
+    assert_eq!(game.day_number(), u8::MAX);
+    assert!(!game.ticking, "the game should stop ticking once it reaches the max day");
     assert_eq!(revealed_after_game_over(game, a), vec![
         Revealed::Header(PhaseType::Briefing, 1),
         Revealed::Entry(a.index(), "first".to_string()),

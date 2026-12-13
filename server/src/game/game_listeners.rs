@@ -7,7 +7,7 @@ use super::{
     chat::{ChatGroup, ChatMessageVariant},
     components::{confessionals::Confessionals, synopsis::SynopsisTracker},
     phase::{PhaseState, PhaseStateMachine},
-    Game, GameOverReason
+    Game
 };
 
 //Event listerner functions for game defined here
@@ -25,7 +25,7 @@ impl Game{
         PhaseStateMachine::next_phase(self, Some(PhaseState::Recess));
         self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { synopsis });
         Confessionals::reveal(self);
-        self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::Draw });
+        self.send_packet_to_all(ToClientPacket::GameOver{ reason: event.reason });
         
         self.ticking = false;
     }

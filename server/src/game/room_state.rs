@@ -1,10 +1,6 @@
 use std::time::Duration;
 use super::event::on_tick::OnTick;
 use crate::client_connection::ClientConnection;
-use crate::game::chat::ChatGroup;
-use crate::game::chat::ChatMessageVariant;
-use crate::game::components::confessionals::Confessionals;
-use crate::game::components::synopsis::SynopsisTracker;
 use crate::game::event::on_game_ending::OnGameEnding;
 use crate::game::event::AsInvokable as _;
 use crate::game::event::Invokable as _;
@@ -35,16 +31,9 @@ impl RoomState for Game {
         }
 
         if let Some(conclusions) = GameConclusion::game_is_over_game(self) {
-            OnGameEnding::new(conclusions).as_invokable().invoke(self);
-        }
-
-        if self.phase_machine.day_number == u8::MAX {
-            self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { 
-                synopsis: SynopsisTracker::get(self, vec_set![GameConclusion::Draw])
-            });
-            Confessionals::reveal(self);
-            self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::ReachedMaxDay });
-            self.ticking = false;
+            OnGameEnding::new(conclusions, GameOverReason::Draw).as_invokable().invoke(self);
+        } else if self.phase_machine.day_number == u8::MAX {
+            OnGameEnding::new(vec_set![GameConclusion::Draw], GameOverReason::ReachedMaxDay).as_invokable().invoke(self);
             return RoomTickResult { close_room: !self.is_any_client_connected() };
         }
 
