@@ -101,12 +101,14 @@ impl AbilityTrait for Blowpipe {
             OnMidnightPriority::TopPriority => {
                 let Some(holder) = self.holder else {return};
 
+                // The blowpipe poisons at Poison priority.
+                // Queued even without a target: possession can add the blowpipe's visit later
+                QueuedAttacks::queue(midnight_variables, holder, VisitTag::Blowpipe, AttackEffect::Ability);
+
                 let Some(PlayerListSelection(gun_target)) = ControllerID::BlowpipeShoot.get_player_list_selection(game) else {return};
                 let Some(gun_target) = gun_target.first() else {return};
 
                 Visits::add_visit(midnight_variables, Self::visit(holder, *gun_target));
-                // The blowpipe poisons at Poison priority
-                QueuedAttacks::queue(midnight_variables, holder, VisitTag::Blowpipe, AttackEffect::Ability);
             }
             OnMidnightPriority::Poison => {
                 for (attacker, target) in Visits::into_iter(midnight_variables)

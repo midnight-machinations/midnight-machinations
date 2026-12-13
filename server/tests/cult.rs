@@ -1234,3 +1234,23 @@ fn troublemaker_resets_role_when_both_visits_land_on_one_player() {
     assert_eq!(b.role(), Role::Villager);
     assert_eq!(*b.win_condition(), Role::Villager.default_state().default_win_condition());
 }
+
+#[test]
+fn engineer_trap_kills_possessed_blowpipe_holder_without_target() {
+    kit::scenario!(game in Night 2 where
+        apostle: Apostle,
+        eng: Engineer,
+        target: Villager,
+        witch: Witch
+    );
+
+    // The holder picks no blowpipe target; possession gives the blowpipe a visit to the trapped player
+    assert_eq!(Blowpipe::holder(&game), Some(apostle.player_ref()));
+    assert!(eng.send_ability_input_player_list_typical(target));
+    assert!(witch.send_ability_input_two_player_typical(apostle, target));
+
+    game.next_phase();
+
+    assert!(!apostle.alive());
+    assert!(eng.alive());
+}
