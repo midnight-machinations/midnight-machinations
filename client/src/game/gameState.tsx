@@ -82,7 +82,6 @@ export function createPlayerGameState(): PlayerGameState {
         myIndex: 0,
         
         myRole: "detective" as Role,
-        roleStates: new ListMap<Role, RoleState>(),
         abilityStates: new ListMap<AbilityID, RoleState>([],(a,b)=>abilityIdToString(a) === abilityIdToString(b)),
 
         savedControllers: [],
