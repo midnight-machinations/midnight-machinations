@@ -379,6 +379,12 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "game")
                 GAME_MANAGER.state.timeLeftMs = packet.secondsLeft!==null?(packet.secondsLeft * 1000):null;
         break;
+        case "gamePaused":
+            if(GAME_MANAGER.state.stateType === "game"){
+                GAME_MANAGER.state.paused = packet.paused;
+                GAME_MANAGER.state.pauseAllowsSpeech = packet.allowSpeech;
+            }
+        break;
         case "playerAlive":
             if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.players = GAME_MANAGER.state.players.map((player, i) => {

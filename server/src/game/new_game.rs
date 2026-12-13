@@ -88,6 +88,8 @@ impl Game{
                 assignments: assignments.clone(),
                 ticking: true,
                 game_over_reason: None,
+                paused: false,
+                pause_allows_speech: false,
                 rng: rng.clone(),
                 spectators: spectators.clone().into_iter().map(Spectator::new).collect(),
                 spectator_chat_messages: Vec::new(),

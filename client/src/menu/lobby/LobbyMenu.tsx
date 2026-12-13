@@ -148,7 +148,9 @@ function LobbyMenuSettings(props: Readonly<{
                 GAME_MANAGER.sendModifierSettingsPacket(new ListMap(gameMode.modifierSettings));
             }}
         />
-        <RoomVoiceSetting/>
+        <section className="chat-menu-colors selector-section">
+            <RoomVoiceSetting/>
+        </section>
         <div className="lobby-settings">
             <PhaseTimesSelector 
                 disabled={!props.isHost}

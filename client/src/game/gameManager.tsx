@@ -609,6 +609,19 @@ export function createGameManager(): GameManager {
             })
         },
 
+        sendHostSetPaused(paused) {
+            this.server.sendPacket({
+                type: "hostSetPaused",
+                paused
+            })
+        },
+        sendHostSetPauseAllowsSpeech(allowed) {
+            this.server.sendPacket({
+                type: "hostSetPauseAllowsSpeech",
+                allowed
+            })
+        },
+
         messageListener(serverMessage) {
             messageListener(serverMessage);
         },
@@ -616,6 +629,7 @@ export function createGameManager(): GameManager {
         tick(timePassedMs) {
             if (gameManager.state.stateType !== "game") {return}
             if (!gameManager.state.ticking) return;
+            if (gameManager.state.paused) return;
             if(gameManager.state.timeLeftMs === null) {return}
 
             const newTimeLeft = gameManager.state.timeLeftMs - timePassedMs;

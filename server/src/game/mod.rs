@@ -24,6 +24,7 @@ pub mod new_game;
 pub mod abilities_component;
 pub mod abilities;
 pub mod prelude;
+pub mod pause;
 
 use std::collections::VecDeque;
 use std::time::Instant;
@@ -111,6 +112,10 @@ pub struct Game {
     pub ticking: bool,
     /// Why the game ended. Set when it ends, so clients that join afterwards get the same reason.
     pub game_over_reason: Option<GameOverReason>,
+    /// Whether the host has paused the game. See [`Game::set_paused`].
+    paused: bool,
+    /// Whether players may talk while the game is paused. See [`Game::set_pause_allows_speech`].
+    pause_allows_speech: bool,
     pub rng: SmallRng,
     
     
@@ -291,6 +296,19 @@ impl Game {
 
     pub fn day_number(&self) -> u8 {
         self.phase_machine.day_number
+    }
+
+    /// Time left in the current phase, or `None` if the phase has no time limit.
+    pub fn phase_time_remaining(&self) -> Option<std::time::Duration> {
+        self.phase_machine.time_remaining
+    }
+
+    /// The packet that tells clients how much time is left in the current phase.
+    pub fn phase_time_left_packet(&self) -> ToClientPacket {
+        ToClientPacket::PhaseTimeLeft {
+            seconds_left: self.phase_time_remaining()
+                .map(|o|o.as_secs().try_into().expect("Phase time should be below 18 hours"))
+        }
     }
 
     pub fn add_message_to_chat_group(&mut self, group: ChatGroup, variant: ChatMessageVariant){
