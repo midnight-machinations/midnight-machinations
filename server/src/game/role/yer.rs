@@ -63,6 +63,8 @@ impl RoleStateTrait for Yer {
                 actor_ref.set_night_grave_role(midnight_variables, Some(fake_role));
                 
                 //convert & kill stuff
+                // Deliberately not an educate for now (#986): the target gets a non-default Yer state and keeps
+                // their insider groups, so the Insomniac doesn't react to it.
                 target_ref.set_win_condition(
                     game,
                     WinCondition::new_loyalist(crate::game::game_conclusion::GameConclusion::Fiends)

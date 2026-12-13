@@ -1,8 +1,8 @@
 use serde::Serialize;
 use crate::game::prelude::*;
 
-/// The first time an insomniac would get a cult role, they get a random town role instead.
-/// See `RoleChanges::change_role`.
+/// The first time an insomniac would be educated into a cult role, they get a random town role instead.
+/// Other role changes (Tailor, Employer, Yer...) don't count. See `RoleChanges::educate`.
 #[derive(Clone, Debug, Default, Serialize)]
 pub struct Insomniac;
 

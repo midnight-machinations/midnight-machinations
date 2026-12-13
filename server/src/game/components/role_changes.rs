@@ -46,9 +46,14 @@ impl RoleChanges {
         candidates.choose(&mut game.rng).copied().unwrap_or(Role::Villager)
     }
 
-    /// Changes the target's role, win condition and insider groups at the end of the night.
-    /// - Fails, returning false, if `attack_power` can't pierce the target's night defense.
+    /// Educates the target at the end of the night (see the Educate wiki article): their role changes to `new_role` with
+    /// a new role state, and their win condition and insider groups are reset to that role's defaults.
+    /// - Fails, returning false, if `attack_power` can't pierce the target's night defense. Educating is usually
+    ///   armor-piercing; pass a stronger attack power only for abilities whose wiki page says so.
     /// - An insomniac who would get a cult role gets a random town role instead.
+    ///
+    /// Abilities that change a role but not the win condition and insider groups (Tailor, Employer, Outfitter, Yer...)
+    /// don't educate, and the Insomniac doesn't react to them.
     pub fn educate(
         game: &mut Game,
         midnight_variables: &mut OnMidnightFold,
@@ -60,14 +65,26 @@ impl RoleChanges {
             return false;
         }
 
+        let new_state = Self::educated_role_state(game, target, new_role);
+        target.set_role_win_con_insider_group_midnight(game, midnight_variables, new_state);
+        true
+    }
+
+    /// Educates the target right away, for abilities that happen outside of the end of the night.
+    /// Defense doesn't apply. Otherwise the same as [`RoleChanges::educate`].
+    pub fn educate_instantly(game: &mut Game, target: PlayerReference, new_role: Role) {
+        let new_state = Self::educated_role_state(game, target, new_role);
+        target.set_role_win_con_insider_group(game, new_state);
+    }
+
+    /// The role state an educated player gets: a new state of `new_role`, or of a random town common role
+    /// for an insomniac who would get a cult role.
+    fn educated_role_state(game: &mut Game, target: PlayerReference, new_role: Role) -> RoleState {
         let new_role = if target.role(game) == Role::Insomniac && RoleSet::Cult.get_roles().contains(&new_role) {
             Self::random_town_common_role(game, Role::Insomniac)
         } else {
             new_role
         };
-
-        let new_state = new_role.new_state(game);
-        target.set_role_win_con_insider_group_midnight(game, midnight_variables, new_state);
-        true
+        new_role.new_state(game)
     }
 }
