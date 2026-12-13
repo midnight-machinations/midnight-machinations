@@ -558,17 +558,7 @@ export default function messageListener(packet: ToClientPacket){
         case "gameOver":
             if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.ticking = false;
-                switch(packet.reason) {
-                    case "reachedMaxDay":
-                    case "draw":
-                        console.log("Game ended! (naturally)");
-                    break;
-                    default:
-                        // alert("Game ended for an unknown reason!");
-                        console.error(`${packet.type} message response not implemented: ${packet.reason}`);
-                        console.error(packet);
-                    break;
-                }
+                console.log(`Game ended! (${packet.reason})`);
             }
         break;
         default:

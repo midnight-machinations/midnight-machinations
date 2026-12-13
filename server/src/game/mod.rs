@@ -110,6 +110,8 @@ pub struct Game {
     
     /// Whether the game is still updating phase times
     pub ticking: bool,
+    /// Why the game ended. Set when it ends, so clients that join afterwards get the same reason.
+    pub game_over_reason: Option<GameOverReason>,
     /// Whether the host has paused the game. See [`Game::set_paused`].
     paused: bool,
     /// Whether players may talk while the game is paused. See [`Game::set_pause_allows_speech`].
@@ -159,12 +161,14 @@ pub enum RejectStartReason {
     PlayerDisconnected
 }
 
-#[derive(Serialize, Debug, Clone, Copy)]
+/// Why the game ended, sent to clients in [`ToClientPacket::GameOver`](crate::packet::ToClientPacket::GameOver)
+#[derive(Serialize, Debug, Clone, Copy, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub enum GameOverReason {
+    /// The game lasted until the last day the day counter allows, and ended in a draw
     ReachedMaxDay,
-    Winner,
-    Draw
+    /// The game ended normally, or the host ended it
+    Concluded
 }
 
 type Assignments = VecMap<PlayerReference, OutlineAssignment>;
