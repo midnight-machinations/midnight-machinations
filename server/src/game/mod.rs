@@ -25,7 +25,6 @@ pub mod abilities_component;
 pub mod abilities;
 pub mod prelude;
 pub mod pause;
-pub mod phase_time_left;
 
 use std::collections::VecDeque;
 use std::time::Instant;
@@ -298,6 +297,14 @@ impl Game {
     /// Time left in the current phase, or `None` if the phase has no time limit.
     pub fn phase_time_remaining(&self) -> Option<std::time::Duration> {
         self.phase_machine.time_remaining
+    }
+
+    /// The packet that tells clients how much time is left in the current phase.
+    pub fn phase_time_left_packet(&self) -> ToClientPacket {
+        ToClientPacket::PhaseTimeLeft {
+            seconds_left: self.phase_time_remaining()
+                .map(|o|o.as_secs().try_into().expect("Phase time should be below 18 hours"))
+        }
     }
 
     pub fn add_message_to_chat_group(&mut self, group: ChatGroup, variant: ChatMessageVariant){
