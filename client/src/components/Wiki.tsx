@@ -426,7 +426,7 @@ export function partitionWikiPages(
         }
         
         if ([
-            "standard/backup", "standard/block", "standard/convert", "standard/douse", "standard/forged",
+            "standard/backup", "standard/block", "standard/convert", "standard/douse", "standard/educate", "standard/forged",
             "standard/frame", "standard/haunt", "standard/hypnotize", "standard/interview", "standard/detain",
             "standard/marionette", "standard/obscured", "standard/possess", 
             "standard/guard", "standard/fragileVest", "standard/rampage", "standard/report", "standard/roleblock", "standard/silenced",
