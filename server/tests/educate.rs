@@ -12,7 +12,7 @@ fn reeducator_convert(reeducator: kit::player::TestPlayer, target: kit::player::
         ControllerID::role(reeducator.player_ref(), Role::Reeducator, 1),
         RoleListSelection(vec![role])
     ));
-    reeducator.send_ability_input_player_list_typical(target);
+    assert!(reeducator.send_ability_input_player_list_typical(target));
 }
 
 #[test]
@@ -90,7 +90,7 @@ fn priest_educates_syndicate_out_of_their_insider_group() {
     );
     assert!(InsiderGroupID::Mafia.contains_player(&game, informant.player_ref()));
 
-    priest.send_ability_input_player_list_typical(informant);
+    assert!(priest.send_ability_input_player_list_typical(informant));
     game.next_phase();
 
     assert!(RoleSet::TownCommon.get_roles().contains(&informant.role()));

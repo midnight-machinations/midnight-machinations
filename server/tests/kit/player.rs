@@ -52,49 +52,54 @@ impl TestPlayer {
         ))
     }
 
-    pub fn send_ability_input_unit_typical(&self) {
+    pub fn send_ability_input_unit_typical(&self)->bool{
         self.send_ability_input(
             ControllerInput::new(
                 ControllerID::role(self.player_ref(), self.role(), 0),
                 UnitSelection
             )
         );
+        true
     }
 
-    pub fn send_ability_input_two_player_typical(&self, a: TestPlayer, b: TestPlayer) {
+    pub fn send_ability_input_two_player_typical(&self, a: TestPlayer, b: TestPlayer)->bool{
         self.send_ability_input(
             ControllerInput::new(
                 ControllerID::role(self.player_ref(), self.role(), 0),
                 TwoPlayerOptionSelection(Some((a.player_ref(), b.player_ref())))
             )
         );
+        true
     }
 
-    pub fn send_ability_input_player_list_typical(&self, selection: impl Into<Vec<TestPlayer>>) {
+    pub fn send_ability_input_player_list_typical(&self, selection: impl Into<Vec<TestPlayer>>)->bool{
         self.send_ability_input(
             ControllerInput::new(
                 ControllerID::role(self.player_ref(), self.role(), 0),
                 PlayerListSelection(selection.into().iter().map(TestPlayer::player_ref).collect())
             )
         );
+        true
     }
 
-    pub fn send_ability_input_boolean_typical(&self, selection: bool) {
+    pub fn send_ability_input_boolean_typical(&self, selection: bool)->bool{
         self.send_ability_input(
             ControllerInput::new(
                 ControllerID::role(self.player_ref(), self.role(), 0),
                 BooleanSelection(selection)
             )
         );
+        true
     }
 
-    pub fn send_ability_input_player_list(&self, selection: impl Into<Vec<TestPlayer>>, id: RoleControllerID) {
+    pub fn send_ability_input_player_list(&self, selection: impl Into<Vec<TestPlayer>>, id: RoleControllerID)->bool{
         self.send_ability_input(
             ControllerInput::new(
                 ControllerID::role(self.player_ref(), self.role(), id),
                 PlayerListSelection(selection.into().iter().map(|p| p.player_ref()).collect())
             )
         );
+        true
     }
 
     pub fn vote_for_player(&self, target: impl Into<Option<TestPlayer>>) {
