@@ -7,9 +7,9 @@ use kit::player::TestPlayer;
 use mafia_server::{
     game::{
         chat::ChatMessageVariant,
-        controllers::ControllerID,
+        controllers::{ControllerID, ControllerInput, PlayerListSelection, StringSelection, UnitSelection},
         phase::PhaseType,
-        role::Role,
+        role::{Role, RoleState},
         Game,
     },
     packet::{ToClientPacket, ToServerPacket},
@@ -195,4 +195,76 @@ fn ending_the_game_clears_the_pause() {
     // Pausing a finished game does nothing.
     set_paused(&mut game, &sender, &host, true);
     assert!(!game.is_paused());
+}
+
+fn whisper(from: TestPlayer, to: TestPlayer, text: &str) {
+    from.send_ability_input(ControllerInput::new(
+        ControllerID::Whisper { player: from.player_ref() },
+        StringSelection(text.to_owned())
+    ));
+    from.send_ability_input(ControllerInput::new(
+        ControllerID::WhisperToPlayer { player: from.player_ref() },
+        PlayerListSelection::one(Some(to.player_ref()))
+    ));
+    from.send_ability_input(ControllerInput::new(
+        ControllerID::SendWhisper { player: from.player_ref() },
+        UnitSelection
+    ));
+}
+
+fn whispers_received(player: TestPlayer, text: &str) -> usize {
+    player.get_messages().iter()
+        .filter(|m| matches!(m, ChatMessageVariant::Whisper { text: t, .. } if t == text))
+        .count()
+}
+
+#[test]
+fn whispers_muted_while_paused_unless_speech_allowed() {
+    kit::scenario!(game in Discussion 2 where
+        det: Detective,
+        _maf: Mafioso,
+        town: Detective
+    );
+    let (sender, host) = join_host(&mut game);
+
+    set_paused(&mut game, &sender, &host, true);
+    whisper(det, town, "muted whisper");
+    assert_eq!(whispers_received(town, "muted whisper"), 0);
+
+    let _ = game.on_client_message(&sender, host.id, ToServerPacket::HostSetPauseAllowsSpeech { allowed: true });
+    whisper(det, town, "allowed whisper");
+    assert_eq!(whispers_received(town, "allowed whisper"), 1);
+}
+
+#[test]
+fn hypnotist_options_ignored_while_paused() {
+    kit::scenario!(game in Night 1 where
+        hyp: Hypnotist,
+        _det: Detective,
+        _town: Detective
+    );
+    let (sender, host) = join_host(&mut game);
+    let set_roleblock = |game: &mut Game, roleblock: bool| {
+        let _ = game.on_player_message(0, hyp.player_ref(), ToServerPacket::SetConsortOptions {
+            roleblock,
+            you_were_roleblocked_message: true,
+            you_survived_attack_message: false,
+            you_were_guarded_message: false,
+            you_were_transported_message: false,
+            you_were_possessed_message: false,
+            you_were_wardblocked_message: false,
+        });
+    };
+    let roleblock = |hyp: TestPlayer| match hyp.role_state() {
+        RoleState::Hypnotist(h) => h.roleblock,
+        other => panic!("expected Hypnotist, got {other:?}"),
+    };
+
+    set_paused(&mut game, &sender, &host, true);
+    set_roleblock(&mut game, false);
+    assert!(roleblock(hyp), "options should be ignored while paused");
+
+    set_paused(&mut game, &sender, &host, false);
+    set_roleblock(&mut game, false);
+    assert!(!roleblock(hyp));
 }
