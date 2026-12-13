@@ -427,11 +427,11 @@ export function partitionWikiPages(
         }
         
         if ([
-            "standard/backup", "standard/block", "standard/convert", "standard/douse", "standard/forged",
+            "standard/backup", "standard/block", "standard/douse", "standard/educate", "standard/forged",
             "standard/frame", "standard/haunt", "standard/hypnotize", "standard/interview", "standard/detain",
             "standard/marionette", "standard/obscured", "standard/possess", 
             "standard/guard", "standard/fragileVest", "standard/rampage", "standard/report", "standard/roleblock", "standard/silenced",
-            "standard/spiral", "standard/syndicateGun", "standard/transport", "standard/ward",
+            "standard/spiral", "standard/syndicateGun", "standard/blowpipe", "standard/transport", "standard/ward",
             "standard/forfeitNominationVote", "standard/aura", "standard/fastForward", "standard/appearedVisit", 
             "standard/defense", "standard/confused", "standard/trial", "standard/enfranchise",
         ].includes(wikiPage)) {

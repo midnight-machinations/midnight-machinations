@@ -1,6 +1,6 @@
 use serde::{Serialize, Deserialize};
 
-use crate::game::{attack_power::DefensePower, components::blocked::BlockedComponent};
+use crate::game::{attack_power::DefensePower, components::{blocked::BlockedComponent, role_changes::RoleChanges}};
 use crate::game::chat::ChatMessageVariant;
 use crate::game::player::PlayerReference;
 use crate::game::role_list::role_enabled_and_not_taken;
@@ -47,8 +47,7 @@ impl TrueWildcard {
                 &Vec::new(),    //True wildcard can be whatever they want
             )
         {
-            let new_state = role.new_state(game);
-            actor_ref.set_role_win_con_insider_group(game, new_state);
+            RoleChanges::educate_instantly(game, actor_ref, role);
         }else{
             actor_ref.add_private_chat_message(game, ChatMessageVariant::WildcardConvertFailed{role})
         }
