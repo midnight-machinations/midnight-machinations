@@ -3269,3 +3269,25 @@ fn engineer_trap_kills_marksman() {
     assert!(gf.alive());
     assert!(eng.alive());
 }
+
+#[test]
+fn roleblocked_vigilante_keeps_bullet() {
+    kit::scenario!(game in Night 2 where
+        vigi: Vigilante,
+        esc: Escort,
+        maf: Mafioso,
+        gf: Godfather
+    );
+
+    // Four players: one bullet. The roleblock removes the visit, so the queued attack doesn't run or use it.
+    assert!(vigi.send_ability_input_player_list_typical(maf));
+    assert!(esc.send_ability_input_player_list_typical(vigi));
+    game.skip_to(Night, 3);
+    assert!(maf.alive());
+
+    assert!(vigi.send_ability_input_player_list_typical(maf));
+    game.next_phase();
+
+    assert!(!maf.alive());
+    assert!(gf.alive());
+}
