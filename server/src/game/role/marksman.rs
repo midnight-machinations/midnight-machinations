@@ -87,49 +87,46 @@ impl RoleStateTrait for Marksman {
 
 impl Marksman {
     fn midnight(self, actor_ref: PlayerReference, game: &mut Game, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority, mark_id: u8, camp_id: u8) {
-        match priority {
-            OnMidnightPriority::DeclareAttacks => {
-                let Some(mark) = Visits::into_iter(midnight_variables)
-                    .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id })
-                    .map_target()
-                    .next() else {return};
+        if priority != OnMidnightPriority::DeclareAttacks {return}
 
-                let Some(camp) = Visits::into_iter(midnight_variables)
-                    .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: camp_id })
-                    .map_target()
-                    .next() else {return};
+        let Some(mark) = Visits::into_iter(midnight_variables)
+            .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id })
+            .map_target()
+            .next() else {return};
 
-                
-                //can only attack 1 player per night, so if you already are attacking someone, then dont
-                //input 0 for the mark id here because it is the other other potential attacking visit with this ability
-                if
-                    midnight_variables
-                        .attacks()
-                        .iter()
-                        .any(|attack|
-                            attack.attackers().contains(&actor_ref)
-                        )
-                {
-                    return;
-                }
+        let Some(camp) = Visits::into_iter(midnight_variables)
+            .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: camp_id })
+            .map_target()
+            .next() else {return};
+
+        
+        //can only attack 1 player per night, so if you already are attacking someone, then dont
+        //input 0 for the mark id here because it is the other other potential attacking visit with this ability
+        if
+            midnight_variables
+                .attacks()
+                .iter()
+                .any(|attack|
+                    attack.attackers().contains(&actor_ref)
+                )
+        {
+            return;
+        }
 
 
-                if 
-                    Visits::into_iter(midnight_variables)
-                        .with_visitor(mark)
-                        .with_target(camp)
-                        .with_direct()
-                        .next()
-                        .is_some()
-                {
-                    NightAttack::new()
-                        .set_attackers([actor_ref])
-                        .grave_killer(Role::Marksman)
-                        .defender(mark)
-                        .declare_attack(game, midnight_variables);
-                }
-            }
-            _ => {}
+        if 
+            Visits::into_iter(midnight_variables)
+                .with_visitor(mark)
+                .with_target(camp)
+                .with_direct()
+                .next()
+                .is_some()
+        {
+            NightAttack::new()
+                .set_attackers([actor_ref])
+                .grave_killer(Role::Marksman)
+                .defender(mark)
+                .declare_attack(game, midnight_variables);
         }
     }
     fn one_controller_to_visits(game: &Game, actor_ref: PlayerReference, id: ControllerID, mark_id: u8, camp_id: u8) -> Vec<Visit> {
