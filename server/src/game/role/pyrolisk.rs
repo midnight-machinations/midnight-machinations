@@ -18,42 +18,41 @@ impl RoleStateTrait for Pyrolisk {
     type ClientAbilityState = ClientRoleState;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() <= 1 {return;}
-        if priority != OnMidnightPriority::Kill {return}
-        let mut tagged_for_obscure = self.tagged_for_obscure.clone();
+        if priority != OnMidnightPriority::DeclareAttacks {return}
 
-        let mut killed_at_least_once = false;
+        let mut pierced_at_least_once = false;
 
         for other_player_ref in actor_ref.all_direct_night_visitors_cloned(midnight_variables).filter(|other_player_ref|
                 other_player_ref.alive(game) &&
                 *other_player_ref != actor_ref
             ).collect::<Vec<PlayerReference>>()
         {
-            if NightAttack::new()
-                .attackers([actor_ref])
+            NightAttack::new()
+                .set_attackers([actor_ref])
                 .grave_killer(Role::Pyrolisk)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .attack(game, midnight_variables, other_player_ref)
-            {
-                tagged_for_obscure.insert(other_player_ref);
-                killed_at_least_once = true;
+                .defender(other_player_ref)
+                .declare_attack(game, midnight_variables);
+
+
+            if AttackPower::ArmorPiercing.can_pierce(other_player_ref.night_defense(game, midnight_variables)) {
+                pierced_at_least_once = true;
             }
         }
 
         if
-            !killed_at_least_once &&
-            let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Pyrolisk) &&
+            !pierced_at_least_once &&
+            let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Pyrolisk)
+        {
             NightAttack::new()
-                .attackers([actor_ref])
+                .set_attackers([actor_ref])
                 .grave_killer(Role::Pyrolisk)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .attack(game, midnight_variables, target_ref)
-        {
-            tagged_for_obscure.insert(target_ref);
+                .defender(target_ref)
+                .declare_attack(game, midnight_variables);
         }
-        
-        actor_ref.edit_role_ability_helper(game, Pyrolisk{tagged_for_obscure});
     }
     
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
@@ -68,9 +67,14 @@ impl RoleStateTrait for Pyrolisk {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Pyrolisk, 0),
-            true
+            ControllerID::role(actor_ref, Role::Pyrolisk, 0)
         )
+    }
+    fn on_night_attack_resolve(mut self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {
+        if event.attack.attackers().contains(&actor_ref) && event.pierced {
+            self.tagged_for_obscure.insert(event.attack.defender());
+        }
+        actor_ref.edit_role_ability_helper(game, self);
     }
     fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave_ref: GraveReference){
         if !actor_ref.alive(game) && grave_ref.deref(game).player != actor_ref {return}

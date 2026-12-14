@@ -211,14 +211,6 @@
         "midnight": true,
         "visit": "none"
     },
-    "role/recruiter/0": {
-        "midnight": true,
-        "visit": "normal"
-    },
-    "role/recruiter/1": {
-        "midnight": true,
-        "visit": "none"
-    },
     "role/mafiaKillingWildcard/0": {
         "midnight": false,
         "instant": true

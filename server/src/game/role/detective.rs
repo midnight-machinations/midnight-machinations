@@ -37,8 +37,7 @@ impl RoleStateTrait for Detective {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Detective, 0),
-            false
+            ControllerID::role(actor_ref, Role::Detective, 0)
         )
     }
 }

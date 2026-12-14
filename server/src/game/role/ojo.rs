@@ -15,15 +15,16 @@ impl RoleStateTrait for Ojo {
     type ClientAbilityState = Ojo;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match priority {
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 if game.day_number() == 1 {return}
                 let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Ojo) else {return};
         
                 NightAttack::new()
-                    .attackers([actor_ref])
+                    .set_attackers([actor_ref])
                     .grave_killer(Role::Ojo)
                     .leave_calling_card()
-                    .attack(game, midnight_variables, target_ref);
+                    .defender(target_ref)
+                    .declare_attack(game, midnight_variables);
             },
             OnMidnightPriority::Investigative => {
                 PlayerReference::all_players(game)
@@ -59,8 +60,7 @@ impl RoleStateTrait for Ojo {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Ojo, 0),
-            true
+            ControllerID::role(actor_ref, Role::Ojo, 0)
         )
     }
     fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {

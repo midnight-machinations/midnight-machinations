@@ -5,7 +5,6 @@ import StyledText from "../../../../components/StyledText";
 import translate from "../../../../game/lang";
 import SmallPuppeteerMenu from "./RoleSpecificMenus/SmallPuppeteerMenu";
 import StewardMenu from "./RoleSpecificMenus/StewardMenu";
-import RecruiterMenu from "./RoleSpecificMenus/RecruiterMenu";
 import { RoleState } from "../../../../game/roleState.d";
 import { PhaseState, UnsafeString } from "../../../../game/gameState.d";
 import DetailsSummary from "../../../../components/DetailsSummary";
@@ -206,12 +205,6 @@ function roleSpecificSectionInner(
             >
                 <StyledText>{translate("role.yer.shapeshiftsRemaining", roleState.starPassesRemaining)}</StyledText>
             </Counter>;
-        case "recruiter":
-            return <RecruiterMenu 
-                remaining={roleState.recruitsRemaining}
-                dayNumber={dayNumber}
-                phase={phaseState.type}
-            />;
         case "mercenary":
             return <div>
                 <Counter

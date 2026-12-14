@@ -54,7 +54,6 @@ impl Mafia{
             visitor: backup,
             target: *backup_target,
             tag: VisitTag::SyndicateBackupAttack,
-            attack: true,
             wardblock_immune: false,
             transport_immune: false,
             investigate_immune: false,
@@ -141,7 +140,6 @@ impl Mafia{
                     visitor: *backup,
                     target: *backup_target,
                     tag: VisitTag::SyndicateBackupAttack,
-                    attack: true,
                     wardblock_immune: false,
                     transport_immune: false,
                     investigate_immune: false,
@@ -151,14 +149,15 @@ impl Mafia{
             OnMidnightPriority::Deception if Self::syndicate_killing_players(game).into_iter().any(|p|!p.night_blocked(midnight_variables) && p.alive(game)) => {
                 Visits::retain(midnight_variables, |v|v.tag != VisitTag::SyndicateBackupAttack);
             }
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 for backup_visit in Visits::into_iter(midnight_variables)
                     .with_tag(VisitTag::SyndicateBackupAttack)
                 {
                     NightAttack::new()
-                        .attackers([backup_visit.visitor])
+                        .set_attackers([backup_visit.visitor])
                         .grave_killer(RoleSet::Mafia)
-                        .attack(game, midnight_variables, backup_visit.target);
+                        .defender(backup_visit.target)
+                        .declare_attack(game, midnight_variables);
                     game.add_message_to_chat_group(ChatGroup::Mafia, 
                         ChatMessageVariant::GodfatherBackupKilled { backup: backup_visit.visitor }
                     );

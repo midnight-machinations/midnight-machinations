@@ -1,7 +1,8 @@
 use crate::game::{
     Game, abilities_component::{Abilities, ability::Ability, ability_id::AbilityID, ability_trait::AbilityTrait}, chat::PlayerChatGroupMap, controllers::ControllerParametersMap, event::{
-        AsInvokable as _, Invokable as _, before_phase_end::BeforePhaseEnd, on_ability_creation::{OnAbilityCreation, OnAbilityCreationFold, OnAbilityCreationPriority}, on_ability_deletion::{OnAbilityDeletion, OnAbilityDeletionPriority}, on_ability_edit::OnAbilityEdit, on_add_insider::OnAddInsider, on_any_death::OnAnyDeath, on_conceal_role::OnConcealRole, on_controller_selection_changed::OnControllerSelectionChanged, on_grave_added::OnGraveAdded, on_midnight::{OnMidnight, OnMidnightFold, OnMidnightPriority}, on_phase_start::OnPhaseStart, on_player_possessed::OnPlayerPossessed, on_player_roleblocked::OnPlayerRoleblocked, on_remove_insider::OnRemoveInsider, on_role_switch::OnRoleSwitch, on_validated_ability_input_received::OnValidatedControllerInputReceived, on_visit_wardblocked::OnVisitWardblocked, on_whisper::{OnWhisper, WhisperFold, WhisperPriority},
-    }
+        AsInvokable as _, before_phase_end::BeforePhaseEnd, on_ability_creation::{OnAbilityCreation, OnAbilityCreationFold, OnAbilityCreationPriority}, on_ability_deletion::{OnAbilityDeletion, OnAbilityDeletionPriority}, on_ability_edit::OnAbilityEdit, on_add_insider::OnAddInsider, on_any_death::OnAnyDeath, on_conceal_role::OnConcealRole, on_controller_selection_changed::OnControllerSelectionChanged, on_grave_added::OnGraveAdded, on_midnight::{OnMidnight, OnMidnightFold, OnMidnightPriority}, on_night_attack_resolve::OnNightAttackResolve, on_phase_start::OnPhaseStart, on_player_possessed::OnPlayerPossessed, on_player_roleblocked::OnPlayerRoleblocked, on_remove_insider::OnRemoveInsider, on_role_switch::OnRoleSwitch, on_validated_ability_input_received::OnValidatedControllerInputReceived, on_visit_wardblocked::OnVisitWardblocked, on_whisper::{OnWhisper, WhisperFold, WhisperPriority},
+    },
+    event::prelude::*,
 };
 
 impl Abilities{
@@ -71,6 +72,18 @@ impl Abilities{
         for id in Self::ids(game) {
             if id.get_ability(game).is_none() {continue}
             id.on_any_death(game, event, fold, priority);
+        }
+    }
+    pub fn on_night_attack_resolve(game: &mut Game, event: &OnNightAttackResolve, fold: &mut (), priority: ()) {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
+            id.on_night_attack_resolve(game, event, fold, priority);
+        }
+    }
+    pub fn on_night_attack_declare(game: &mut Game, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, priority: ()) {
+        for id in Self::ids(game) {
+            if id.get_ability(game).is_none() {continue}
+            id.on_night_attack_declare(game, event, fold, priority);
         }
     }
     pub fn on_ability_creation(game: &mut Game, event: &OnAbilityCreation, fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
@@ -188,6 +201,12 @@ impl AbilityID{
     }
     fn on_any_death(&self, game: &mut Game, event: &OnAnyDeath, fold: &mut (), priority: ()) {
         self.get_dyn_cloned_ability_expect(game).on_any_death(game, self, event, fold, priority);
+    }
+    fn on_night_attack_resolve(&self, game: &mut Game, event: &OnNightAttackResolve, fold: &mut (), priority: ()) {
+        self.get_dyn_cloned_ability_expect(game).on_night_attack_resolve(game, self, event, fold, priority);
+    }
+    fn on_night_attack_declare(&self, game: &mut Game, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, priority: ()) {
+        self.get_dyn_cloned_ability_expect(game).on_night_attack_declare(game, self, event, fold, priority);
     }
     fn on_ability_creation(&self, game: &mut Game, event: &OnAbilityCreation, fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
         self.get_dyn_cloned_ability_expect(game).on_ability_creation(game, self, event, fold, priority);

@@ -58,6 +58,8 @@ pub trait RoleStateTrait: Clone + std::fmt::Debug + Default + Into<RoleState> + 
     fn on_ability_deletion(self, _game: &mut Game, _actor_ref: PlayerReference, _event: &OnAbilityDeletion, _fold: &mut (), _priority: OnAbilityDeletionPriority) {}
     fn on_role_switch(self, _game: &mut Game, _actor_ref: PlayerReference, _event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {}
     fn on_any_death(self, _game: &mut Game, _actor_ref: PlayerReference, _dead_player_ref: PlayerReference) {}
+    fn on_night_attack_resolve(self, _game: &mut Game, _actor_ref: PlayerReference, _id: &AbilityID, _event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {}
+    fn on_night_attack_declare(self, _game: &mut Game, _actor_ref: PlayerReference, _id: &AbilityID, _event: &OnNightAttackDeclare, _fold: &mut OnMidnightFold, _priority: ()) {}
     fn on_grave_added(self, _game: &mut Game, _actor_ref: PlayerReference, _grave: GraveReference) {}
     fn on_conceal_role(self, _game: &mut Game, _actor_ref: PlayerReference, _player: PlayerReference, _concealed_player: PlayerReference) {}
     
@@ -131,7 +133,6 @@ macros::roles! {
     Counterfeiter : counterfeiter,
     Impostor : impostor,
     Necromancer : necromancer,
-    Recruiter : recruiter,
     Mafioso : mafioso,
     MafiaKillingWildcard : mafia_killing_wildcard,
 
@@ -353,6 +354,16 @@ mod macros {
                 pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
                     match self {
                         $(Self::$name(role_struct) => role_struct.on_any_death(game, actor_ref, dead_player_ref)),*
+                    }
+                }
+                pub fn on_night_attack_resolve(self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackResolve, fold: &mut (), priority: ()){
+                    match self {
+                        $(Self::$name(role_struct) => role_struct.on_night_attack_resolve(game, actor_ref, _id, event, fold, priority)),*
+                    }
+                }
+                pub fn on_night_attack_declare(self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, priority: ()){
+                    match self {
+                        $(Self::$name(role_struct) => role_struct.on_night_attack_declare(game, actor_ref, _id, event, fold, priority)),*
                     }
                 }
                 pub fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference){

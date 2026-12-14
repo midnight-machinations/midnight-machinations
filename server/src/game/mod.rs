@@ -44,7 +44,6 @@ use components::confessionals::Confessionals;
 use components::enfranchise::EnfranchiseComponent;
 use components::forfeit_vote::ForfeitNominationVote;
 use components::mafia::Mafia;
-use components::mafia_recruits::MafiaRecruits;
 use components::poison::Poison;
 use components::detained::Detained;
 use components::insider_group::InsiderGroups;
@@ -122,7 +121,6 @@ pub struct Game {
     pub role_changes: RoleChanges,
     pub mafia: Mafia,
     pub puppeteer_marionette: PuppeteerMarionette,
-    pub mafia_recruits: MafiaRecruits,
     pub verdicts_today: VerdictsToday,
     pub blocked: BlockedComponent,
     pub pitchfork_item: PitchforkItemComponent,

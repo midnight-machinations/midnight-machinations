@@ -40,6 +40,12 @@ impl AbilityTrait for RoleAbility {
     fn on_any_death(&self, game: &mut Game, id: &AbilityID, event: &crate::game::event::on_any_death::OnAnyDeath, _fold: &mut (), _priority: ()) {
         self.0.clone().on_any_death(game, id.get_role_actor_expect(), event.dead_player);
     }
+    fn on_night_attack_resolve(&self, game: &mut Game, id: &AbilityID, event: &crate::game::event::on_night_attack_resolve::OnNightAttackResolve, fold: &mut (), priority: ()) {
+        self.0.clone().on_night_attack_resolve(game, id.get_role_actor_expect(), id, event, fold, priority);
+    }
+    fn on_night_attack_declare(&self, game: &mut Game, id: &AbilityID, event: &crate::game::event::on_night_attack_declare::OnNightAttackDeclare, fold: &mut OnMidnightFold, priority: ()) {
+        self.0.clone().on_night_attack_declare(game, id.get_role_actor_expect(), id, event, fold, priority);
+    }
     fn on_ability_creation(&self, game: &mut Game, id: &AbilityID, event: &crate::game::event::on_ability_creation::OnAbilityCreation, fold: &mut crate::game::event::on_ability_creation::OnAbilityCreationFold, priority: crate::game::event::on_ability_creation::OnAbilityCreationPriority) {
         self.0.clone().on_ability_creation(game, id.get_role_actor_expect(), event, fold, priority)
     }

@@ -1,33 +1,78 @@
-use crate::{game::{Game, attack_power::AttackPower, chat::ChatMessageVariant, components::graves::grave::GraveDeathCause, event::on_midnight::OnMidnightFold, player::PlayerReference, prelude::{NightVisitsIterator, Visit, Visits}}, vec_set::VecSet};
+use std::ops::{Deref, DerefMut};
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NightAttack<GK = GraveDeathCause> {
-    send_messages: bool,
-    attackers: VecSet<PlayerReference>,
-    attack_power: AttackPower,
-    leave_calling_card: bool,
-    grave_killer: GK
+use crate::{game::prelude::*, vec_set::VecSet};
+
+
+#[derive(Default, Clone, Debug)]
+pub struct NightAttacks{
+    attacks: Vec<NightAttack>
+}
+impl Deref for NightAttacks{
+    type Target = Vec<NightAttack>;
+
+    fn deref(&self) -> &Self::Target {
+        &self.attacks
+    }
+}
+impl DerefMut for NightAttacks{
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.attacks
+    }
+}
+impl NightAttacks{
+    fn resolve_attacks(game: &mut Game, fold: &mut OnMidnightFold){
+        for attack in fold.attacks().attacks.clone() {
+            attack.resolve_attack(game, fold);
+        }
+    }
+    pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
+        if !matches!(priority, OnMidnightPriority::ResolveAttacks) {return}
+        Self::resolve_attacks(game, midnight_variables);
+    }
 }
 
-impl NightAttack<()> {
+
+
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NightAttack<DC = GraveDeathCause, Defender = PlayerReference> {
+    attackers: VecSet<PlayerReference>,
+    defender: Defender,
+
+    ability_tag: Option<AbilityID>,
+
+    send_messages: bool,
+
+    attack_power: AttackPower,
+    leave_calling_card: bool,
+    grave_death_cause: DC
+}
+
+impl NightAttack<(), ()> {
     pub fn new() -> Self {
         NightAttack {
             send_messages: true,
             attackers: VecSet::new(),
+            ability_tag: None,
+            defender: (),
             attack_power: AttackPower::default(),
             leave_calling_card: false,
-            grave_killer: (),
+            grave_death_cause: (),
         }
     }
 }
 
-impl<G> NightAttack<G> {
+impl<G, D> NightAttack<G, D> {
     pub fn hide_messages(mut self) -> Self {
         self.send_messages = false;
         self
     }
-    pub fn attackers(mut self, attackers: impl IntoIterator<Item = PlayerReference>) -> Self {
+    pub fn set_attackers(mut self, attackers: impl IntoIterator<Item = PlayerReference>) -> Self {
         self.attackers = attackers.into_iter().collect();
+        self
+    }
+    pub fn set_ability_tag(mut self, ability_tag: AbilityID) -> Self {
+        self.ability_tag = Some(ability_tag);
         self
     }
     pub fn power(mut self, attack_power: AttackPower) -> Self {
@@ -40,23 +85,39 @@ impl<G> NightAttack<G> {
     }
 }
 
-impl NightAttack<()> {
-    pub fn grave_killer(self, grave_killer: impl Into<GraveDeathCause>) -> NightAttack<GraveDeathCause> {
+impl<D> NightAttack<(), D> {
+    pub fn grave_killer(self, grave_killer: impl Into<GraveDeathCause>) -> NightAttack<GraveDeathCause, D> {
         NightAttack {
             send_messages: self.send_messages,
+            defender: self.defender,
             attackers: self.attackers,
+            ability_tag: self.ability_tag,
             attack_power: self.attack_power,
             leave_calling_card: self.leave_calling_card,
-            grave_killer: grave_killer.into(),
+            grave_death_cause: grave_killer.into(),
+        }
+    }
+}
+impl<G> NightAttack<G, ()> {
+    pub fn defender(self, defender: PlayerReference) -> NightAttack<G, PlayerReference> {
+        NightAttack {
+            send_messages: self.send_messages,
+            defender,
+            attackers: self.attackers,
+            ability_tag: self.ability_tag,
+            attack_power: self.attack_power,
+            leave_calling_card: self.leave_calling_card,
+            grave_death_cause: self.grave_death_cause,
         }
     }
 }
 
-impl NightAttack<GraveDeathCause> {
-    pub fn rampage(self, game: &mut Game, fold: &mut OnMidnightFold, target: PlayerReference, filter_visit: impl FnMut(&Visit) -> bool) {
+impl NightAttack {
+    /// Defender is used as rampage target
+    pub fn rampage(self, game: &mut Game, fold: &mut OnMidnightFold, filter_visit: impl FnMut(&Visit) -> bool) {
         Visits::into_iter(fold)
             .filter(filter_visit)
-            .with_target(target)
+            .with_target(self.defender)
             .with_direct()
             .map_visitor()
             .for_each(|p|{
@@ -64,55 +125,77 @@ impl NightAttack<GraveDeathCause> {
                     send_messages: self.send_messages,
                     attackers: self.attackers.clone(),
                     attack_power: self.attack_power,
+                    ability_tag: self.ability_tag,
                     leave_calling_card: self.leave_calling_card,
-                    grave_killer: self.grave_killer.clone(),
-                }.attack(game, fold, p);
+                    grave_death_cause: self.grave_death_cause.clone(),
+                    defender: p
+                }.declare_attack(game, fold);
             });
     }
-
+    pub fn declare_attack(self, game: &mut Game, fold: &mut OnMidnightFold) {
+        fold.attacks_mut().push(self.clone());
+        (&OnNightAttackDeclare{attack: self.clone()}, fold).invoke(game);
+    }
     //returns true if attack pierced defense
-    pub fn attack(&self, game: &mut Game, fold: &mut OnMidnightFold, defender: PlayerReference)->bool{
+    pub fn resolve_attack(self, game: &mut Game, fold: &mut OnMidnightFold){
+        self.defender.set_night_attacked(fold, true);
+        if self.defense_check(game, fold) {
+            (OnNightAttackResolve{attack: self, pierced: false}, ()).as_invokable().invoke(game);
+            return;
+        }
 
-        defender.set_night_attacked(fold, true);
-        if self.defense_check(game, fold, defender) {return false;}
-
-        defender.push_night_grave_killers(fold, self.grave_killer.clone());
+        self.defender.push_night_grave_killers(fold, self.grave_death_cause.clone());
 
         if self.leave_calling_card {
             for attacker in self.attackers.iter() {
                 if let Some(note) = attacker.calling_card(game) {
-                    defender.push_night_grave_calling_cards(fold, note.clone());
+                    self.defender.push_night_grave_calling_cards(fold, note.clone());
                 }
             }
         }
 
-        if !defender.alive(game) { return true }
+        if !self.defender.alive(game) {
+            (OnNightAttackResolve{attack: self, pierced: true}, ()).as_invokable().invoke(game);
+            return
+        }
 
-        defender.set_night_died(fold, true);
+        self.defender.set_night_died(fold, true);
 
-        true
+        (OnNightAttackResolve{attack: self, pierced: true}, ()).as_invokable().invoke(game);
     }
 
-    pub fn defense_check(
+    fn defense_check(
         &self,
         game: &mut Game,
-        fold: &mut OnMidnightFold,
-        defender: PlayerReference
+        fold: &mut OnMidnightFold
     )->bool{
-        let blocked = defender.night_defense(game, fold).can_block(self.attack_power);
+        let blocked = self.defender.night_defense(game, fold).can_block(self.attack_power);
         if !self.send_messages {return blocked};
 
         if blocked {
-            defender.push_night_message(fold, ChatMessageVariant::YouSurvivedAttack);
+            self.defender.push_night_message(fold, ChatMessageVariant::YouSurvivedAttack);
             for attacker in self.attackers.iter() {
                 attacker.push_night_message(fold, ChatMessageVariant::SomeoneSurvivedYourAttack);
             }
         }else{
-            defender.push_night_message(fold, ChatMessageVariant::YouWereAttacked);
+            self.defender.push_night_message(fold, ChatMessageVariant::YouWereAttacked);
             for attacker in self.attackers.iter() {
                 attacker.push_night_message(fold, ChatMessageVariant::YouAttackedSomeone);
             }
         }
         blocked
+    }
+
+    pub fn attackers(&self) -> &VecSet<PlayerReference> {
+        &self.attackers
+    }
+    pub fn defender(&self) -> PlayerReference {
+        self.defender
+    }
+    pub fn defender_mut(&mut self) -> &mut PlayerReference {
+        &mut self.defender
+    }
+    pub fn ability_tag(&self) -> Option<AbilityID> {
+        self.ability_tag
     }
 }

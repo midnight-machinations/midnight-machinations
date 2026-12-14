@@ -46,7 +46,7 @@ impl RoleStateTrait for Veteran {
                 
                 if can_alert && chose_to_alert{
                     actor_ref.edit_role_ability_helper(game, Veteran { 
-                        alerts_remaining: self.alerts_remaining.saturating_sub(1), 
+                        alerts_remaining: self.alerts_remaining.saturating_sub(1),
                         alerting_tonight: true 
                     });
                     
@@ -54,19 +54,19 @@ impl RoleStateTrait for Veteran {
                 }
 
             }
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 if !self.alerting_tonight {return}
 
                 let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Veteran) else {return};
 
                 NightAttack::new()
-                    .attackers([actor_ref])
+                    .set_attackers([actor_ref])
                     .grave_killer(Role::Veteran)
                     .power(AttackPower::ArmorPiercing)
+                    .defender(actor_ref)
                     .rampage(
                         game,
                         midnight_variables,
-                        actor_ref,
                         |v| v.visitor != target
                     );
             }
@@ -77,8 +77,7 @@ impl RoleStateTrait for Veteran {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Veteran, 0),
-            false
+            ControllerID::role(actor_ref, Role::Veteran, 0)
         )
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {

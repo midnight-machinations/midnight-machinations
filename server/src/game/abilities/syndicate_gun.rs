@@ -62,7 +62,6 @@ impl AbilityTrait for SyndicateGun {
                 visitor: player_with_gun,
                 target: *gun_target,
                 tag: VisitTag::SyndicateGun,
-                attack: true,
                 wardblock_immune: false,
                 transport_immune: false,
                 investigate_immune: false,
@@ -117,7 +116,6 @@ impl AbilityTrait for SyndicateGun {
                         visitor: player_with_gun,
                         target: *gun_target,
                         tag: VisitTag::SyndicateGun,
-                        attack: true,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,
@@ -125,15 +123,16 @@ impl AbilityTrait for SyndicateGun {
                     } 
                 );
             }
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 for (attacker, target) in Visits::into_iter(midnight_variables)
                     .with_tag(VisitTag::SyndicateGun)
                     .map(|visit| (visit.visitor, visit.target))
                 {
                     NightAttack::new()
-                        .attackers([attacker])
+                        .set_attackers([attacker])
                         .grave_killer(RoleSet::Mafia)
-                        .attack(game, midnight_variables, target);
+                        .defender(target)
+                        .declare_attack(game, midnight_variables);
                 }
             }
             _ => {}

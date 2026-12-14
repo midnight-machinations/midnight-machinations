@@ -97,18 +97,19 @@ impl RoleStateTrait for Kira {
         let result = KiraResult::new(selection.clone(), game);
 
         match priority {
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 if !result.all_correct() {return}
                 if game.day_number() == 1 {return}
                 
                 for (player, (guess, result)) in result.guesses.iter(){
                     if player.alive(game) && *result == KiraGuessResult::Correct && *guess != KiraGuess::None {
                         NightAttack::new()
-                            .attackers([actor_ref])
+                            .set_attackers([actor_ref])
                             .grave_killer(Role::Kira)
                             .power(AttackPower::ArmorPiercing)
                             .leave_calling_card()
-                            .attack(game, midnight_variables, *player);
+                            .defender(*player)
+                            .declare_attack(game, midnight_variables);
                     }
                 }
             },

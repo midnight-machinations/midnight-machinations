@@ -68,7 +68,7 @@ impl PitchforkAbility{
 }
 impl AbilityTrait for PitchforkAbility{
     fn on_midnight(&self, game: &mut Game, _id: &AbilityID, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
-        if priority != OnMidnightPriority::Kill {return;}
+        if priority != OnMidnightPriority::DeclareAttacks {return;}
         if game.day_number() <= 1 {return;}
         let pitchfork_players = PitchforkItemComponent::players_with_pitchfork(game, midnight_variables);
         if pitchfork_players.is_empty() {return;}
@@ -76,10 +76,11 @@ impl AbilityTrait for PitchforkAbility{
         let mut ability = self.clone();
         if let Some(target) = ability.angry_mobbed_player {
             NightAttack::new()
-                .attackers(pitchfork_players.clone())
+                .set_attackers(pitchfork_players.clone())
                 .grave_killer(RoleSet::Town)
                 .power(AttackPower::ProtectionPiercing)
-                .attack(game, midnight_variables, target);
+                .defender(target)
+                .declare_attack(game, midnight_variables);
 
             ability.charges = ability.charges.saturating_sub(1);
         }

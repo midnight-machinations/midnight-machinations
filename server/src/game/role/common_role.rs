@@ -32,18 +32,17 @@ pub fn remove_all_visits_associated_with_ability(id: AbilityID, midnight_variabl
 
 /// This function uses defaults. When using this function, consider if you need to override the defaults.
 /// Defaults to VisitTag::Role { role: actor_ref.role(game), id: 0 }
-pub(super) fn convert_controller_selection_to_visits(game: &Game, actor_ref: PlayerReference, controller_id: ControllerID, attack: bool) -> Vec<Visit> {
+pub(super) fn convert_controller_selection_to_visits(game: &Game, actor_ref: PlayerReference, controller_id: ControllerID) -> Vec<Visit> {
     let ControllerID::Role { role, .. } = controller_id else {unreachable!("Only call this function for role controllers")};
     convert_controller_selection_to_visits_visit_tag(
         game,
         actor_ref,
         controller_id,
-        attack,
         VisitTag::Ability { ability: AbilityID::Role { role, player: actor_ref }, id: 0 }
     )
 }
 
-pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, actor_ref: PlayerReference, controller_id: ControllerID, attack: bool, tag: VisitTag) -> Vec<Visit> {
+pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, actor_ref: PlayerReference, controller_id: ControllerID, tag: VisitTag) -> Vec<Visit> {
     
     let Some(selection) = controller_id.get_selection(game) else {return Vec::new()};
 
@@ -53,7 +52,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                 visitor: actor_ref,
                 target: actor_ref,
                 tag,
-                attack,
                 wardblock_immune: false,
                 transport_immune: false,
                 investigate_immune: false,
@@ -67,7 +65,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                         visitor: actor_ref,
                         target: target_1,
                         tag,
-                        attack,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,
@@ -77,7 +74,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                         visitor: actor_ref,
                         target: target_2,
                         tag,
-                        attack,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,
@@ -96,7 +92,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                         visitor: actor_ref,
                         target: *target_ref,
                         tag,
-                        attack,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,
@@ -117,7 +112,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                                         visitor: actor_ref,
                                         target: player,
                                         tag,
-                                        attack,
                                         wardblock_immune: false,
                                         transport_immune: false,
                                         investigate_immune: false,
@@ -140,7 +134,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                             visitor: actor_ref,
                             target: player,
                             tag,
-                            attack,
                             wardblock_immune: false,
                             transport_immune: false,
                             investigate_immune: false,
@@ -154,7 +147,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                             visitor: actor_ref,
                             target: player,
                             tag,
-                            attack,
                             wardblock_immune: false,
                             transport_immune: false,
                             investigate_immune: false,
@@ -174,7 +166,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                         visitor: actor_ref,
                         target: player,
                         tag,
-                        attack,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,
@@ -189,7 +180,6 @@ pub(super) fn convert_controller_selection_to_visits_visit_tag(game: &Game, acto
                         visitor: actor_ref,
                         target: player,
                         tag,
-                        attack,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,
@@ -221,7 +211,6 @@ pub(super) fn convert_controller_selection_to_visits_possession(
             visitor: actor_ref,
             target: *target_1,
             tag: tag_possess,
-            attack: false,
             wardblock_immune: false,
             transport_immune: false,
             investigate_immune: false,
@@ -231,7 +220,6 @@ pub(super) fn convert_controller_selection_to_visits_possession(
             visitor: actor_ref,
             target: *target_2,
             tag: tag_possess_into,
-            attack: false,
             wardblock_immune: true,
             transport_immune: true,
             investigate_immune: true,

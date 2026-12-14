@@ -21,8 +21,7 @@ impl RoleStateTrait for Impostor {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Impostor, 0),
-            true
+            ControllerID::role(actor_ref, Role::Impostor, 0)
         )
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {

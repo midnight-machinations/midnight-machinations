@@ -48,12 +48,12 @@ impl Poison{
         game.set_poison(poison);
     }
     pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
-        if priority != OnMidnightPriority::Kill{ return; }
+        if priority != OnMidnightPriority::DeclareAttacks{ return; }
 
         let mut poison = game.poison().clone();
 
         for poison in &mut poison.poisons {
-            poison.attack.attack(game, midnight_variables, poison.player);
+            poison.attack.clone().declare_attack(game, midnight_variables);
         }
         poison.poisons.clear();
         

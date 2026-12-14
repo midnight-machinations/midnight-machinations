@@ -761,10 +761,6 @@ export function translateChatMessage(
             return translate("chatMessage.puppeteerPlayerIsNowMarionette",
                 encodeString(playerNames[message.player])
             );
-        case "recruiterPlayerIsNowRecruit":
-            return translate("chatMessage.recruiterPlayerIsNowRecruit",
-                encodeString(playerNames[message.player])
-            );
         case "godfatherBackup":
             if (message.backup !== null) {
                 return translate("chatMessage.godfatherBackup", encodeString(playerNames[message.backup]));
@@ -1125,9 +1121,6 @@ export type ChatMessageVariant = {
     type: "deputyShotYou"
 } | {
     type: "puppeteerPlayerIsNowMarionette",
-    player: PlayerIndex
-} | {
-    type: "recruiterPlayerIsNowRecruit",
     player: PlayerIndex
 } | {
     type: "roleBlocked"

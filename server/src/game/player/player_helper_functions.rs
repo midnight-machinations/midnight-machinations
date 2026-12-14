@@ -130,11 +130,12 @@ impl PlayerReference{
 
     
     pub fn on_midnight_one_player(&self, game: &mut Game, fold: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if self.is_disconnected(game) && self.alive(game) && priority == OnMidnightPriority::Kill {
+        if self.is_disconnected(game) && self.alive(game) && priority == OnMidnightPriority::DeclareAttacks {
             NightAttack::new()
                 .grave_killer(GraveDeathCause::Quit)
                 .power(AttackPower::ProtectionPiercing)
-                .attack(game, fold, *self);
+                .defender(*self)
+                .declare_attack(game, fold);
         }
     }
 }

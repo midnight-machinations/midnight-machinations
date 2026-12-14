@@ -25,7 +25,7 @@ impl RoleStateTrait for Puppeteer {
     }
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
-        if priority != OnMidnightPriority::Kill {return;}
+        if priority != OnMidnightPriority::DeclareAttacks {return;}
         if game.day_number() <= 1 {return;}
 
         if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Puppeteer) {
@@ -43,11 +43,12 @@ impl RoleStateTrait for Puppeteer {
                 }
             }else{
                 NightAttack::new()
-                    .attackers([actor_ref])
+                    .set_attackers([actor_ref])
                     .grave_killer(Role::Puppeteer)
                     .power(AttackPower::ArmorPiercing)
                     .leave_calling_card()
-                    .attack(game, midnight_variables, target);
+                    .defender(target)
+                    .declare_attack(game, midnight_variables);
             }
         }
     }
@@ -89,7 +90,6 @@ impl RoleStateTrait for Puppeteer {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Puppeteer, 0),
-            true,
         )
     }
      fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {

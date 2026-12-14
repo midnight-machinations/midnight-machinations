@@ -20,7 +20,7 @@ impl RoleStateTrait for Cop {
 
                 actor_ref.guard_player(game, midnight_variables, target_ref);
             }
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 let Some(ambush_visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Cop) else {return};
 
                 if let Some(player_to_attack) = Visits::into_iter(midnight_variables)
@@ -45,9 +45,10 @@ impl RoleStateTrait for Cop {
                     )
                 {
                     NightAttack::new()
-                        .attackers([actor_ref])
+                        .set_attackers([actor_ref])
                         .grave_killer(Role::Cop)
-                        .attack(game, midnight_variables, player_to_attack);
+                        .defender(player_to_attack)
+                        .declare_attack(game, midnight_variables);
                 }
             }
             _ => {}
@@ -65,8 +66,7 @@ impl RoleStateTrait for Cop {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Cop, 0),
-            false
+            ControllerID::role(actor_ref, Role::Cop, 0)
         )
     }
 }

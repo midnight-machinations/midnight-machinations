@@ -36,51 +36,53 @@ impl RoleStateTrait for Yer {
             .map(|selection| selection.0)
             .unwrap_or(false);
 
-        if let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Yer) {
-            let target_ref = visit.target;
+        let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Yer) else {return};
+        let target_ref = visit.target;
 
-            if !chose_to_convert {
-                if priority != OnMidnightPriority::Kill {return}
+        if !chose_to_convert {
+            if priority != OnMidnightPriority::DeclareAttacks {return}
 
-                NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Yer)
-                    .power(AttackPower::ArmorPiercing)
-                    .leave_calling_card()
-                    .attack(game, midnight_variables, target_ref);
-            } else {
-                if priority != OnMidnightPriority::Convert {return}
+            NightAttack::new()
+                .set_attackers([actor_ref])
+                .grave_killer(Role::Yer)
+                .power(AttackPower::ArmorPiercing)
+                .leave_calling_card()
+                .defender(target_ref)
+                .declare_attack(game, midnight_variables);
+        } else {
+            if priority != OnMidnightPriority::DeclareAttacks {return}
 
-                if target_ref.night_defense(game, midnight_variables).can_block(AttackPower::ArmorPiercing) {
-                    return
-                }
-
-                self.star_passes_remaining = self.star_passes_remaining.saturating_sub(1);
-
-                //role switching stuff
-                let fake_role = self.current_fake_role(game, actor_ref);
-
-                actor_ref.set_night_grave_role(midnight_variables, Some(fake_role));
-                
-                //convert & kill stuff
-                target_ref.set_win_condition(
-                    game,
-                    WinCondition::new_loyalist(crate::game::game_conclusion::GameConclusion::Fiends)
-                );
-                target_ref.set_night_convert_role_to(midnight_variables, Some(RoleState::Yer(Yer { 
-                    star_passes_remaining: self.star_passes_remaining, 
-                    old_role: target_ref.role(game),
-                })));
-
-                NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Yer)
-                    .power(AttackPower::ProtectionPiercing)
-                    .leave_calling_card()
-                    .attack(game, midnight_variables, actor_ref);
-
-                actor_ref.edit_role_ability_helper(game, self);
+            if target_ref.night_defense(game, midnight_variables).can_block(AttackPower::ArmorPiercing) {
+                return
             }
+
+            self.star_passes_remaining = self.star_passes_remaining.saturating_sub(1);
+
+            //role switching stuff
+            let fake_role = self.current_fake_role(game, actor_ref);
+
+            actor_ref.set_night_grave_role(midnight_variables, Some(fake_role));
+            
+            //convert & kill stuff
+            target_ref.set_win_condition(
+                game,
+                WinCondition::new_loyalist(crate::game::game_conclusion::GameConclusion::Fiends)
+            );
+            target_ref.set_night_convert_role_to(midnight_variables, Some(RoleState::Yer(Yer { 
+                star_passes_remaining: self.star_passes_remaining, 
+                old_role: target_ref.role(game),
+            })));
+
+            NightAttack::new()
+                .set_attackers([actor_ref])
+                .grave_killer(Role::Yer)
+                .power(AttackPower::ProtectionPiercing)
+                .leave_calling_card()
+                .defender(actor_ref)
+                .declare_attack(game, midnight_variables);
+
+            actor_ref.edit_role_ability_helper(game, self);
+            
         }
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
@@ -114,8 +116,7 @@ impl RoleStateTrait for Yer {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Yer, 1),
-            true
+            ControllerID::role(actor_ref, Role::Yer, 1)
         )
     }
 }

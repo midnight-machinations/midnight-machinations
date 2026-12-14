@@ -31,7 +31,7 @@ impl RoleStateTrait for Vigilante {
         Self { state: VigilanteState::Loaded { bullets: crate::game::role::common_role::standard_charges(game) } }
     }
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if priority != OnMidnightPriority::Kill {return}
+        if priority != OnMidnightPriority::DeclareAttacks {return}
         if game.day_number() <= 1 {return}
 
         if 
@@ -39,17 +39,24 @@ impl RoleStateTrait for Vigilante {
             bullets > 0 &&
             let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Vigilante)
         {
-            let killed = NightAttack::new()
-                .attackers([actor_ref])
+            NightAttack::new()
+                .set_attackers([actor_ref])
                 .grave_killer(Role::Vigilante)
-                .attack(game, midnight_variables, target_ref);
+                .defender(target_ref)
+                .declare_attack(game, midnight_variables);
             self.state = VigilanteState::Loaded { bullets: bullets.saturating_sub(1) };
-
-            if killed && target_ref.win_condition(game).is_loyalist_for(GameConclusion::Town) {
-                self.state = VigilanteState::KilledTownie;
-            }
         }
         
+        actor_ref.edit_role_ability_helper(game, self);
+    }
+    fn on_night_attack_resolve(mut self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {
+        if
+            event.attack.attackers().contains(&actor_ref) &&
+            event.pierced &&
+            event.attack.defender().win_condition(game).is_loyalist_for(GameConclusion::Town)
+        {
+            self.state = VigilanteState::KilledTownie;
+        }
         actor_ref.edit_role_ability_helper(game, self);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
@@ -70,8 +77,7 @@ impl RoleStateTrait for Vigilante {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Vigilante, 0),
-            true
+            ControllerID::role(actor_ref, Role::Vigilante, 0)
         )
     }
 }

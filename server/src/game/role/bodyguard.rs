@@ -1,15 +1,12 @@
 
 use serde::Serialize;
 use crate::game::components::attack::night_attack::NightAttack;
-use crate::game::components::transport::{Transport, TransportPriority};
 use crate::game::prelude::*;
-use crate::vec_map::vec_map;
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Bodyguard {
     self_shields_remaining: u8,
-    redirected_player_refs: Vec<PlayerReference>
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -22,7 +19,6 @@ impl Default for Bodyguard {
     fn default() -> Self {
         Self { 
             self_shields_remaining: 1, 
-            redirected_player_refs: Vec::new()
         }
     }
 }
@@ -33,64 +29,50 @@ pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
 impl RoleStateTrait for Bodyguard {
     type ClientAbilityState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if game.day_number() <= 1 {return};
-        
+    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {       
         match priority {
-            OnMidnightPriority::Bodyguard => {
-                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Bodyguard) else {return};
-                if actor_ref == target_ref {return}
-
-                let players_previously_visiting_me = Visits::into_iter(midnight_variables)
-                    .with_target(actor_ref)
-                    .with_direct()
-                    .map_visitor()
-                    .collect::<Vec<_>>();
-                
-                Transport::transport(
-                    midnight_variables, TransportPriority::Bodyguard,
-                    vec_map![(target_ref, actor_ref)],
-                    |v| v.attack,
-                    false, 
-                );
-
-                let redirected_player_refs = Visits::into_iter(midnight_variables)
-                    .with_target(actor_ref)
-                    .with_direct()
-                    .map_visitor()
-                    .filter(|new|!players_previously_visiting_me.contains(new))
-                    .collect();
-
-                actor_ref.edit_role_ability_helper(game, Bodyguard {
-                    redirected_player_refs,
-                    ..self
-                });
-                
-            },
             OnMidnightPriority::Heal => {
                 let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Bodyguard) else {return};
-    
+
                 if actor_ref == target_ref {
                     let self_shields_remaining = self.self_shields_remaining.saturating_sub(1);
                     actor_ref.edit_role_ability_helper(game, Bodyguard{
-                        self_shields_remaining, 
-                        ..self
+                        self_shields_remaining,
                     });
-                    
-                    actor_ref.guard_player(game, midnight_variables, target_ref);
                 }
+
+                actor_ref.guard_player(game, midnight_variables, target_ref);
             },
-            OnMidnightPriority::Kill => {
-                for redirected_player_ref in self.redirected_player_refs {
-                    NightAttack::new()
-                        .attackers([actor_ref])
-                        .grave_killer(Role::Bodyguard)
-                        .power(AttackPower::ArmorPiercing)
-                        .attack(game, midnight_variables, redirected_player_ref);
-                }
-            }
+            OnMidnightPriority::TransportAttacks => {
+                let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Bodyguard) else {return};
+                midnight_variables
+                    .attacks_mut()
+                    .iter_mut()
+                    .filter(|attack|attack.defender() == target_ref)
+                    .for_each(|attack|{
+                        (*attack.defender_mut()) = actor_ref
+                    });
+            },
             _ => {}
         }
+    }
+    fn on_night_attack_declare(self, game: &mut Game, actor_ref: PlayerReference, id: &AbilityID, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, _priority: ()) {
+        let Some(target_ref) = Visits::default_target(fold, actor_ref, Role::Bodyguard) else {return};
+        if
+            event.attack.defender() == target_ref &&
+            //if already doing this attack, dont do it again (de morgans law ->) if all attacks are not this attack, then its okay to do it
+            fold.attacks().iter().all(|attack|attack.ability_tag() != Some(*id))
+        {
+            for attacker in event.attack.attackers().iter() {
+                NightAttack::new()
+                    .set_attackers([actor_ref])
+                    .grave_killer(Role::Bodyguard)
+                    .power(AttackPower::ArmorPiercing)
+                    .defender(*attacker)
+                    .set_ability_tag(*id)
+                    .declare_attack(game, fold);
+            }
+        } 
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -104,15 +86,8 @@ impl RoleStateTrait for Bodyguard {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Bodyguard, 0),
-            false
+            ControllerID::role(actor_ref, Role::Bodyguard, 0)
         )
-    }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
-        actor_ref.edit_role_ability_helper(game, Bodyguard {
-            self_shields_remaining: self.self_shields_remaining,
-            redirected_player_refs: Vec::new(),
-        });
     }
 }
 impl GetClientAbilityState<ClientRoleState> for Bodyguard {

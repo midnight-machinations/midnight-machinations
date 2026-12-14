@@ -51,14 +51,12 @@ impl RoleStateTrait for Godfather {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Godfather, 0),
-            true,
+            ControllerID::role(actor_ref, Role::Godfather, 0)
         ).into_iter().chain(
             crate::game::role::common_role::convert_controller_selection_to_visits_visit_tag(
                 game,
                 actor_ref,
                 ControllerID::role(actor_ref, Role::Godfather, 1),
-                false,
                 VisitTag::Ability { ability: *id, id: 1 }
             ).into_iter().map(|mut v|{v.indirect=true; v.wardblock_immune=true; v.investigate_immune=true; v})
         ).collect()
@@ -76,13 +74,14 @@ impl RoleStateTrait for Godfather {
 impl Godfather{
     pub(super) fn night_kill_ability(game: &mut Game, midnight_variables: &mut OnMidnightFold, actor_ref: PlayerReference, priority: OnMidnightPriority, role: Role) {
         if game.day_number() == 1 {return}
-        if priority != OnMidnightPriority::Kill {return}
+        if priority != OnMidnightPriority::DeclareAttacks {return}
         let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, role) else {return};
 
         NightAttack::new()
-            .attackers([actor_ref])
+            .set_attackers([actor_ref])
             .grave_killer(RoleSet::Mafia)
-            .attack(game, midnight_variables, target_ref);
+            .defender(target_ref)
+            .declare_attack(game, midnight_variables);
     }
     pub (super) fn pass_role_state_down(
         game: &mut Game,

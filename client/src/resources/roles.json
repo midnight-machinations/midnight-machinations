@@ -663,20 +663,6 @@
             {"type": "youSurvivedAttack"}
         ]
     },
-    "recruiter": {
-        "mainRoleSet": "mafia",
-        "roleSets": ["mafia", "mafiaKilling"],
-        "armor": false,
-        "aura": null,
-        "maxCount": 1,
-        "canWriteCallingCard": false,
-        "chatMessages":[
-            {"type": "godfatherBackup", "backup": null},
-            {"type": "godfatherBackup", "backup": 26},
-            {"type": "recruiterPlayerIsNowRecruit","player": 40},
-            {"type": "someoneSurvivedYourAttack"}
-        ]
-    },
     "mafioso": {
         "mainRoleSet": "mafia",
         "roleSets": ["mafia", "mafiaKilling"],

@@ -39,14 +39,12 @@ impl RoleStateTrait for Disguiser {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Disguiser, 0),
-            false,
+            ControllerID::role(actor_ref, Role::Disguiser, 0)
         ).into_iter().chain(
             crate::game::role::common_role::convert_controller_selection_to_visits_visit_tag(
                 game,
                 actor_ref,
                 ControllerID::role(actor_ref, Role::Disguiser, 1),
-                false,
                 VisitTag::Ability { ability: *id, id: 1 }
             ).into_iter().map(|mut v|{v.indirect=true; v.wardblock_immune=true; v.investigate_immune=true; v})
         ).collect()

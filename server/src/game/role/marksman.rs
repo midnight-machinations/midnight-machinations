@@ -32,9 +32,19 @@ impl RoleStateTrait for Marksman {
             self.clone().midnight(actor_ref, game, midnight_variables, priority, 2, 3);
         }
 
-        if matches!(self.state, MarksmanState::NotLoaded) && matches!(priority, OnMidnightPriority::Kill) {
+        if matches!(self.state, MarksmanState::NotLoaded) && matches!(priority, OnMidnightPriority::DeclareAttacks) {
             actor_ref.edit_role_ability_helper(game, Marksman{state: MarksmanState::Loaded});
         }
+    }
+    fn on_night_attack_resolve(mut self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {
+        if
+            event.attack.attackers().contains(&actor_ref) &&
+            event.pierced &&
+            event.attack.defender().win_condition(game).is_loyalist_for(GameConclusion::Town)
+        {
+            self.state = MarksmanState::ShotTownie;
+        }
+        actor_ref.edit_role_ability_helper(game, self);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         if matches!(self.state, MarksmanState::ShotTownie | MarksmanState::NotLoaded) {return ControllerParametersMap::default()};
@@ -76,9 +86,9 @@ impl RoleStateTrait for Marksman {
 }
 
 impl Marksman {
-    fn midnight(mut self, actor_ref: PlayerReference, game: &mut Game, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority, mark_id: u8, camp_id: u8) {
+    fn midnight(self, actor_ref: PlayerReference, game: &mut Game, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority, mark_id: u8, camp_id: u8) {
         match priority {
-            OnMidnightPriority::Deception => {
+            OnMidnightPriority::DeclareAttacks => {
                 let Some(mark) = Visits::into_iter(midnight_variables)
                     .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id })
                     .map_target()
@@ -93,10 +103,12 @@ impl Marksman {
                 //can only attack 1 player per night, so if you already are attacking someone, then dont
                 //input 0 for the mark id here because it is the other other potential attacking visit with this ability
                 if
-                    mark_id == 2 &&
-                    Visits::into_iter(midnight_variables)
-                        .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: 0 })
-                        .any(|v|v.attack)
+                    midnight_variables
+                        .attacks()
+                        .iter()
+                        .any(|attack|
+                            attack.attackers().contains(&actor_ref)
+                        )
                 {
                     return;
                 }
@@ -110,38 +122,13 @@ impl Marksman {
                         .next()
                         .is_some()
                 {
-                    Visits::retain(midnight_variables, move |v| {
-                        v.tag != VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id }
-                    });
-                    Visits::add_visit(midnight_variables, Visit {
-                        visitor: actor_ref,
-                        target: mark,
-                        tag: VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id },
-                        attack: true,
-                        wardblock_immune: false,
-                        transport_immune: false,
-                        investigate_immune: false,
-                        indirect: false
-                    });
+                    NightAttack::new()
+                        .set_attackers([actor_ref])
+                        .grave_killer(Role::Marksman)
+                        .defender(mark)
+                        .declare_attack(game, midnight_variables);
                 }
-            },
-            OnMidnightPriority::Kill => {
-                let Some(mark) = Visits::into_iter(midnight_variables)
-                    .with_tag(VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id })
-                    .filter(|v|v.attack)
-                    .map_target()
-                    .next() else {return};
-
-                let killed = NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Marksman)
-                    .attack(game, midnight_variables, mark);
-
-                if killed && mark.win_condition(game).is_loyalist_for(GameConclusion::Town) {
-                    self.state = MarksmanState::ShotTownie;
-                    actor_ref.edit_role_ability_helper(game, self);
-                }
-            },
+            }
             _ => {}
         }
     }
@@ -155,7 +142,6 @@ impl Marksman {
                 visitor: actor_ref,
                 target: *target_1,
                 tag: VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: mark_id },
-                attack: false,
                 wardblock_immune: false,
                 transport_immune: false,
                 investigate_immune: false,
@@ -165,7 +151,6 @@ impl Marksman {
                 visitor: actor_ref,
                 target: *target_2,
                 tag: VisitTag::Ability { ability: AbilityID::Role { role: Role::Marksman, player: actor_ref }, id: camp_id },
-                attack: false,
                 wardblock_immune: false,
                 transport_immune: false,
                 investigate_immune: false,
