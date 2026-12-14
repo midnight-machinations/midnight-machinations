@@ -10,6 +10,7 @@ import { Success } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
 import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
 import { removeOldCultRolesFromEnabledRoles, removeOldCultRolesFromRoleList } from "./removeOldCultRoles";
+import { removeRecruiterFromEnabledRoles, removeRecruiterFromRoleList } from "./removeRecruiter";
 
 registerMigration("ShareableGameMode", {
     id: "2025-09-28-add-adjournment",
@@ -79,6 +80,20 @@ registerMigration("ShareableGameMode", {
             format: "2026-12-09-remove-old-cult-roles",
             roleList: removeOldCultRolesFromRoleList(json.roleList),
             enabledRoles: removeOldCultRolesFromEnabledRoles(json.enabledRoles)
+        });
+    }
+});
+
+registerMigration("ShareableGameMode", {
+    id: "2026-12-14-remove-recruiter",
+    description: "Remove the Recruiter role",
+    matches: (json) => json.format === "2026-12-09-remove-old-cult-roles",
+    transform: (json) => {
+        return Success({
+            ...json,
+            format: "2026-12-14-remove-recruiter",
+            roleList: removeRecruiterFromRoleList(json.roleList),
+            enabledRoles: removeRecruiterFromEnabledRoles(json.enabledRoles)
         });
     }
 });
