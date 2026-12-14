@@ -1,6 +1,6 @@
 ---
 name: deep-review-wiki
-description: Wiki lens for reviewing Midnight Machinations changes. Checks wiki text against the server code for literal accuracy, keyword usage, completeness (visits, priorities, interactions), and newly coined keywords. Read by the deep-review skill; can also be run alone on wiki edits.
+description: Wiki lens for reviewing Midnight Machinations changes. Checks wiki text against the server code for literal accuracy, keyword usage, completeness (visits, priorities, interactions), and newly coined keywords. Read by deep-review-find (used by the deep-review and deep-review-fix skills); can also be run alone on wiki edits.
 disable-model-invocation: true
 ---
 

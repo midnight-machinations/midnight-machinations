@@ -1,6 +1,6 @@
 ---
 name: deep-review-quality
-description: Code quality lens for reviewing Midnight Machinations changes. Covers maintainability, coupling, duplication, technical debt, type-enforced invariants, architecture impact, and test coverage. Read by the deep-review skill; can also be run alone on a diff.
+description: Code quality lens for reviewing Midnight Machinations changes. Covers maintainability, coupling, duplication, technical debt, type-enforced invariants, architecture impact, and test coverage. Read by deep-review-find (used by the deep-review and deep-review-fix skills); can also be run alone on a diff.
 disable-model-invocation: true
 ---
 
