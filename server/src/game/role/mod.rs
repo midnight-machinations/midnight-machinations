@@ -122,21 +122,14 @@ pub mod transwarper;
 
 pub(crate) mod common_role;
 
-/// A player's role, with its state. One variant per role, named after its
-/// struct; discovered from the files above.
-#[partial_enum::partial_enum]
-#[derive(Clone, Debug)]
-pub enum RoleState {}
-
+/// Per-role facts, from the roles' associated functions. A role overrides one
+/// by defining a function of the same name (without `self`).
+///
+/// A fieldless enum with one variant per `RoleState` variant.
 #[partial_enum::kind(RoleState)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Serialize, Deserialize, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
-pub enum Role {}
-
-/// Per-role facts, from the roles' associated functions. A role overrides one
-/// by defining a function of the same name (without `self`).
-#[partial_enum::dispatch]
-impl Role {
+pub trait Role {
     pub fn values() -> VecSet<Role> {
         Self::ALL.iter().copied().collect()
     }
@@ -172,10 +165,15 @@ impl Role {
     }
 }
 
+/// A player's role, with its state. One variant per role, named after its
+/// struct; discovered from the `#[partial_enum::variant]` blocks in the files
+/// above.
+///
 /// Role behavior. A role overrides a method by defining one of the same name;
 /// the bodies here are the defaults, where `self` is the whole `RoleState`.
-#[partial_enum::dispatch]
-impl RoleState {
+#[partial_enum::define]
+#[derive(Clone, Debug)]
+pub trait RoleState {
     pub fn role(&self) -> Role {
         Role::from(self)
     }

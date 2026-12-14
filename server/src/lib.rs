@@ -1,3 +1,5 @@
+// `#[partial_enum::define]` on `RoleState` expands one nested macro call per role.
+#![recursion_limit = "512"]
 // Meta
 #![warn(clippy::allow_attributes, clippy::allow_attributes_without_reason)]
 // Arithmetic
