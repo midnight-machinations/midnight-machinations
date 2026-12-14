@@ -493,6 +493,66 @@ fn bodyguard_basic() {
 }
 
 #[test]
+fn bodyguard_counterattacks_every_attacker() {
+    kit::scenario!(game in Night 2 where
+        maf: Mafioso,
+        vig: Vigilante,
+        bg: Bodyguard,
+        townie: Detective,
+        _t2: Villager,
+        _t3: Villager
+    );
+
+    assert!(maf.send_ability_input_player_list_typical(townie));
+    assert!(vig.send_ability_input_player_list_typical(townie));
+    assert!(bg.send_ability_input_player_list_typical(townie));
+
+    game.skip_to(Obituary, 3);
+
+    assert!(townie.alive());
+    assert!(!bg.alive());
+    assert!(!maf.alive());
+    assert!(!vig.alive());
+}
+
+#[test]
+fn bodyguard_self_guard_does_not_counterattack() {
+    kit::scenario!(game in Night 2 where
+        maf: Mafioso,
+        bg: Bodyguard,
+        _t1: Detective,
+        _t2: Villager
+    );
+
+    assert!(maf.send_ability_input_player_list_typical(bg));
+    assert!(bg.send_ability_input_player_list_typical(bg));
+
+    game.skip_to(Obituary, 3);
+
+    assert!(bg.alive());
+    assert!(maf.alive());
+}
+
+/// A player who quit is killed at night; a bodyguard guarding them must not take that death.
+#[test]
+fn bodyguard_does_not_absorb_quit_death() {
+    kit::scenario!(game in Night 2 where
+        bg: Bodyguard,
+        quitter: Detective,
+        _t1: Villager,
+        _maf: Mafioso
+    );
+
+    assert!(bg.send_ability_input_player_list_typical(quitter));
+    quitter.player_ref().quit(&mut game);
+
+    game.skip_to(Obituary, 3);
+
+    assert!(!quitter.alive());
+    assert!(bg.alive());
+}
+
+#[test]
 fn doctor_basic() {
     kit::scenario!(game in Night 2 where
         maf: Mafioso,
@@ -2242,6 +2302,31 @@ fn engineer_day_later(){
     ] });
     assert!(!maf.alive());
     assert!(trapped.alive());
+}
+
+#[test]
+fn engineer_attacks_every_attacker() {
+    kit::scenario!(game in Night 2 where
+        maf: Mafioso,
+        vig: Vigilante,
+        trapped: Detective,
+        engineer: Engineer,
+        _t2: Villager,
+        _t3: Villager
+    );
+
+    assert!(engineer.send_ability_input_player_list_typical(trapped));
+
+    game.skip_to(Night, 3);
+
+    assert!(maf.send_ability_input_player_list_typical(trapped));
+    assert!(vig.send_ability_input_player_list_typical(trapped));
+
+    game.skip_to(Obituary, 4);
+
+    assert!(trapped.alive());
+    assert!(!maf.alive());
+    assert!(!vig.alive());
 }
 
 #[test]
