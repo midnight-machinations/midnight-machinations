@@ -10,7 +10,7 @@ use super::{
     game_conclusion::GameConclusion,
     player::PlayerReference,
     role::RoleState,
-    spectator::spectator_pointer::SpectatorPointer, Game
+    spectator::spectator_pointer::SpectatorPointer, Game, GameOverReason
 };
 
 
@@ -121,7 +121,7 @@ impl Game {
 
                 let conclusions = GameConclusion::get_premature_conclusions(self);
 
-                OnGameEnding::new(conclusions).as_invokable().invoke(self);
+                OnGameEnding::new(conclusions, GameOverReason::Concluded).as_invokable().invoke(self);
             }
             ToServerPacket::HostForceSkipPhase { fast_forward } => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
@@ -137,6 +137,16 @@ impl Game {
                         GameClientLocation::Spectator(spectator) => self.set_spectator_name(spectator, name),
                     }
                 }
+            }
+            ToServerPacket::HostSetPaused { paused } => {
+                if !is_host {return Ok(GameClientMessageResult::None)}
+
+                self.set_paused(paused);
+            }
+            ToServerPacket::HostSetPauseAllowsSpeech { allowed } => {
+                if !is_host {return Ok(GameClientMessageResult::None)}
+
+                self.set_pause_allows_speech(allowed);
             }
             ToServerPacket::HostDataRequest => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
@@ -202,8 +212,12 @@ impl Game {
             ToServerPacket::SaveCallingCard { calling_card } => {
                 sender_player_ref.set_calling_card(self, calling_card);
             },
-            ToServerPacket::ControllerInput { controller_input: ability_input } => 
-                ability_input.on_client_message(self, sender_player_ref),
+            ToServerPacket::ControllerInput { controller_input: ability_input } => {
+                if self.is_paused() && !ability_input.id.allowed_while_paused(self) {
+                    return GameClientMessageResult::None;
+                }
+                ability_input.on_client_message(self, sender_player_ref)
+            },
             ToServerPacket::SetConsortOptions { 
                 roleblock, 
                 you_were_roleblocked_message, 
@@ -213,6 +227,7 @@ impl Game {
                 you_were_possessed_message, 
                 you_were_wardblocked_message 
             } => {
+                if self.is_paused() { return GameClientMessageResult::None; }
                 let id: AbilityID = AbilityID::Role { role: Role::Hypnotist, player: sender_player_ref };
                 if let Some(Ability::Role(RoleAbility(RoleState::Hypnotist(mut hypnotist)))) = id.get_ability(self).cloned() {
                     hypnotist.roleblock = roleblock;

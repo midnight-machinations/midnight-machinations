@@ -32,9 +32,7 @@ impl Puppeteer {
                 ControllerID::role(actor_ref, Role::Puppeteer, 1).get_integer_selection(game)
                     .unwrap_or(&IntegerSelection(0)).0 == 1
             {
-                if !AttackPower::ArmorPiercing.can_pierce(target.night_defense(game, midnight_variables)) {
-                    actor_ref.push_night_message(midnight_variables, crate::game::chat::ChatMessageVariant::YourConvertFailed);
-                }else{
+                if AttackPower::ArmorPiercing.can_pierce(target.night_defense(game, midnight_variables)) {
                     if PuppeteerMarionette::string(game, midnight_variables, target){
                         self.marionettes_remaining = self.marionettes_remaining.saturating_sub(1);
                     }

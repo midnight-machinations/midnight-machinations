@@ -17,12 +17,10 @@ impl SantaClaus {
     }
     pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert { return }
-        if self.charges_remaining == 0 { return }
 
         let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::SantaClaus) else { return };
 
         let WinCondition::GameConclusionReached { mut win_if_any } = target_ref.win_condition(game).clone() else {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
             return
         };
 
@@ -30,7 +28,6 @@ impl SantaClaus {
             !AttackPower::ArmorPiercing.can_pierce(target_ref.night_defense(game, midnight_variables)) ||
             !get_eligible_players(game, actor_ref).contains(&target_ref)
         {
-            actor_ref.push_night_message(midnight_variables, ChatMessageVariant::YourConvertFailed);
             return
         }
 

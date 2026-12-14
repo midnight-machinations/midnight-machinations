@@ -58,10 +58,12 @@ function Timer(): ReactElement {
         },
         ["phase"]
     )!
+    const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
 
     const timerStyle = {
         height: "100%",
-        backgroundColor: 'red',
+        // A grey bar shows the timer is frozen while the host has paused the game.
+        backgroundColor: paused ? 'gray' : 'red',
         width: `${timeLeftMs / (phaseLength * 10)}%`,
         margin: '0 auto', // Center the timer horizontally
     };
@@ -119,6 +121,7 @@ function Information(): ReactElement {
     }, [dayNumber, phaseState.type])
 
     const spectator = useSpectator();
+    const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
     
 
     return <div className="information"> 
@@ -127,6 +130,7 @@ function Information(): ReactElement {
                 <h3>
                     <div>
                         {`${translate("phase."+phaseState.type)}${dayNumberText}⏳${timeLeftText}`}
+                        {paused && <span className="paused-indicator">{" ⏸ " + translate("paused")}</span>}
                     </div>
                 </h3>
                 {spectator || <StyledText>

@@ -100,6 +100,10 @@ type GameState = {
     modifierSettings: ListMap<ModifierID, ModifierState>,
 
     ticking: boolean,
+    /** Whether the host has paused the game. The phase timer is frozen while paused. */
+    paused: boolean,
+    /** Whether players may talk while the game is paused. */
+    pauseAllowsSpeech: boolean,
 
     clientState: PlayerGameState | SpectatorGameState,
     host: null | {
@@ -117,7 +121,6 @@ export type PlayerGameState = {
     myIndex: PlayerIndex,
     
     myRole: Role,
-    roleStates: ListMap<Role, RoleState>,
     abilityStates: ListMap<AbilityID, RoleState>,
 
     notes: UnsafeString[],

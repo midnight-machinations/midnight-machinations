@@ -1,10 +1,6 @@
 use std::time::Duration;
 use super::event::on_tick::OnTick;
 use crate::client_connection::ClientConnection;
-use crate::game::chat::ChatGroup;
-use crate::game::chat::ChatMessageVariant;
-use crate::game::components::confessionals::Confessionals;
-use crate::game::components::synopsis::SynopsisTracker;
 use crate::game::event::on_game_ending::OnGameEnding;
 use crate::game::event::AsInvokable as _;
 use crate::game::event::Invokable as _;
@@ -35,26 +31,22 @@ impl RoomState for Game {
         }
 
         if let Some(conclusions) = GameConclusion::game_is_over_game(self) {
-            OnGameEnding::new(conclusions).as_invokable().invoke(self);
-        }
-
-        if self.phase_machine.day_number == u8::MAX {
-            self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { 
-                synopsis: SynopsisTracker::get(self, vec_set![GameConclusion::Draw])
-            });
-            Confessionals::reveal(self);
-            self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::ReachedMaxDay });
-            self.ticking = false;
+            OnGameEnding::new(conclusions, GameOverReason::Concluded).as_invokable().invoke(self);
+        } else if self.phase_machine.day_number == u8::MAX {
+            OnGameEnding::new(vec_set![GameConclusion::Draw], GameOverReason::ReachedMaxDay).as_invokable().invoke(self);
             return RoomTickResult { close_room: !self.is_any_client_connected() };
         }
 
-        while self.phase_machine.time_remaining.is_some_and(|d| d.is_zero()) {
+        // While paused, the phase timer is frozen. A skip during the pause takes effect on resume.
+        while !self.is_paused() && self.phase_machine.time_remaining.is_some_and(|d| d.is_zero()) {
             PhaseStateMachine::next_phase(self, None);
         }
         PlayerReference::all_players(self).for_each(|p|p.tick(self, time_passed));
         SpectatorPointer::all_spectators(self).for_each(|s|s.tick(self, time_passed));
 
-        self.phase_machine.time_remaining = self.phase_machine.time_remaining.map(|d|d.saturating_sub(time_passed));
+        if !self.is_paused() {
+            self.phase_machine.time_remaining = self.phase_machine.time_remaining.map(|d|d.saturating_sub(time_passed));
+        }
 
         OnTick::new().as_invokable().invoke(self);
 

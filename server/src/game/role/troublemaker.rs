@@ -13,13 +13,12 @@ impl Troublemaker {
         let mut targets = Visits::into_iter(midnight_variables).default_targets(actor_ref, Role::Troublemaker);
         let Some(a) = targets.next() else {return};
         let Some(b) = targets.next() else {return};
-        if a == b {return}
 
         // Each player takes the other's role unless they're protected. The troublemaker isn't told either way.
         let a_role = a.role(game);
         let b_role = b.role(game);
-        RoleChanges::change_role(game, midnight_variables, a, b_role);
-        RoleChanges::change_role(game, midnight_variables, b, a_role);
+        RoleChanges::educate(game, midnight_variables, a, b_role, AttackPower::ArmorPiercing);
+        RoleChanges::educate(game, midnight_variables, b, a_role, AttackPower::ArmorPiercing);
     }
     pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let available_players: VecSet<PlayerReference> = PlayerReference::all_players(game)

@@ -2681,36 +2681,50 @@ fn santa_cannot_add_nice_player_twice() {
     santa.send_ability_input_player_list_typical(nice);
     game.skip_to(Obituary, 3);
 
-    assert_contains!(santa.get_messages_after_night(2), ChatMessageVariant::YourConvertFailed);
+    // 4 players -> 2 charges. The second attempt on the same player fails, so only one charge is used.
+    let RoleState::SantaClaus(santa_state) = santa.role_state() else {panic!("santa changed role")};
+    assert_eq!(santa_state.charges_remaining, 1);
+}
+
+fn reeducator_convert(reeducator: TestPlayer, target: TestPlayer, role: Role) {
+    reeducator.send_ability_input(ControllerInput::new(
+        ControllerID::role(reeducator.player_ref(), Role::Reeducator, 1),
+        RoleListSelection(vec![role])
+    ));
+    assert!(reeducator.send_ability_input_player_list_typical(target));
 }
 
 #[test]
-fn santa_has_half_player_count_charges() {
-    kit::scenario!(game in Night 1 where
-        santa: SantaClaus,
+fn reeducator_converts_a_protected_player() {
+    kit::scenario!(game in Night 2 where
+        reeducator: Reeducator,
+        doctor: Doctor,
+        a: Villager,
+        _town: Villager
+    );
+    // The reeducator's convert is protection-piercing, so a doctor's protection doesn't stop it.
+    assert!(doctor.send_ability_input_player_list_typical(a));
+    reeducator_convert(reeducator, a, Role::Framer);
+    game.skip_to(Obituary, 3);
+    assert_eq!(a.role(), Role::Framer);
+}
+
+#[test]
+fn reeducator_convert_uses_its_only_charge() {
+    kit::scenario!(game in Night 2 where
+        reeducator: Reeducator,
         a: Villager,
         b: Villager,
-        c: Villager,
-        _mafia: Godfather
+        _town: Villager
     );
-    // 5 players -> 2 charges
-    santa.send_ability_input_player_list_typical(a);
-    game.skip_to(Night, 2);
-    santa.send_ability_input_player_list_typical(b);
+    reeducator_convert(reeducator, a, Role::Framer);
     game.skip_to(Night, 3);
-    santa.send_ability_input_player_list_typical(c);
-    game.skip_to(Obituary, 4);
+    assert_eq!(a.role(), Role::Framer);
 
-    for p in [a, b] {
-        assert_contains!(
-            p.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
-            GameConclusion::NiceList
-        );
-    }
-    assert_not_contains!(
-        c.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
-        GameConclusion::NiceList
-    );
+    // The charge is used, so a second convert does nothing.
+    reeducator_convert(reeducator, b, Role::Framer);
+    game.skip_to(Obituary, 4);
+    assert_eq!(b.role(), Role::Villager);
 }
 
 #[test]
@@ -3098,6 +3112,74 @@ fn politician_countdown_starts_with_nice_listed_townie() {
 }
 
 #[test]
+fn dreamwalker_role_swap() {
+    kit::scenario!(game in Dusk 1 where
+        _mafioso: Mafioso,
+        dreamwalker: Dreamwalker,
+        employer: Employer,
+        detective: Detective
+    );
+
+    dreamwalker.send_ability_input_player_list_typical(detective);
+
+    employer.send_ability_input_player_list_typical(detective);
+    employer.send_ability_input(ControllerInput {
+        id: ControllerID::Role { player: employer.player_ref(), role: Role::Employer, id: 1 },
+        selection: ControllerSelection::RoleList(RoleListSelection(vec![Role::Gossip]))
+    });
+
+    game.skip_to(Night, 1);
+
+    assert!(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+
+    game.skip_to(Dusk, 2);
+
+    dreamwalker.send_ability_input_player_list_typical(detective);
+
+    game.skip_to(Night, 2);
+    
+    assert_eq!(detective.role(), Role::Gossip);
+    
+    assert!(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+}
+
+#[test]
+fn dreamwalker_role_swap_to_role_in_result_keeps_result() {
+    kit::scenario!(game in Dusk 1 where
+        _mafioso: Mafioso,
+        dreamwalker: Dreamwalker,
+        consort: Consort,
+        _detective: Detective
+    );
+
+    // Night 1: the consort is a town enemy, so it is its own nightmare and adds Informant.
+    dreamwalker.send_ability_input_player_list_typical(consort);
+    game.skip_to(Night, 1);
+    consort.send_ability_input(ControllerInput::new(
+        ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1),
+        RoleListSelection(vec![Role::Informant])
+    ));
+    game.skip_to(Dusk, 2);
+
+    // The consort becomes a role that was already in the result, so the result stays cached.
+    consort.player_ref().set_new_role(&mut game, Role::Informant.default_state(), true);
+
+    dreamwalker.send_ability_input_player_list_typical(consort);
+    game.skip_to(Night, 2);
+
+    assert!(
+        !ControllerID::role(dreamwalker.player_ref(), Role::Dreamwalker, 1)
+            .exists(&game)
+    );
+}
+
+#[test]
 fn intern_survives_changing_their_borrowed_role() {
     // Each obituary, the intern drops the role they borrowed and gets another. Dropping it partway
     // through the phase start listeners mustn't crash. The borrowed roles are random, so repeat.
@@ -3112,4 +3194,33 @@ fn intern_survives_changing_their_borrowed_role() {
         game.skip_to(Night, 4);
         assert_eq!(intern.role(), Role::Intern);
     }
+}
+
+#[test]
+fn santa_has_half_player_count_charges() {
+    kit::scenario!(game in Night 1 where
+        santa: SantaClaus,
+        a: Villager,
+        b: Villager,
+        c: Villager,
+        _mafia: Godfather
+    );
+    // 5 players -> 2 charges
+    santa.send_ability_input_player_list_typical(a);
+    game.skip_to(Night, 2);
+    santa.send_ability_input_player_list_typical(b);
+    game.skip_to(Night, 3);
+    santa.send_ability_input_player_list_typical(c);
+    game.skip_to(Obituary, 4);
+
+    for p in [a, b] {
+        assert_contains!(
+            p.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
+            GameConclusion::NiceList
+        );
+    }
+    assert_not_contains!(
+        c.player_ref().win_condition(&game).win_if_any_conclusions().unwrap(),
+        GameConclusion::NiceList
+    );
 }

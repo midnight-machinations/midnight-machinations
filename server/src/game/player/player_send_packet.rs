@@ -1,6 +1,6 @@
 use crate::{
     client_connection::ClientConnection, game::{
-        Game, GameOverReason, chat::{ChatComponent, ChatMessageVariant}, components::{
+        Game, chat::{ChatComponent, ChatMessageVariant}, components::{
             graves::grave_reference::GraveReference, insider_group::InsiderGroups, role::RoleComponent, tags::Tags
         }
     }, packet::ToClientPacket, websocket_connections::connection::ClientSender
@@ -68,8 +68,8 @@ impl PlayerReference{
             }
         ]);
 
-        if !game.ticking {
-            self.send_packet(game, ToClientPacket::GameOver { reason: GameOverReason::Draw })
+        if let Some(reason) = game.game_over_reason {
+            self.send_packet(game, ToClientPacket::GameOver { reason })
         }
 
 
@@ -121,7 +121,8 @@ impl PlayerReference{
                 phase: game.current_phase().clone(),
                 day_number: game.phase_machine.day_number 
             },
-            ToClientPacket::PhaseTimeLeft { seconds_left: game.phase_machine.time_remaining.map(|o|o.as_secs().try_into().expect("Phase time should be below 18 hours")) },
+            game.game_paused_packet(),
+            game.phase_time_left_packet(),
             ToClientPacket::GameInitializationComplete
         ]);
     }

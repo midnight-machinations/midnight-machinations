@@ -47,6 +47,7 @@ impl PlayerChatGroups{
     /// Shared permission calculation for text and voice, without sending packets.
     pub fn compute_send_map(game: &Game) -> PlayerChatGroupMap {
         if game.modifier_settings().is_enabled(ModifierID::NoChat) {return PlayerChatGroupMap::new();}
+        if game.speech_muted_due_to_pause() {return PlayerChatGroupMap::new();}
         PlayerChatGroupMap::combine(
             PlayerReference::all_players(game)
                 .map(|p|p.send_player_chat_group_map(game))

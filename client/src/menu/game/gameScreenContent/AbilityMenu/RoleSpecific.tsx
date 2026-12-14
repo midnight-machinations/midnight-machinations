@@ -15,18 +15,13 @@ import ChatElement, { encodeString } from "../../../../components/ChatMessage";
     
 
 export default function RoleSpecificSection(): ReactElement{
-    // const roleStates = usePlayerState(
-    //     playerState => [...playerState.roleStates.values()],
-    //     ["yourRoleState", "tick"]
-    // )!;
-
     const abilityStates = usePlayerState(
         playerState => [...playerState.abilityStates.values()],
         ["abilityState", "tick"]
     )!;
 
     return <>{
-        abilityStates.map((abilityState)=><OneRoleSpecificSection roleState={abilityState}/>)
+        abilityStates.map((abilityState)=><OneRoleSpecificSection roleState={abilityState} key={abilityState.type}/>)
     }</>;
 }
 function OneRoleSpecificSection(props: Readonly<{

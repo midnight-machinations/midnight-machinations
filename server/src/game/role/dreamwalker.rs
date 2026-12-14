@@ -97,7 +97,7 @@ impl Dreamwalker {
                     .copied()
                     .next()
                 {
-                    let nightmare = Self::find_nightmare(&self, game, target);
+                    let nightmare = self.find_nightmare(game, target);
                     self.target_nightmare = Some((target, nightmare));
                     if let Some(nightmare) = nightmare {
                         let count = self.nightmare_counts.get_mut(&nightmare)
@@ -135,6 +135,13 @@ impl Dreamwalker {
         ]
     }
     pub fn on_player_possessed(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerPossessed, _fold: &mut OnMidnightFold, _priority: ()) {}
+    pub fn on_role_switch(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
+        let Some(seen_result) = self.results.get(&event.player) else {return};
+        if !seen_result.contains(&event.new.role()) {
+            self.results.remove(&event.player);
+            actor_ref.edit_role_ability_helper(game, self);
+        }
+    }
 }
 
 impl Dreamwalker {

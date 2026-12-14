@@ -41,6 +41,10 @@ After making changes, run `cargo clippy` / `cargo test` for server changes and `
 
 To create a worktree that can run at the same time as other checkouts, use `scripts/new-worktree.sh <path> <branch> [port-offset]`. It gives the worktree its own ports through the `.env.local` files. Claude Code users can run the `new-worktree` skill (`.claude/skills/new-worktree/`) instead.
 
+## Server
+
+- Gate a role's charges and night restrictions (charge used, night 1, uses left) in `controller_parameters_map` with `add_grayed_out_condition`, not with early returns in `on_midnight`. A grayed-out controller rejects input and resets to its default selection, so no visit is created and `on_midnight` never sees a target. Don't add a matching check to `on_midnight`, and don't flag a missing one as a bug.
+
 ## Frontend
 
 - Components read game state through the hooks in `client/src/components/useHooks.tsx` (`useGameState`, `usePlayerState`, …) and pass values such as the player index down as arguments. Don't read `GAME_MANAGER.state` directly: direct reads never re-render. A hook re-renders only on the packet types passed as its `events` argument; without them it reads the value once. Use `GAME_MANAGER` only to send packets or controller inputs, or where no hook can work, like code outside React.

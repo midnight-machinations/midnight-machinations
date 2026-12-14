@@ -131,6 +131,9 @@ impl ControllerID{
             )
         }
     }
+    pub fn exists(&self, game: &Game) -> bool {
+        game.controllers.controllers.contains(self)
+    }
     fn get_controller<'a>(&self, game: &'a Game)->Option<&'a Controller>{
         game.controllers.controllers.get(self)
     }

@@ -379,6 +379,12 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "game")
                 GAME_MANAGER.state.timeLeftMs = packet.secondsLeft!==null?(packet.secondsLeft * 1000):null;
         break;
+        case "gamePaused":
+            if(GAME_MANAGER.state.stateType === "game"){
+                GAME_MANAGER.state.paused = packet.paused;
+                GAME_MANAGER.state.pauseAllowsSpeech = packet.allowSpeech;
+            }
+        break;
         case "playerAlive":
             if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.players = GAME_MANAGER.state.players.map((player, i) => {
@@ -552,17 +558,7 @@ export default function messageListener(packet: ToClientPacket){
         case "gameOver":
             if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.ticking = false;
-                switch(packet.reason) {
-                    case "reachedMaxDay":
-                    case "draw":
-                        console.log("Game ended! (naturally)");
-                    break;
-                    default:
-                        // alert("Game ended for an unknown reason!");
-                        console.error(`${packet.type} message response not implemented: ${packet.reason}`);
-                        console.error(packet);
-                    break;
-                }
+                console.log(`Game ended! (${packet.reason})`);
             }
         break;
         default:
