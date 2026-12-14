@@ -10,6 +10,7 @@ import { Success, Failure } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
 import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
 import { removeOldCultRolesFromEnabledRoles, removeOldCultRolesFromRoleList } from "./removeOldCultRoles";
+import { removeRecruiterFromEnabledRoles, removeRecruiterFromRoleList } from "./removeRecruiter";
 
 registerMigration("GameModeStorage", {
     id: "2025-09-28-add-adjournment",
@@ -150,6 +151,37 @@ registerMigration("GameModeStorage", {
         return Success({
             ...json,
             format: "2026-12-09-remove-old-cult-roles",
+            gameModes
+        });
+    }
+});
+
+registerMigration("GameModeStorage", {
+    id: "2026-12-14-remove-recruiter",
+    description: "Remove the Recruiter role",
+    matches: (json) => json.format === "2026-12-09-remove-old-cult-roles",
+    transform: (json) => {
+        if (!json.gameModes || !Array.isArray(json.gameModes)) {
+            return Failure("gameModesMissing", json);
+        }
+
+        const gameModes = json.gameModes.map((gameMode: any) => ({
+            ...gameMode,
+            data: Object.fromEntries(
+                Object.entries(gameMode.data).map(([players, data]: [string, any]) => [
+                    players,
+                    {
+                        ...data,
+                        roleList: removeRecruiterFromRoleList(data.roleList),
+                        enabledRoles: removeRecruiterFromEnabledRoles(data.enabledRoles)
+                    }
+                ])
+            )
+        }));
+
+        return Success({
+            ...json,
+            format: "2026-12-14-remove-recruiter",
             gameModes
         });
     }
