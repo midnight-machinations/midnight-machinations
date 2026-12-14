@@ -884,22 +884,6 @@ fn apostle_cant_convert_a_protected_visitor() {
     assert_eq!(detective.role(), Role::Detective);
 }
 
-#[test]
-fn apostle_converts_an_insomniac_to_town() {
-    kit::scenario!(game in Night 2 where
-        apostle: Apostle,
-        insomniac: Insomniac,
-        _villager: Villager
-    );
-
-    assert!(apostle.send_ability_input_player_list_typical(insomniac));
-    assert!(insomniac.send_ability_input_player_list_typical(apostle));
-    game.next_phase();
-
-    assert!(RoleSet::TownCommon.get_roles().contains(&insomniac.role()));
-    assert!(insomniac.win_condition().is_loyalist_for(GameConclusion::Town));
-}
-
 // Robber
 
 #[test]

@@ -7,7 +7,7 @@ use super::{
     chat::{ChatGroup, ChatMessageVariant},
     components::{confessionals::Confessionals, synopsis::SynopsisTracker},
     phase::{PhaseState, PhaseStateMachine},
-    Game, GameOverReason
+    Game
 };
 
 //Event listerner functions for game defined here
@@ -17,7 +17,7 @@ impl Game{
             phase: self.current_phase().clone(),
             day_number: self.phase_machine.day_number,
         });
-        self.send_packet_to_all(ToClientPacket::PhaseTimeLeft{ seconds_left: self.phase_machine.time_remaining.map(|o|o.as_secs().try_into().expect("Phase time should be below 18 hours")) });
+        self.send_packet_to_all(self.phase_time_left_packet());
     }
     pub fn on_game_ending(&mut self, event: &OnGameEnding, _fold: &mut (), _priority: ()){
         let synopsis = SynopsisTracker::get(self, event.conclusions.clone());
@@ -25,9 +25,11 @@ impl Game{
         PhaseStateMachine::next_phase(self, Some(PhaseState::Recess));
         self.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::GameOver { synopsis });
         Confessionals::reveal(self);
-        self.send_packet_to_all(ToClientPacket::GameOver{ reason: GameOverReason::Draw });
+        self.send_packet_to_all(ToClientPacket::GameOver{ reason: event.reason });
+        self.unpause_silently();
         
         self.ticking = false;
+        self.game_over_reason = Some(event.reason);
     }
 }
 
