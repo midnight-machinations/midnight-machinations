@@ -11,12 +11,10 @@ impl Default for Disguiser {
         Self { last_role_selection: Role::Disguiser }
     }
 }
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
 
-impl RoleStateTrait for Disguiser {
-    type ClientAbilityState = Disguiser;
-    fn on_midnight(mut self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Disguiser {
+    pub fn on_midnight(mut self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Deception {return}
 
         let Some(appeared_visit_player) = Visits::default_target(midnight_variables, actor_ref, Role::Disguiser) else {return};
@@ -35,7 +33,7 @@ impl RoleStateTrait for Disguiser {
 
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -51,7 +49,7 @@ impl RoleStateTrait for Disguiser {
             ).into_iter().map(|mut v|{v.indirect=true; v.wardblock_immune=true; v.investigate_immune=true; v})
         ).collect()
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
             //player to give appeared visits
             ControllerParametersMap::builder(game)
@@ -101,7 +99,7 @@ impl RoleStateTrait for Disguiser {
                 .build_map()
         ])
     }
-    fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference) {
+    pub fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference) {
         if BlockedComponent::blocked(game, actor_ref) {return;}
         let grave_ref = grave;
         
@@ -121,10 +119,13 @@ impl RoleStateTrait for Disguiser {
             };
         }
     }
-    fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+    pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }
 

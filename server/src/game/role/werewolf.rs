@@ -1,7 +1,7 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use rand::seq::SliceRandom;
 use serde::Serialize;
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
-
 
 #[derive(Clone, Debug, Default)]
 pub struct Werewolf;
@@ -9,16 +9,12 @@ pub struct Werewolf;
 #[derive(Clone, Debug, Serialize)]
 pub struct ClientRoleState;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
 const ENRAGED_NUMERATOR: usize = 2;
 const ENRAGED_DENOMINATOR: usize = 3;
 
-impl RoleStateTrait for Werewolf {
-    type ClientAbilityState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Werewolf {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match priority {
             OnMidnightPriority::Deception => {
                 let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Werewolf) else {return};
@@ -94,7 +90,7 @@ impl RoleStateTrait for Werewolf {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Werewolf, 0))
@@ -110,7 +106,7 @@ impl RoleStateTrait for Werewolf {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -119,7 +115,7 @@ impl RoleStateTrait for Werewolf {
         )
     }
 
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
         if phase == PhaseType::Night {
 
             //Mark chosen player as tracked on phase start: night
@@ -137,15 +133,20 @@ impl RoleStateTrait for Werewolf {
         }
     }
 
-    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+    pub fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
         if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Werewolf) {return}
         Tags::add_viewer(game, TagSetID::WerewolfTracked(actor_ref), actor_ref);
     }
-    fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
+    pub fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
         if !event.id.is_players_role(actor_ref, Role::Werewolf) || priority != OnAbilityDeletionPriority::BeforeSideEffect {return;}
         Tags::remove_viewer(game, TagSetID::WerewolfTracked(actor_ref), actor_ref);
     }
-
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Werewolf, ClientRoleState)
+    }
 }
 impl Werewolf{
     fn track_player(&self, game: &mut Game, actor: PlayerReference, target: PlayerReference){
@@ -159,10 +160,5 @@ impl Werewolf{
             .filter(|p|p.alive(game)||*p==actor_ref)
             .count()
             .saturating_mul(ENRAGED_NUMERATOR)
-    }
-}
-impl GetClientAbilityState<ClientRoleState> for Werewolf {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState
     }
 }

@@ -1,3 +1,4 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use rand::seq::SliceRandom as _;
 use serde::{Deserialize, Serialize};
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*};
@@ -55,14 +56,9 @@ pub enum TrapState {
 //Set trap / ready up / choose to unset and bring to ready
 //protect, kill & investigate, dismantle
 
-
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Engineer {
-    type ClientAbilityState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Engineer {
+    pub fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match priority {
             OnMidnightPriority::Heal => {
                 //upgrade state
@@ -139,7 +135,7 @@ impl RoleStateTrait for Engineer {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         match self.trap {
             Trap::Ready => {
                 ControllerParametersMap::builder(game)
@@ -162,7 +158,7 @@ impl RoleStateTrait for Engineer {
             }
         }
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref, 
@@ -170,21 +166,18 @@ impl RoleStateTrait for Engineer {
             false
         )
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
         if phase == PhaseType::Night {
             actor_ref.add_private_chat_message(game, ChatMessageVariant::TrapState { state: self.trap.state() });
         }
     }
-
-}
-impl GetClientAbilityState<ClientRoleState> for Engineer {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState {
-            trap: match self.trap {
-                Trap::Dismantled => ClientTrapState::Dismantled,
-                Trap::Ready => ClientTrapState::Ready,
-                Trap::Set {..} => ClientTrapState::Set,
-            }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Engineer, ClientRoleState {
+        trap: match self.trap {
+        Trap::Dismantled => ClientTrapState::Dismantled,
+        Trap::Ready => ClientTrapState::Ready,
+        Trap::Set {..} => ClientTrapState::Set,
         }
+        })
     }
 }

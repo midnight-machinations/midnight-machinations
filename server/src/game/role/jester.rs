@@ -1,3 +1,4 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use rand::seq::IndexedRandom;
 use serde::Serialize;
 use crate::game::{components::attack::night_attack::NightAttack, prelude::*, verdict::Verdict};
@@ -13,13 +14,9 @@ pub struct Jester {
 #[derive(Clone, Serialize, Debug)]
 pub struct ClientRoleState;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Jester {
-    type ClientAbilityState = ClientRoleState;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Jester {
+    pub fn new_state(game: &mut Game) -> Self {
         Self {
             executed_yesterday: false,
             won: false,
@@ -31,7 +28,7 @@ impl RoleStateTrait for Jester {
                 .unwrap_or(u8::MAX),
             }
     }
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::TopPriority {return;}
         if actor_ref.alive(game) {return;}
         if !self.executed_yesterday {return}
@@ -63,7 +60,7 @@ impl RoleStateTrait for Jester {
             .leave_calling_card()
             .attack(game, midnight_variables, target_ref);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Jester, 0))
             .available_selection(AvailablePlayerListSelection {
@@ -83,7 +80,7 @@ impl RoleStateTrait for Jester {
             .allow_players([actor_ref])
             .build_map()
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
         match game.current_phase() {
             PhaseState::FinalWords { player_on_trial } if *player_on_trial == actor_ref => {
                 actor_ref.edit_role_ability_helper(game, Jester { 
@@ -101,7 +98,7 @@ impl RoleStateTrait for Jester {
             _ => {}
         }
     }
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference) {
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference) {
         if dead_player_ref.win_condition(game).relationship_with_conclusion(GameConclusion::Town).is_friends() {return}
 
         let new_num_deaths_before_lose = self.num_deaths_before_lose.saturating_sub(1);
@@ -114,13 +111,10 @@ impl RoleStateTrait for Jester {
             actor_ref.die_and_add_grave(game, Grave::from_player_suicide(game, actor_ref));
         }
     }
-}
-impl GetClientAbilityState<ClientRoleState> for Jester {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Jester, ClientRoleState)
     }
 }
-
 impl Jester {
     pub fn won(&self) -> bool {
         self.won

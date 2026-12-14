@@ -2,10 +2,6 @@ use rand::seq::SliceRandom;
 use serde::Serialize;
 use crate::{game::{components::attack::night_attack::NightAttack, prelude::*}, vec_set::VecSet};
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
 #[derive(Clone, Debug, Serialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Mercenary{
@@ -14,9 +10,9 @@ pub struct Mercenary{
     attacks_remaining: u8,
 }
 
-impl RoleStateTrait for Mercenary {
-    type ClientAbilityState = Mercenary;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Mercenary {
+    pub fn new_state(game: &mut Game) -> Self {
         let mut available_roles = PlayerReference::all_players(game)
             .map(|p|p.role(game))
             .filter(|r|*r != Role::Mercenary)
@@ -38,7 +34,7 @@ impl RoleStateTrait for Mercenary {
         
         Self { won: false, roles, attacks_remaining }
     }
-    fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         let Some(visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Mercenary) else {return};
 
         match (priority, visit.tag) {
@@ -62,7 +58,7 @@ impl RoleStateTrait for Mercenary {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let mut ctrl = ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Mercenary, 0))
             .available_selection(AvailableIntegerSelection {
@@ -83,7 +79,7 @@ impl RoleStateTrait for Mercenary {
         );
         ctrl
     }
-    fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let controller_id = Self::controller_selection_controller_id(actor_ref, game);
         crate::game::role::common_role::convert_controller_selection_to_visits_visit_tag(
             game,
@@ -93,7 +89,7 @@ impl RoleStateTrait for Mercenary {
             VisitTag::Ability { ability: *id, id: controller_id }
         )
     }
-    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+    pub fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
         if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Mercenary) {return}
         for player in PlayerReference::all_players(game){
             if !self.roles.contains(&player.role(game)) {continue};
@@ -104,10 +100,10 @@ impl RoleStateTrait for Mercenary {
             ChatMessageVariant::MercenaryHits{roles: self.roles}
         );
     }
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference) {
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, _dead_player_ref: PlayerReference) {
         self.check_win(game, actor_ref);
     }
-    fn on_role_switch(self, game: &mut Game, actor_ref: PlayerReference, _event: &OnRoleSwitch, _fold: &mut (), _priority: ()){   
+    pub fn on_role_switch(self, game: &mut Game, actor_ref: PlayerReference, _event: &OnRoleSwitch, _fold: &mut (), _priority: ()){   
         self.check_win(game, actor_ref);
     }
 }

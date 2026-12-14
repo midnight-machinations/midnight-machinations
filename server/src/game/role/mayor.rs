@@ -1,3 +1,4 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 
 use serde::Serialize;
 use crate::game::prelude::*;
@@ -8,13 +9,9 @@ pub struct Mayor;
 #[derive(Clone, Debug, Serialize)]
 pub struct ClientRoleState;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Mayor {
-    type ClientAbilityState = ClientRoleState;
-    fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
+#[partial_enum::variant]
+impl Mayor {
+    pub fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
         if BlockedComponent::blocked(game, actor_ref) {return}
         if actor_ref != input_player {return;}
         if ability_input.id() != ControllerID::role(actor_ref, Role::Mayor, 0) {
@@ -23,11 +20,11 @@ impl RoleStateTrait for Mayor {
 
         EnfranchiseComponent::enfranchise(game, actor_ref, 3);
     }
-    fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
+    pub fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
         if !event.id.is_players_role(actor_ref, Role::Mayor) || priority != OnAbilityDeletionPriority::BeforeSideEffect {return;}
         EnfranchiseComponent::unenfranchise(game, actor_ref);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Mayor, 0))
             .available_selection(AvailableUnitSelection)
@@ -42,7 +39,7 @@ impl RoleStateTrait for Mayor {
             .allow_players([actor_ref])
             .build_map()
     }
-    fn on_whisper(self, game: &mut Game, actor_ref: PlayerReference, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority) {
+    pub fn on_whisper(self, game: &mut Game, actor_ref: PlayerReference, event: &OnWhisper, fold: &mut WhisperFold, priority: WhisperPriority) {
         if priority == WhisperPriority::Cancel && (
             event.sender == actor_ref || 
             event.receiver == actor_ref
@@ -51,9 +48,10 @@ impl RoleStateTrait for Mayor {
             fold.hide_broadcast = true;
         }
     }
-}
-impl GetClientAbilityState<ClientRoleState> for Mayor {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Mayor, ClientRoleState)
     }
 }

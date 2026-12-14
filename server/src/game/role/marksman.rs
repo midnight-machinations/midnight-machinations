@@ -19,13 +19,9 @@ enum MarksmanState{
     ShotTownie
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Marksman {
-    type ClientAbilityState = Marksman;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Marksman {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         if !matches!(self.state, MarksmanState::ShotTownie | MarksmanState::NotLoaded) {
             self.clone().midnight(actor_ref, game, midnight_variables, priority, 0, 1);
@@ -36,7 +32,7 @@ impl RoleStateTrait for Marksman {
             actor_ref.edit_role_ability_helper(game, Marksman{state: MarksmanState::Loaded});
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         if matches!(self.state, MarksmanState::ShotTownie | MarksmanState::NotLoaded) {return ControllerParametersMap::default()};
 
         let available_players: VecSet<PlayerReference> = PlayerReference::all_players(game)
@@ -68,10 +64,13 @@ impl RoleStateTrait for Marksman {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let visits_1 = Self::one_controller_to_visits(game, actor_ref, ControllerID::role(actor_ref, Role::Marksman, 0), 0, 1);
         let visits_2 = Self::one_controller_to_visits(game, actor_ref, ControllerID::role(actor_ref, Role::Marksman, 1), 2, 3);
         [visits_1, visits_2].concat()
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }
 
@@ -100,7 +99,6 @@ impl Marksman {
                 {
                     return;
                 }
-
 
                 if 
                     Visits::into_iter(midnight_variables)

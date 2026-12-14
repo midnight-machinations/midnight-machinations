@@ -4,31 +4,26 @@ use rand::seq::IteratorRandom;
 use serde::Serialize;
 use crate::{game::prelude::*, vec_map::VecMap, vec_set::VecSet};
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Dreamwalker{
     target_nightmare: Option<(PlayerReference, Option<PlayerReference>)>,
 
     results: VecMap<PlayerReference, VecSet<Role>>,
 
-
     //# of times each player has been nightmare, starts with all players -> 0
     nightmare_counts: VecMap<PlayerReference, u8>
 }
 
-impl RoleStateTrait for Dreamwalker {
-    type ClientAbilityState = Dreamwalker;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Dreamwalker {
+    pub fn new_state(game: &mut Game) -> Self {
         Self {
             target_nightmare: None,
             results: VecMap::new(),
             nightmare_counts: PlayerReference::all_players(game).map(|p|(p,0)).collect()
         }
     }
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if !matches!(priority, OnMidnightPriority::Investigative) {return};
 
         let Some((target, _nightmare)) = self.target_nightmare else {return};
@@ -62,7 +57,7 @@ impl RoleStateTrait for Dreamwalker {
         actor_ref.push_night_message(midnight_variables, ChatMessageVariant::DreamwalkerResult { result });
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
 
         let nightmare_controller = self.target_nightmare
             .iter()
@@ -92,7 +87,7 @@ impl RoleStateTrait for Dreamwalker {
                 .build_map(),
         ].into_iter().chain(nightmare_controller))
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
         match phase {
             PhaseType::Night => {
                 if let Some(target) = ControllerID::role(actor_ref, Role::Dreamwalker, 0)
@@ -124,7 +119,7 @@ impl RoleStateTrait for Dreamwalker {
             _ => {}
         }
     }
-    fn create_visits_initialize_night(self, _game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, _game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let Some(target) = self.target_nightmare.map(|(target, _)|target) else {return Vec::new()};
         vec![
             Visit{
@@ -139,8 +134,8 @@ impl RoleStateTrait for Dreamwalker {
             }
         ]
     }
-    fn on_player_possessed(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerPossessed, _fold: &mut OnMidnightFold, _priority: ()) {}
-    fn on_role_switch(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
+    pub fn on_player_possessed(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerPossessed, _fold: &mut OnMidnightFold, _priority: ()) {}
+    pub fn on_role_switch(mut self, game: &mut Game, actor_ref: PlayerReference, event: &OnRoleSwitch, _fold: &mut (), _priority: ()) {
         let Some(seen_result) = self.results.get(&event.player) else {return};
         if !seen_result.contains(&event.new.role()) {
             self.results.remove(&event.player);

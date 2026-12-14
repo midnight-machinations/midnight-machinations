@@ -8,18 +8,14 @@ pub struct SantaClaus {
     pub charges_remaining: u8,
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for SantaClaus {
-    type ClientAbilityState = SantaClaus;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl SantaClaus {
+    pub fn new_state(game: &mut Game) -> Self {
         Self {
             charges_remaining: game.num_players() / 2,
         }
     }
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert { return }
 
         let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::SantaClaus) else { return };
@@ -46,7 +42,7 @@ impl RoleStateTrait for SantaClaus {
             charges_remaining: self.charges_remaining.saturating_sub(1),
         });
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::SantaClaus, 0))
             .available_selection(AvailablePlayerListSelection {
@@ -59,7 +55,7 @@ impl RoleStateTrait for SantaClaus {
             .add_grayed_out_condition(self.charges_remaining == 0)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -67,8 +63,11 @@ impl RoleStateTrait for SantaClaus {
             true,
         )
     }
-    fn default_win_condition(self) -> WinCondition where super::RoleState: From<Self> {
+    pub fn default_win_condition(self) -> WinCondition {
         WinCondition::GameConclusionReached { win_if_any: vec![GameConclusion::NiceList].into_iter().collect() }
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }
 

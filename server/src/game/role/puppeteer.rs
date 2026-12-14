@@ -13,17 +13,14 @@ impl Default for Puppeteer{
     }
 }
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Puppeteer {
-    type ClientAbilityState = Puppeteer;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Puppeteer {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             marionettes_remaining: crate::game::role::common_role::standard_charges(game),
         }
     }
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         if priority != OnMidnightPriority::Kill {return;}
         if game.day_number() <= 1 {return;}
@@ -51,7 +48,7 @@ impl RoleStateTrait for Puppeteer {
             }
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Puppeteer, 0))
@@ -84,7 +81,7 @@ impl RoleStateTrait for Puppeteer {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -92,9 +89,12 @@ impl RoleStateTrait for Puppeteer {
             true,
         )
     }
-     fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+     pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Puppeteer
         ].into_iter().collect()
+    }
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
     }
 }

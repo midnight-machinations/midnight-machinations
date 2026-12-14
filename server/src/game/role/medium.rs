@@ -15,19 +15,15 @@ impl Default for Medium{
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Medium {
-    type ClientAbilityState = Medium;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Medium {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             haunts_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         //seance
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
@@ -57,7 +53,7 @@ impl RoleStateTrait for Medium {
             .build_map()
         ])
     }
-    fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
+    pub fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference) -> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::default();
         if 
             !actor_ref.ability_deactivated_from_death(game) &&
@@ -76,7 +72,7 @@ impl RoleStateTrait for Medium {
         }
         out
     }
-    fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)->crate::game::chat::PlayerChatGroupMap {
+    pub fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)->crate::game::chat::PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::default();
         if 
             !actor_ref.ability_deactivated_from_death(game) &&
@@ -95,7 +91,7 @@ impl RoleStateTrait for Medium {
         }
         out
     }
-    fn create_visits_initialize_night(self, _game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, _game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         Vec::new()
             .into_iter()
             .chain(
@@ -127,7 +123,7 @@ impl RoleStateTrait for Medium {
             )
             .collect()
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){
         match phase {
             PhaseType::Discussion => {
                 self.haunted_target = None;
@@ -176,7 +172,7 @@ impl RoleStateTrait for Medium {
             _=>{}
         }
     }
-    fn on_player_roleblocked(self, game: &mut Game, id: &AbilityID, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, _priority: ()) {
+    pub fn on_player_roleblocked(self, game: &mut Game, id: &AbilityID, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, _priority: ()) {
         common_role::on_player_roleblocked(id, fold, event.player);
         if
             id.get_player_from_role_id().is_some_and(|actor|actor == event.player) &&

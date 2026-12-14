@@ -1,11 +1,10 @@
 use serde::Serialize;
 use crate::game::prelude::*;
 
-
 use crate::game::Game;
 use super::{
     ControllerID, ControllerParametersMap,
-    PlayerListSelection, Role, RoleStateTrait
+    PlayerListSelection, Role
 };
 
 #[derive(Clone, Debug, Serialize, Default)]
@@ -14,13 +13,9 @@ pub struct Reporter {
     pub interviewed_target: Option<PlayerReference>, 
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Reporter {
-    type ClientAbilityState = Reporter;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Reporter {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if 
             priority == OnMidnightPriority::Investigative &&
             Self::get_public(game, actor_ref) && 
@@ -35,7 +30,7 @@ impl RoleStateTrait for Reporter {
         }
     }
     
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Reporter, 0))
@@ -60,7 +55,7 @@ impl RoleStateTrait for Reporter {
                 .build_map()
         ])
     }
-    fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
+    pub fn send_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
@@ -75,7 +70,7 @@ impl RoleStateTrait for Reporter {
         
         out
     }
-    fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
+    pub fn receive_player_chat_group_map(self, game: &Game, actor_ref: PlayerReference)-> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
         if 
             game.current_phase().phase() == PhaseType::Night &&
@@ -90,7 +85,7 @@ impl RoleStateTrait for Reporter {
         
         out
     }
-    fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
+    pub fn on_phase_start(mut self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType) {
         match phase {
             PhaseType::Night => {
                 let Some(PlayerListSelection(target)) = ControllerID::role(actor_ref, Role::Reporter, 0)
@@ -117,6 +112,9 @@ impl RoleStateTrait for Reporter {
             },
             _ => {}
         }
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }
 

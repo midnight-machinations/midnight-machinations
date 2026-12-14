@@ -1,23 +1,18 @@
 use serde::Serialize;
 use crate::game::{prelude::*, role::godfather::Godfather};
 
-
 #[derive(Debug, Default, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Impostor{
     pub blocked: bool
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Impostor {
-    type ClientAbilityState = Impostor;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Impostor {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         Godfather::night_kill_ability(game, midnight_variables, actor_ref, priority, Role::Impostor);
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -25,7 +20,7 @@ impl RoleStateTrait for Impostor {
             true
         )
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Impostor, 0))
@@ -42,7 +37,7 @@ impl RoleStateTrait for Impostor {
                 .build_map()
         ])
     }
-    fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference) {
+    pub fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave: GraveReference) {
         if BlockedComponent::blocked(game, actor_ref) {return;}
         let Some(RoleListSelection(roles)) = ControllerID::role(actor_ref, Role::Impostor, 1)
             .get_role_list_selection(game).cloned() else {return};
@@ -59,12 +54,15 @@ impl RoleStateTrait for Impostor {
             };
         }
     }
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
         Godfather::pass_role_state_down(game, actor_ref, dead_player_ref, self);
     }
-    fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+    pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }

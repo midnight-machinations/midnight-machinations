@@ -5,13 +5,9 @@ use crate::game::prelude::*;
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Spy;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Spy {
-    type ClientAbilityState = Spy;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Spy {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Investigative {return;}
 
         let Some(bugged) = Visits::default_target(midnight_variables, actor_ref, Role::Spy) else {return};
@@ -34,14 +30,14 @@ impl RoleStateTrait for Spy {
         actor_ref.push_night_message(midnight_variables, ChatMessageVariant::SpyMafiaVisit { players: syndicate_visited_players });
         actor_ref.push_night_message(midnight_variables, ChatMessageVariant::SpyBug { visit_tags } );
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Spy, 0))
             .single_player_selection_typical(actor_ref, false, true)
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

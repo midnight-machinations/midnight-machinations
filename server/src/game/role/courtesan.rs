@@ -7,12 +7,9 @@ pub struct Courtesan{
     previous: Vec<PlayerReference>
 }
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Courtesan {
-    type ClientAbilityState = Courtesan;
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Courtesan {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Roleblock {return;}
         let mut previous = Vec::new();
         for target in Visits::into_iter(midnight_variables).default_targets(actor_ref, Role::Courtesan){
@@ -22,7 +19,7 @@ impl RoleStateTrait for Courtesan {
         self.previous = previous;
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let available_players: vec_set::VecSet<PlayerReference> = PlayerReference::all_players(game)
             .filter(|p|
                 p.alive(game) &&
@@ -42,7 +39,7 @@ impl RoleStateTrait for Courtesan {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -50,5 +47,5 @@ impl RoleStateTrait for Courtesan {
             false
         )
     }
-    fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}
+    pub fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}
 }

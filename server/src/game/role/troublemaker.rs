@@ -5,13 +5,9 @@ use crate::vec_set::VecSet;
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Troublemaker;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Troublemaker {
-    type ClientAbilityState = Troublemaker;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Troublemaker {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert {return;}
 
         let mut targets = Visits::into_iter(midnight_variables).default_targets(actor_ref, Role::Troublemaker);
@@ -24,7 +20,7 @@ impl RoleStateTrait for Troublemaker {
         RoleChanges::educate(game, midnight_variables, a, b_role, AttackPower::ArmorPiercing);
         RoleChanges::educate(game, midnight_variables, b, a_role, AttackPower::ArmorPiercing);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let available_players: VecSet<PlayerReference> = PlayerReference::all_players(game)
             .filter(|p| p.alive(game) && *p != actor_ref)
             .collect();
@@ -40,7 +36,7 @@ impl RoleStateTrait for Troublemaker {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

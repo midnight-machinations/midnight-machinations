@@ -7,13 +7,9 @@ pub struct Priest {
     used: bool
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Priest {
-    type ClientAbilityState = Priest;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Priest {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert {return}
         
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Priest) else {return};
@@ -23,7 +19,7 @@ impl RoleStateTrait for Priest {
         let role = RoleChanges::random_town_common_role(game, target.role(game));
         RoleChanges::educate(game, midnight_variables, target, role, AttackPower::ArmorPiercing);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Priest, 0))
             .single_player_selection_typical(actor_ref, false, true)
@@ -31,7 +27,7 @@ impl RoleStateTrait for Priest {
             .add_grayed_out_condition(self.used)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         if self.used {return Vec::new()}
         common_role::convert_controller_selection_to_visits(
             game,

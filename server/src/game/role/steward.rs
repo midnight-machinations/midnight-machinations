@@ -1,3 +1,4 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use serde::Serialize;
 use crate::game::prelude::*;
 
@@ -25,13 +26,9 @@ impl Default for Steward {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Steward {
-    type ClientAbilityState = ClientRoleState;
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Steward {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
 
         if actor_ref.night_blocked(midnight_variables) {return}
         if actor_ref.ability_deactivated_from_death(game) {return}
@@ -92,7 +89,7 @@ impl RoleStateTrait for Steward {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Steward, 0))
             .available_selection(AvailableRoleListSelection{
@@ -107,7 +104,7 @@ impl RoleStateTrait for Steward {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let mut out = common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -119,19 +116,17 @@ impl RoleStateTrait for Steward {
         });
         out
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
         actor_ref.edit_role_ability_helper(game, Steward{
             self_heals_remaining: self.self_heals_remaining,
             target_healed_refs: vec![],
             previous_input: self.previous_input
         });
     }
-}
-impl GetClientAbilityState<ClientRoleState> for Steward {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState {
-            steward_protects_remaining: self.self_heals_remaining,
-            previous_role_chosen: self.previous_input
-        }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Steward, ClientRoleState {
+        steward_protects_remaining: self.self_heals_remaining,
+        previous_role_chosen: self.previous_input
+        })
     }
 }

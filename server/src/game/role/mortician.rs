@@ -16,20 +16,15 @@ impl Default for Mortician {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-
-impl RoleStateTrait for Mortician {
-    type ClientAbilityState = Mortician;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Mortician {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             cremations_remaining: crate::game::role::common_role::standard_charges(game),
             blocked: false
         }
     }
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Deception {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Mortician) else {return};
         Tags::add_tag(
@@ -38,7 +33,7 @@ impl RoleStateTrait for Mortician {
             target
         );
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Mortician, 0))
             .available_selection(AvailablePlayerListSelection {
@@ -56,7 +51,7 @@ impl RoleStateTrait for Mortician {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -64,7 +59,7 @@ impl RoleStateTrait for Mortician {
             false
         )
     }
-    fn on_grave_added(mut self, game: &mut Game, actor_ref: PlayerReference, grave_ref: GraveReference){
+    pub fn on_grave_added(mut self, game: &mut Game, actor_ref: PlayerReference, grave_ref: GraveReference){
         if
             !BlockedComponent::blocked(game, actor_ref) &&
             !actor_ref.ability_deactivated_from_death(game) &&
@@ -83,17 +78,20 @@ impl RoleStateTrait for Mortician {
             actor_ref.edit_role_ability_helper(game, self);
         }
     }
-    fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
+    pub fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {
         vec![
             crate::game::components::insider_group::InsiderGroupID::Mafia
         ].into_iter().collect()
     }
-    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
+    pub fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, _fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority) {
         if priority != OnAbilityCreationPriority::SideEffect || !event.id.is_players_role(actor_ref, Role::Mortician) {return}
         Tags::add_viewer(game, TagSetID::MorticianTag(actor_ref), actor_ref);
     }
-    fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority){
+    pub fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority){
         if !event.id.is_players_role(actor_ref, Role::Mortician) || priority != OnAbilityDeletionPriority::BeforeSideEffect {return;}
         Tags::remove_viewer(game, TagSetID::MorticianTag(actor_ref), actor_ref);
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }

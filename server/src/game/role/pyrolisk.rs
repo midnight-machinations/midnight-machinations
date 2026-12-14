@@ -1,6 +1,6 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use serde::Serialize;
 use crate::{game::{components::attack::night_attack::NightAttack, prelude::*}, vec_set::VecSet};
-
 
 #[derive(Debug, Clone, Default)]
 pub struct Pyrolisk{
@@ -10,13 +10,9 @@ pub struct Pyrolisk{
 #[derive(Debug, Clone, Serialize)]
 pub struct ClientRoleState;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Pyrolisk {
-    type ClientAbilityState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Pyrolisk {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() <= 1 {return;}
         if priority != OnMidnightPriority::Kill {return}
         let mut tagged_for_obscure = self.tagged_for_obscure.clone();
@@ -56,7 +52,7 @@ impl RoleStateTrait for Pyrolisk {
         actor_ref.edit_role_ability_helper(game, Pyrolisk{tagged_for_obscure});
     }
     
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Pyrolisk, 0))
             .single_player_selection_typical(actor_ref, false, true)
@@ -64,7 +60,7 @@ impl RoleStateTrait for Pyrolisk {
             .add_grayed_out_condition(game.day_number() <= 1)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -72,7 +68,7 @@ impl RoleStateTrait for Pyrolisk {
             true
         )
     }
-    fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave_ref: GraveReference){
+    pub fn on_grave_added(self, game: &mut Game, actor_ref: PlayerReference, grave_ref: GraveReference){
         if !actor_ref.alive(game) && grave_ref.deref(game).player != actor_ref {return}
         if !self.tagged_for_obscure.contains(&grave_ref.deref(game).player) && grave_ref.deref(game).player != actor_ref {return}
          
@@ -84,12 +80,13 @@ impl RoleStateTrait for Pyrolisk {
 
         grave_ref.deref_mut(game).information = GraveInformation::Obscured;
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: crate::game::phase::PhaseType) {
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: crate::game::phase::PhaseType) {
         actor_ref.edit_role_ability_helper(game, Pyrolisk{tagged_for_obscure: VecSet::new()});
     }
-}
-impl GetClientAbilityState<ClientRoleState> for Pyrolisk {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Pyrolisk, ClientRoleState)
     }
 }

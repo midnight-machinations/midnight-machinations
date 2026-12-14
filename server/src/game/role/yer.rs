@@ -17,18 +17,15 @@ impl Default for Yer {
     }
 }
 
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Yer {
-    type ClientAbilityState = Yer;
-    fn new_state(game: &mut Game) -> Self {
+#[partial_enum::variant]
+impl Yer {
+    pub fn new_state(game: &mut Game) -> Self {
         Self{
             star_passes_remaining: crate::game::role::common_role::standard_charges(game),
             ..Self::default()
         }
     }
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    pub fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() == 1 {return}
 
         let chose_to_convert = ControllerID::role(actor_ref, Role::Yer, 0)
@@ -85,7 +82,7 @@ impl RoleStateTrait for Yer {
             }
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::combine([
             ControllerParametersMap::builder(game)
                 .id(ControllerID::role(actor_ref, Role::Yer, 0))
@@ -112,7 +109,7 @@ impl RoleStateTrait for Yer {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
@@ -120,8 +117,10 @@ impl RoleStateTrait for Yer {
             true
         )
     }
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
+    }
 }
-
 
 impl Yer{
     pub fn current_fake_role(&self, game: &Game, actor_ref: PlayerReference) -> Role {

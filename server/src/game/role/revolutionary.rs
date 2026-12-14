@@ -1,8 +1,8 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 
 use rand::seq::IndexedRandom;
 use serde::Serialize;
 use crate::game::{abilities::role_abilities::RoleAbility, abilities_component::ability::Ability, prelude::*, role::jester::Jester};
-
 
 #[derive(Clone, Debug, Default)]
 pub struct Revolutionary {
@@ -28,13 +28,9 @@ impl RevolutionaryTarget {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::Armored;
-
-impl RoleStateTrait for Revolutionary {
-    type ClientAbilityState = ClientRoleState;
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
+#[partial_enum::variant]
+impl Revolutionary {
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, _phase: PhaseType){
         if self.target == RevolutionaryTarget::Won || !actor_ref.alive(game){
             return;
         }
@@ -47,7 +43,7 @@ impl RoleStateTrait for Revolutionary {
             actor_ref.edit_role_ability_helper(game, RoleState::Revolutionary(Revolutionary { target: RevolutionaryTarget::Won }));
         }
     }
-    fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority){
+    pub fn on_ability_creation(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityCreation, fold: &mut OnAbilityCreationFold, priority: OnAbilityCreationPriority){
         if event.id.is_players_role(actor_ref, Role::Revolutionary) {
             match priority {
                 OnAbilityCreationPriority::Edit => {
@@ -87,22 +83,22 @@ impl RoleStateTrait for Revolutionary {
 
         
     }
-    fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
+    pub fn on_any_death(self, game: &mut Game, actor_ref: PlayerReference, dead_player_ref: PlayerReference){
         if Some(dead_player_ref) == self.target.get_target() && self.target != RevolutionaryTarget::Won {
             actor_ref.set_new_role(game, RoleState::Jester(Jester::default()), true)
         }
     }
-    fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
+    pub fn on_ability_deletion(self, game: &mut Game, actor_ref: PlayerReference, event: &OnAbilityDeletion, _fold: &mut (), priority: OnAbilityDeletionPriority) {
         if !event.id.is_players_role(actor_ref, Role::Revolutionary) || priority != OnAbilityDeletionPriority::BeforeSideEffect {return;}
         Tags::remove_viewer(game, TagSetID::RevolutionaryTarget(actor_ref), actor_ref);
     }
-}
-impl GetClientAbilityState<ClientRoleState> for Revolutionary {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState
+    pub fn defense() -> DefensePower {
+        DefensePower::Armored
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Revolutionary, ClientRoleState)
     }
 }
-
 impl Revolutionary {
     pub fn won(&self)->bool{
         self.target == RevolutionaryTarget::Won

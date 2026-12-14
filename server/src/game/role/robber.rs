@@ -5,16 +5,12 @@ use crate::game::prelude::*;
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Robber;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
 /// How many players a robber selects. The selection enforces this, not the ability.
 pub const TARGETS: u8 = 3;
 
-impl RoleStateTrait for Robber {
-    type ClientAbilityState = Robber;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Robber {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert {return;}
 
         let mut targets: Vec<PlayerReference> = Visits::into_iter(midnight_variables)
@@ -39,7 +35,7 @@ impl RoleStateTrait for Robber {
         RoleChanges::educate(game, midnight_variables, victim, cult_role, AttackPower::ArmorPiercing);
         RoleChanges::educate(game, midnight_variables, actor_ref, stolen_role, AttackPower::ArmorPiercing);
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Robber, 0))
             .player_list_selection_typical(actor_ref, false, true, false, false, true, Some(TARGETS))
@@ -47,7 +43,7 @@ impl RoleStateTrait for Robber {
             .night_typical(actor_ref)
             .build_map()
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,

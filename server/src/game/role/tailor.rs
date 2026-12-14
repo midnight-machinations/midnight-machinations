@@ -1,6 +1,6 @@
+use crate::game::role::{ClientRoleStateEnum, Role};
 use serde::Serialize;
 use crate::game::prelude::*;
-
 
 #[derive(Clone, Debug, Default)]
 pub struct Tailor{
@@ -8,19 +8,9 @@ pub struct Tailor{
 }
 #[derive(Clone, Debug, Serialize)]
 pub struct ClientRoleState;
-impl GetClientAbilityState<ClientRoleState> for Tailor {
-    fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleState {
-        ClientRoleState
-    }
-}
-
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Tailor {
-    type ClientAbilityState = ClientRoleState;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Tailor {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::Convert {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Tailor) else {return};
         let Some(&role) = ControllerID::role(actor_ref, Role::Tailor, 1).get_role_list_selection_first(game) else {return};
@@ -32,7 +22,7 @@ impl RoleStateTrait for Tailor {
 
         actor_ref.edit_role_ability_helper(game, Tailor{previous_target: Some(target)});
     }
-    fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: crate::game::phase::PhaseType) {
+    pub fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: crate::game::phase::PhaseType) {
         if matches!(phase, PhaseType::Obituary){
             if let Some(target) = self.previous_target {
                 actor_ref.reveal_players_role(game, target);
@@ -40,7 +30,7 @@ impl RoleStateTrait for Tailor {
             actor_ref.edit_role_ability_helper(game, Tailor{previous_target: None});
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::combine([
             //player to convert
             ControllerParametersMap::builder(game)
@@ -56,7 +46,7 @@ impl RoleStateTrait for Tailor {
                 .build_map()
         ])
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         if ControllerID::role(actor_ref, Role::Tailor, 1).get_role_list_selection_first(game).is_none() {return Vec::new()}
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
@@ -64,5 +54,8 @@ impl RoleStateTrait for Tailor {
             ControllerID::role(actor_ref, Role::Tailor, 0),
             false,
         )
+    }
+    pub fn get_client_ability_state(self, _game: &Game, _actor_ref: PlayerReference) -> ClientRoleStateEnum {
+        ClientRoleStateEnum::new(Role::Tailor, ClientRoleState)
     }
 }

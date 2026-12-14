@@ -16,13 +16,9 @@ impl Default for Deputy {
     }
 }
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = Some(1);
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
-impl RoleStateTrait for Deputy {
-    type ClientAbilityState = Deputy;
-    fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
+#[partial_enum::variant]
+impl Deputy {
+    pub fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, input_player: PlayerReference, ability_input: super::ControllerInput) {
         if BlockedComponent::blocked(game, actor_ref) {return}
         if actor_ref != input_player {return;}
         let Some(PlayerListSelection(target_ref)) = ability_input.get_player_list_selection_if_id(
@@ -52,7 +48,7 @@ impl RoleStateTrait for Deputy {
 
         actor_ref.edit_role_ability_helper(game, Deputy{bullets_remaining:self.bullets_remaining.saturating_sub(1)});
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Deputy, 0))
             .single_player_selection_typical(actor_ref, false, true)
@@ -66,5 +62,8 @@ impl RoleStateTrait for Deputy {
             .dont_save()
             .allow_players([actor_ref])
             .build_map()
+    }
+    pub fn default_maximum_count() -> Option<u8> {
+        Some(1)
     }
 }

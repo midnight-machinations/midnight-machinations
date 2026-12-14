@@ -1,16 +1,12 @@
 use serde::Serialize;
 use crate::game::prelude::*;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct PotionMaster;
 
-impl RoleStateTrait for PotionMaster {
-    type ClientAbilityState = PotionMaster;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl PotionMaster {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         match (priority, Self::potion_selection(game, actor_ref)) {
             (OnMidnightPriority::Investigative, PotionType::Ledger) => {
                 if actor_ref.night_blocked(midnight_variables) {return}
@@ -36,7 +32,7 @@ impl RoleStateTrait for PotionMaster {
             _ => {}
         }
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let selection = Self::potion_selection(game, actor_ref);
 
         let mut ctrl = ControllerParametersMap::builder(game)
@@ -58,7 +54,7 @@ impl RoleStateTrait for PotionMaster {
         }
         ctrl
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         if !matches!(Self::potion_selection(game, actor_ref), PotionType::Guard | PotionType::Roleblock) {
             return Vec::new();
         }

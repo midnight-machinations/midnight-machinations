@@ -4,16 +4,12 @@ use crate::vec_map;
 use crate::game::prelude::*;
 use super::detective::Detective;
 
-
-pub(super) const MAXIMUM_COUNT: Option<u8> = None;
-pub(super) const DEFENSE: DefensePower = DefensePower::None;
-
 #[derive(Clone, Debug, Serialize, Default)]
 pub struct Polymath;
 
-impl RoleStateTrait for Polymath {
-    type ClientAbilityState = Polymath;
-    fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+#[partial_enum::variant]
+impl Polymath {
+    pub fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         let selection = Self::ability_type_selection(game, actor_ref);
         match (priority, selection) {
             (OnMidnightPriority::Investigative, PolymathAbilityType::Investigate) => {
@@ -64,10 +60,9 @@ impl RoleStateTrait for Polymath {
             _=>(),
         }
 
-
         
     }
-    fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
+    pub fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         let selection = Self::ability_type_selection(game, actor_ref);
         
         let mut ctrl = ControllerParametersMap::builder(game)
@@ -139,7 +134,7 @@ impl RoleStateTrait for Polymath {
         }
         ctrl
     }
-    fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
+    pub fn create_visits_initialize_night(self, game: &Game, _id: &AbilityID, actor_ref: PlayerReference) -> Vec<Visit> {
         let type_selection = Self::ability_type_selection(game, actor_ref);
         match type_selection {
             PolymathAbilityType::None => Vec::new(),
