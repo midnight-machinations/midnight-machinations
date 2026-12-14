@@ -30,7 +30,7 @@ impl RoleStateTrait for Vigilante {
     fn new_state(game: &mut Game) -> Self {
         Self { state: VigilanteState::Loaded { bullets: crate::game::role::common_role::standard_charges(game) } }
     }
-    fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
+    fn on_midnight(mut self, game: &mut Game, id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if priority != OnMidnightPriority::DeclareAttacks {return}
         if game.day_number() <= 1 {return}
 
@@ -43,15 +43,16 @@ impl RoleStateTrait for Vigilante {
                 .set_attackers([actor_ref])
                 .grave_killer(Role::Vigilante)
                 .defender(target_ref)
+                .set_ability_tag(*id)
                 .declare_attack(game, midnight_variables);
             self.state = VigilanteState::Loaded { bullets: bullets.saturating_sub(1) };
         }
         
         actor_ref.edit_role_ability_helper(game, self);
     }
-    fn on_night_attack_resolve(mut self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {
+    fn on_night_attack_resolve(mut self, game: &mut Game, actor_ref: PlayerReference, id: &AbilityID, event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {
         if
-            event.attack.attackers().contains(&actor_ref) &&
+            event.attack.ability_tag() == Some(*id) &&
             event.pierced &&
             event.attack.defender().win_condition(game).is_loyalist_for(GameConclusion::Town)
         {

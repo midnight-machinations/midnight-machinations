@@ -39,12 +39,12 @@ impl RoleStateTrait for Bodyguard {
                     actor_ref.edit_role_ability_helper(game, Bodyguard{
                         self_shields_remaining,
                     });
+                    actor_ref.guard_player(game, midnight_variables, target_ref);
                 }
-
-                actor_ref.guard_player(game, midnight_variables, target_ref);
             },
             OnMidnightPriority::TransportAttacks => {
                 let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Bodyguard) else {return};
+                if actor_ref == target_ref {return}
                 midnight_variables
                     .attacks_mut()
                     .iter_mut()
@@ -58,21 +58,22 @@ impl RoleStateTrait for Bodyguard {
     }
     fn on_night_attack_declare(self, game: &mut Game, actor_ref: PlayerReference, id: &AbilityID, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, _priority: ()) {
         let Some(target_ref) = Visits::default_target(fold, actor_ref, Role::Bodyguard) else {return};
-        if
-            event.attack.defender() == target_ref &&
-            //if already doing this attack, dont do it again (de morgans law ->) if all attacks are not this attack, then its okay to do it
-            fold.attacks().iter().all(|attack|attack.ability_tag() != Some(*id))
-        {
-            for attacker in event.attack.attackers().iter() {
-                NightAttack::new()
-                    .set_attackers([actor_ref])
-                    .grave_killer(Role::Bodyguard)
-                    .power(AttackPower::ArmorPiercing)
-                    .defender(*attacker)
-                    .set_ability_tag(*id)
-                    .declare_attack(game, fold);
+        if event.attack.defender() != target_ref {return};
+
+        for attacker in event.attack.attackers().iter() {
+            //if already doing this attack, dont do it again
+            if fold.attacks().iter().any(|a| a.ability_tag() == Some(*id) && a.defender() == *attacker) {
+                continue
             }
-        } 
+
+            NightAttack::new()
+                .set_attackers([actor_ref])
+                .grave_killer(Role::Bodyguard)
+                .power(AttackPower::ArmorPiercing)
+                .defender(*attacker)
+                .set_ability_tag(*id)
+                .declare_attack(game, fold);
+        }
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)

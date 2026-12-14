@@ -124,11 +124,15 @@ impl RoleStateTrait for Engineer {
     fn on_night_attack_declare(self, game: &mut Game, actor_ref: PlayerReference, id: &AbilityID, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, _priority: ()) {
         if
             let Trap::Set { target, .. } = self.trap &&
-            event.attack.defender() == target &&
-            //if already doing this attack, dont do it again (de morgans law ->) if all attacks are not this attack, then its okay to do it
-            fold.attacks().iter().all(|attack|attack.ability_tag() != Some(*id))
+            event.attack.defender() == target
         {
+            
             for attacker in event.attack.attackers().iter() {
+                //if already doing this attack, dont do it again
+                if fold.attacks().iter().any(|a| a.ability_tag() == Some(*id) && a.defender() == *attacker) {
+                    continue
+                }
+                
                 NightAttack::new()
                     .set_attackers([actor_ref])
                     .grave_killer(Role::Engineer)
