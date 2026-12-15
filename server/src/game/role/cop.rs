@@ -46,8 +46,9 @@ impl RoleStateTrait for Cop {
                 {
                     NightAttack::new()
                         .set_attackers([actor_ref])
-                        .grave_killer(Role::Cop)
-                        .defender(player_to_attack)
+                        .set_grave_killer(Role::Cop)
+                        .set_indirect(true)
+                        .set_defender(player_to_attack)
                         .declare_attack(game, midnight_variables);
                 }
             }

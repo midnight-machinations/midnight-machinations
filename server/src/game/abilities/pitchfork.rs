@@ -77,9 +77,9 @@ impl AbilityTrait for PitchforkAbility{
         if let Some(target) = ability.angry_mobbed_player {
             NightAttack::new()
                 .set_attackers(pitchfork_players.clone())
-                .grave_killer(RoleSet::Town)
+                .set_grave_killer(RoleSet::Town)
                 .power(AttackPower::ProtectionPiercing)
-                .defender(target)
+                .set_defender(target)
                 .declare_attack(game, midnight_variables);
 
             ability.charges = ability.charges.saturating_sub(1);

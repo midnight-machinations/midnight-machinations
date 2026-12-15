@@ -130,8 +130,8 @@ impl AbilityTrait for SyndicateGun {
                 {
                     NightAttack::new()
                         .set_attackers([attacker])
-                        .grave_killer(RoleSet::Mafia)
-                        .defender(target)
+                        .set_grave_killer(RoleSet::Mafia)
+                        .set_defender(target)
                         .declare_attack(game, midnight_variables);
                 }
             }

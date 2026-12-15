@@ -42,6 +42,7 @@ pub struct NightAttack<DC = GraveDeathCause, Defender = PlayerReference> {
     ability_tag: Option<AbilityID>,
 
     send_messages: bool,
+    indirect: bool,
 
     attack_power: AttackPower,
     leave_calling_card: bool,
@@ -52,6 +53,7 @@ impl NightAttack<(), ()> {
     pub fn new() -> Self {
         NightAttack {
             send_messages: true,
+            indirect: false,
             attackers: VecSet::new(),
             ability_tag: None,
             defender: (),
@@ -83,14 +85,32 @@ impl<G, D> NightAttack<G, D> {
         self.leave_calling_card = true;
         self
     }
+    pub fn set_indirect(mut self, indirect: bool) -> Self {
+        self.indirect = indirect;
+        self
+    }
+
+    pub fn attackers(&self) -> &VecSet<PlayerReference> {
+        &self.attackers
+    }
+    pub fn defender_mut(&mut self) -> &mut D {
+        &mut self.defender
+    }
+    pub fn ability_tag(&self) -> Option<AbilityID> {
+        self.ability_tag
+    }
+    pub fn indirect(&self) -> bool {
+        self.indirect
+    }
 }
 
 impl<D> NightAttack<(), D> {
-    pub fn grave_killer(self, grave_killer: impl Into<GraveDeathCause>) -> NightAttack<GraveDeathCause, D> {
+    pub fn set_grave_killer(self, grave_killer: impl Into<GraveDeathCause>) -> NightAttack<GraveDeathCause, D> {
         NightAttack {
             send_messages: self.send_messages,
             defender: self.defender,
             attackers: self.attackers,
+            indirect: self.indirect,
             ability_tag: self.ability_tag,
             attack_power: self.attack_power,
             leave_calling_card: self.leave_calling_card,
@@ -99,12 +119,13 @@ impl<D> NightAttack<(), D> {
     }
 }
 impl<G> NightAttack<G, ()> {
-    pub fn defender(self, defender: PlayerReference) -> NightAttack<G, PlayerReference> {
+    pub fn set_defender(self, defender: PlayerReference) -> NightAttack<G, PlayerReference> {
         NightAttack {
             send_messages: self.send_messages,
             defender,
             attackers: self.attackers,
             ability_tag: self.ability_tag,
+            indirect: self.indirect,
             attack_power: self.attack_power,
             leave_calling_card: self.leave_calling_card,
             grave_death_cause: self.grave_death_cause,
@@ -126,6 +147,7 @@ impl NightAttack {
                     attackers: self.attackers.clone(),
                     attack_power: self.attack_power,
                     ability_tag: self.ability_tag,
+                    indirect: self.indirect,
                     leave_calling_card: self.leave_calling_card,
                     grave_death_cause: self.grave_death_cause.clone(),
                     defender: p
@@ -186,16 +208,7 @@ impl NightAttack {
         blocked
     }
 
-    pub fn attackers(&self) -> &VecSet<PlayerReference> {
-        &self.attackers
-    }
     pub fn defender(&self) -> PlayerReference {
         self.defender
-    }
-    pub fn defender_mut(&mut self) -> &mut PlayerReference {
-        &mut self.defender
-    }
-    pub fn ability_tag(&self) -> Option<AbilityID> {
-        self.ability_tag
     }
 }

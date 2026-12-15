@@ -99,10 +99,10 @@ impl RoleStateTrait for Lich {
 
                     NightAttack::new()
                         .set_attackers([actor_ref])
-                        .grave_killer(Role::Lich)
+                        .set_grave_killer(Role::Lich)
                         .power(attack_power)
                         .leave_calling_card()
-                        .defender(target)
+                        .set_defender(target)
                         .declare_attack(game, midnight_variables);
                 }
             },

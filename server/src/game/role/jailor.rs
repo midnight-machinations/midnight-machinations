@@ -38,9 +38,9 @@ impl RoleStateTrait for Jailor {
 
         NightAttack::new()
             .set_attackers([actor_ref])
-            .grave_killer(Role::Jailor)
+            .set_grave_killer(Role::Jailor)
             .power(AttackPower::ProtectionPiercing)
-            .defender(target)
+            .set_defender(target)
             .declare_attack(game, midnight_variables);
 
         self.executions_remaining = 

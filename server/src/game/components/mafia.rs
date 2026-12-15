@@ -155,8 +155,8 @@ impl Mafia{
                 {
                     NightAttack::new()
                         .set_attackers([backup_visit.visitor])
-                        .grave_killer(RoleSet::Mafia)
-                        .defender(backup_visit.target)
+                        .set_grave_killer(RoleSet::Mafia)
+                        .set_defender(backup_visit.target)
                         .declare_attack(game, midnight_variables);
                     game.add_message_to_chat_group(ChatGroup::Mafia, 
                         ChatMessageVariant::GodfatherBackupKilled { backup: backup_visit.visitor }

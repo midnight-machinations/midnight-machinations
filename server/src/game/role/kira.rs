@@ -105,10 +105,10 @@ impl RoleStateTrait for Kira {
                     if player.alive(game) && *result == KiraGuessResult::Correct && *guess != KiraGuess::None {
                         NightAttack::new()
                             .set_attackers([actor_ref])
-                            .grave_killer(Role::Kira)
+                            .set_grave_killer(Role::Kira)
                             .power(AttackPower::ArmorPiercing)
                             .leave_calling_card()
-                            .defender(*player)
+                            .set_defender(*player)
                             .declare_attack(game, midnight_variables);
                     }
                 }

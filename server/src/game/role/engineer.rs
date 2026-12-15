@@ -124,7 +124,8 @@ impl RoleStateTrait for Engineer {
     fn on_night_attack_declare(self, game: &mut Game, actor_ref: PlayerReference, id: &AbilityID, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, _priority: ()) {
         if
             let Trap::Set { target, .. } = self.trap &&
-            event.attack.defender() == target
+            event.attack.defender() == target &&
+            !event.attack.indirect()
         {
             
             for attacker in event.attack.attackers().iter() {
@@ -135,9 +136,10 @@ impl RoleStateTrait for Engineer {
                 
                 NightAttack::new()
                     .set_attackers([actor_ref])
-                    .grave_killer(Role::Engineer)
+                    .set_grave_killer(Role::Engineer)
                     .power(AttackPower::ArmorPiercing)
-                    .defender(*attacker)
+                    .set_indirect(true)
+                    .set_defender(*attacker)
                     .set_ability_tag(*id)
                     .declare_attack(game, fold);
             }

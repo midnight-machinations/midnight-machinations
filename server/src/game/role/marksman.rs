@@ -124,8 +124,8 @@ impl Marksman {
         {
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Marksman)
-                .defender(mark)
+                .set_grave_killer(Role::Marksman)
+                .set_defender(mark)
                 .declare_attack(game, midnight_variables);
         }
     }

@@ -37,10 +37,10 @@ impl RoleStateTrait for Werewolf {
                 {
                     NightAttack::new()
                         .set_attackers([actor_ref])
-                        .grave_killer(Role::Werewolf)
+                        .set_grave_killer(Role::Werewolf)
                         .power(AttackPower::ArmorPiercing)
                         .leave_calling_card()
-                        .defender(target)
+                        .set_defender(target)
                         .declare_attack(game, midnight_variables);
                 }
             }
@@ -57,10 +57,11 @@ impl RoleStateTrait for Werewolf {
                     //rampage target
                     NightAttack::new()
                         .set_attackers([actor_ref])
-                        .grave_killer(Role::Werewolf)
+                        .set_grave_killer(Role::Werewolf)
                         .power(AttackPower::ArmorPiercing)
                         .leave_calling_card()
-                        .defender(my_visit.target)
+                        .set_defender(my_visit.target)
+                        .set_indirect(true)
                         .rampage(
                             game,
                             midnight_variables,

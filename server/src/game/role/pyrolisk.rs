@@ -29,10 +29,11 @@ impl RoleStateTrait for Pyrolisk {
         {
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Pyrolisk)
+                .set_grave_killer(Role::Pyrolisk)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .defender(other_player_ref)
+                .set_indirect(true)
+                .set_defender(other_player_ref)
                 .declare_attack(game, midnight_variables);
 
 
@@ -47,10 +48,10 @@ impl RoleStateTrait for Pyrolisk {
         {
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Pyrolisk)
+                .set_grave_killer(Role::Pyrolisk)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .defender(target_ref)
+                .set_defender(target_ref)
                 .declare_attack(game, midnight_variables);
         }
     }

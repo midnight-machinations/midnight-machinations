@@ -21,9 +21,9 @@ impl RoleStateTrait for Ojo {
         
                 NightAttack::new()
                     .set_attackers([actor_ref])
-                    .grave_killer(Role::Ojo)
+                    .set_grave_killer(Role::Ojo)
                     .leave_calling_card()
-                    .defender(target_ref)
+                    .set_defender(target_ref)
                     .declare_attack(game, midnight_variables);
             },
             OnMidnightPriority::Investigative => {

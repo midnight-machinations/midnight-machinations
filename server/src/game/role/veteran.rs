@@ -61,9 +61,10 @@ impl RoleStateTrait for Veteran {
 
                 NightAttack::new()
                     .set_attackers([actor_ref])
-                    .grave_killer(Role::Veteran)
+                    .set_grave_killer(Role::Veteran)
                     .power(AttackPower::ArmorPiercing)
-                    .defender(actor_ref)
+                    .set_indirect(true)
+                    .set_defender(actor_ref)
                     .rampage(
                         game,
                         midnight_variables,

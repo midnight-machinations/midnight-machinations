@@ -95,10 +95,11 @@ impl Arsonist{
 
             NightAttack::new()
                 .set_attackers([igniter])
-                .grave_killer(Role::Arsonist)
+                .set_grave_killer(Role::Arsonist)
                 .power(AttackPower::ProtectionPiercing)
+                .set_indirect(true)
                 .leave_calling_card()
-                .defender(player)
+                .set_defender(player)
                 .declare_attack(game, midnight_variables);
         }
     }

@@ -47,9 +47,9 @@ impl RoleStateTrait for Mercenary {
 
                 NightAttack::new()
                     .set_attackers([actor_ref])
-                    .grave_killer(Role::Mercenary)
+                    .set_grave_killer(Role::Mercenary)
                     .leave_calling_card()
-                    .defender(visit.target)
+                    .set_defender(visit.target)
                     .declare_attack(game, midnight_variables);
 
                 actor_ref.edit_role_ability_helper(game, Self{attacks_remaining: self.attacks_remaining.saturating_sub(1), ..self});

@@ -79,8 +79,8 @@ impl Godfather{
 
         NightAttack::new()
             .set_attackers([actor_ref])
-            .grave_killer(RoleSet::Mafia)
-            .defender(target_ref)
+            .set_grave_killer(RoleSet::Mafia)
+            .set_defender(target_ref)
             .declare_attack(game, midnight_variables);
     }
     pub (super) fn pass_role_state_down(

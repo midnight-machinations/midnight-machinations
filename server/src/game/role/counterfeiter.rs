@@ -64,8 +64,8 @@ impl RoleStateTrait for Counterfeiter {
                 let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Counterfeiter) else {return};
                 NightAttack::new()
                     .set_attackers([actor_ref])
-                    .grave_killer(RoleSet::Mafia)
-                    .defender(target_ref)
+                    .set_grave_killer(RoleSet::Mafia)
+                    .set_defender(target_ref)
                     .declare_attack(game, midnight_variables);
             },
             OnMidnightPriority::Investigative => {

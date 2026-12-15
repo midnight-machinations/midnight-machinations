@@ -20,10 +20,10 @@ impl RoleStateTrait for SerialKiller {
             
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::SerialKiller)
+                .set_grave_killer(Role::SerialKiller)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .defender(target_ref)
+                .set_defender(target_ref)
                 .declare_attack(game, midnight_variables);
         }
     }

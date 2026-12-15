@@ -113,8 +113,8 @@ impl AbilityTrait for Blowpipe {
                     Poison::poison_player(game, midnight_variables, target,
                         NightAttack::new()
                             .set_attackers([attacker])
-                            .grave_killer(RoleSet::Cult)
-                            .defender(target),
+                            .set_grave_killer(RoleSet::Cult)
+                            .set_defender(target),
                         PoisonAlert::Alert,
                     );
                 }

@@ -40,8 +40,8 @@ impl RoleStateTrait for Ambusher {
 
         NightAttack::new()
             .set_attackers([actor_ref])
-            .grave_killer(Role::Ambusher)
-            .defender(player_to_attack)
+            .set_grave_killer(Role::Ambusher)
+            .set_defender(player_to_attack)
             .declare_attack(game, midnight_variables);
 
         for visitor in ambush_visit.target.all_direct_night_visitors_cloned(midnight_variables){

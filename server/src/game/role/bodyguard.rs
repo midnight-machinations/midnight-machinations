@@ -49,6 +49,7 @@ impl RoleStateTrait for Bodyguard {
                     .attacks_mut()
                     .iter_mut()
                     .filter(|attack|attack.defender() == target_ref)
+                    .filter(|attack|!attack.indirect())
                     .for_each(|attack|{
                         (*attack.defender_mut()) = actor_ref
                     });
@@ -59,6 +60,8 @@ impl RoleStateTrait for Bodyguard {
     fn on_night_attack_declare(self, game: &mut Game, actor_ref: PlayerReference, id: &AbilityID, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, _priority: ()) {
         let Some(target_ref) = Visits::default_target(fold, actor_ref, Role::Bodyguard) else {return};
         if event.attack.defender() != target_ref {return};
+        if event.attack.defender() == actor_ref {return};
+        if event.attack.indirect() {return};
 
         for attacker in event.attack.attackers().iter() {
             //if already doing this attack, dont do it again
@@ -68,9 +71,10 @@ impl RoleStateTrait for Bodyguard {
 
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Bodyguard)
+                .set_grave_killer(Role::Bodyguard)
                 .power(AttackPower::ArmorPiercing)
-                .defender(*attacker)
+                .set_defender(*attacker)
+                .set_indirect(true)
                 .set_ability_tag(*id)
                 .declare_attack(game, fold);
         }

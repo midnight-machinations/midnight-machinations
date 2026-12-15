@@ -20,10 +20,10 @@ impl RoleStateTrait for Spiral {
             if let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Spiral) {
                 NightAttack::new()
                     .set_attackers([actor_ref])
-                    .grave_killer(Role::Spiral)
+                    .set_grave_killer(Role::Spiral)
                     .power(AttackPower::ArmorPiercing)
                     .leave_calling_card()
-                    .defender(target_ref)
+                    .set_defender(target_ref)
                     .declare_attack(game, midnight_variables);
                 Spiral::spiral_visitors(game, midnight_variables, actor_ref, target_ref);
             }
@@ -68,10 +68,10 @@ impl Spiral {
             target_ref, 
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Spiral)
+                .set_grave_killer(Role::Spiral)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .defender(target_ref),
+                .set_defender(target_ref),
             PoisonAlert::NoAlert,
         );
 

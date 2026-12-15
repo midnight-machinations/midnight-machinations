@@ -22,10 +22,10 @@ impl RoleStateTrait for Juggernaut {
         let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Juggernaut) else {return};
         NightAttack::new()
             .set_attackers([actor_ref])
-            .grave_killer(Role::Juggernaut)
+            .set_grave_killer(Role::Juggernaut)
             .power(AttackPower::ArmorPiercing)
             .leave_calling_card()
-            .defender(target_ref)
+            .set_defender(target_ref)
             .declare_attack(game, midnight_variables);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {

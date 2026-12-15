@@ -44,10 +44,10 @@ impl RoleStateTrait for Yer {
 
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Yer)
+                .set_grave_killer(Role::Yer)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .defender(target_ref)
+                .set_defender(target_ref)
                 .declare_attack(game, midnight_variables);
         } else {
             if priority != OnMidnightPriority::DeclareAttacks {return}
@@ -75,10 +75,10 @@ impl RoleStateTrait for Yer {
 
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Yer)
+                .set_grave_killer(Role::Yer)
                 .power(AttackPower::ProtectionPiercing)
                 .leave_calling_card()
-                .defender(actor_ref)
+                .set_defender(actor_ref)
                 .declare_attack(game, midnight_variables);
 
             actor_ref.edit_role_ability_helper(game, self);

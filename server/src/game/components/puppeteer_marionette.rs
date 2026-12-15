@@ -58,10 +58,10 @@ impl PuppeteerMarionette{
         for player in players{
             NightAttack::new()
                 .set_attackers(puppeteers.clone())
-                .grave_killer(Role::Puppeteer)
+                .set_grave_killer(Role::Puppeteer)
                 .power(attack_power)
                 .leave_calling_card()
-                .defender(player)
+                .set_defender(player)
                 .declare_attack(game, midnight_variables);
         }
     }

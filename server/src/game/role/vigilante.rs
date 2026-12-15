@@ -41,8 +41,8 @@ impl RoleStateTrait for Vigilante {
         {
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Vigilante)
-                .defender(target_ref)
+                .set_grave_killer(Role::Vigilante)
+                .set_defender(target_ref)
                 .set_ability_tag(*id)
                 .declare_attack(game, midnight_variables);
             self.state = VigilanteState::Loaded { bullets: bullets.saturating_sub(1) };

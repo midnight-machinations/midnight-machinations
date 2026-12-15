@@ -30,9 +30,9 @@ impl RoleStateTrait for Krampus {
 
                     NightAttack::new()
                         .set_attackers([actor_ref])
-                        .grave_killer(Role::Krampus)
+                        .set_grave_killer(Role::Krampus)
                         .leave_calling_card()
-                        .defender(target_ref)
+                        .set_defender(target_ref)
                         .declare_attack(game, midnight_variables);
 
                     actor_ref.edit_role_ability_helper(game, Krampus {

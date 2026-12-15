@@ -153,10 +153,10 @@ impl Warden {
         for player in players.iter() {
             NightAttack::new()
                 .set_attackers([actor_ref])
-                .grave_killer(Role::Warden)
+                .set_grave_killer(Role::Warden)
                 .power(AttackPower::ArmorPiercing)
                 .leave_calling_card()
-                .defender(*player)
+                .set_defender(*player)
                 .declare_attack(game, midnight_variables)
         }
     }
