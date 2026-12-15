@@ -41,7 +41,7 @@ impl RoleStateTrait for Martyr {
         }
     }
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if priority != OnMidnightPriority::Kill {return}
+        if priority != OnMidnightPriority::DeclareAttacks {return}
         let MartyrState::StillPlaying { bullets } = self.state else {return};
         if bullets == 0 {return}
         if let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Martyr) {
@@ -49,23 +49,28 @@ impl RoleStateTrait for Martyr {
             self.state = MartyrState::StillPlaying { bullets: bullets.saturating_sub(1) };
 
             if target_ref == actor_ref {
-                if NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(GraveDeathCause::Suicide)
+                NightAttack::new()
+                    .set_attackers([actor_ref])
+                    .set_grave_killer(GraveDeathCause::Suicide)
                     .leave_calling_card()
-                    .attack(game, midnight_variables, target_ref)
-                {
-                    self.state = MartyrState::Won;
-                }
+                    .set_defender(target_ref)
+                    .declare_attack(game, midnight_variables)
             } else {
                 NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Martyr)
+                    .set_attackers([actor_ref])
+                    .set_grave_killer(Role::Martyr)
                     .leave_calling_card()
-                    .attack(game, midnight_variables, target_ref);
+                    .set_defender(target_ref)
+                    .declare_attack(game, midnight_variables);
             }
         };
 
+        actor_ref.edit_role_ability_helper(game, self);
+    }
+    fn on_night_attack_resolve(mut self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {
+        if event.attack.attackers().contains(&actor_ref) && event.attack.defender() == actor_ref && event.pierced {
+            self.state = MartyrState::Won;
+        }
         actor_ref.edit_role_ability_helper(game, self);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
@@ -87,7 +92,6 @@ impl RoleStateTrait for Martyr {
             visitor: actor_ref,
             target: actor_ref,
             tag: VisitTag::Ability{ability: *id, id: 0},
-            attack: true,
             wardblock_immune: false,
             transport_immune: false,
             investigate_immune: false,

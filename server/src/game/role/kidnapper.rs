@@ -24,16 +24,17 @@ pub(super) const DEFENSE: DefensePower = DefensePower::None;
 impl RoleStateTrait for Kidnapper {
     type ClientAbilityState = Kidnapper;
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if priority != OnMidnightPriority::Kill {return}
+        if priority != OnMidnightPriority::DeclareAttacks {return}
         let Some(BooleanSelection(true)) = ControllerID::role(actor_ref, Role::Kidnapper, 1).get_boolean_selection(game) else {return};
         let Some(target) = self.jailed_target_ref else {return};
         if !Detained::is_detained(game, target){return}
 
         NightAttack::new()
-            .attackers([actor_ref])
-            .grave_killer(Role::Jailor)
+            .set_attackers([actor_ref])
+            .set_grave_killer(Role::Jailor)
             .power(AttackPower::ProtectionPiercing)
-            .attack(game, midnight_variables, target);
+            .set_defender(target)
+            .declare_attack(game, midnight_variables);
 
         self.executions_remaining = self.executions_remaining.saturating_sub(1);
         actor_ref.edit_role_ability_helper(game, self);

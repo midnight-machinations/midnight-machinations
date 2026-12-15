@@ -23,6 +23,8 @@ pub(super) mod on_controller_changed;
 pub(super) mod on_ability_creation;
 pub(super) mod on_ability_edit;
 pub(super) mod on_player_possessed;
+pub(super) mod on_night_attack_resolve;
+pub(super) mod on_night_attack_declare;
 
 pub mod prelude;
 

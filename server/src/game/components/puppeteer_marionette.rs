@@ -57,11 +57,12 @@ impl PuppeteerMarionette{
 
         for player in players{
             NightAttack::new()
-                .attackers(puppeteers.clone())
-                .grave_killer(Role::Puppeteer)
+                .set_attackers(puppeteers.clone())
+                .set_grave_killer(Role::Puppeteer)
                 .power(attack_power)
                 .leave_calling_card()
-                .attack(game, midnight_variables, player);
+                .set_defender(player)
+                .declare_attack(game, midnight_variables);
         }
     }
 
@@ -96,7 +97,7 @@ impl PuppeteerMarionette{
         Tags::set_viewers(game, super::tags::TagSetID::PuppeteerMarionette, &InsiderGroupID::Puppeteer.players(game).clone());
     }
     pub fn on_midnight(game: &mut Game, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority){
-        if priority == OnMidnightPriority::Kill{
+        if priority == OnMidnightPriority::DeclareAttacks{
             PuppeteerMarionette::kill_marionettes(game, midnight_variables);
         }
     }

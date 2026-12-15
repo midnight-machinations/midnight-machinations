@@ -139,7 +139,6 @@ pub enum ChatMessageVariant {
     WardenPlayersImprisoned{players: VecSet<PlayerReference>},
     WerewolfTracked,
     PuppeteerPlayerIsNowMarionette{player: PlayerReference},
-    RecruiterPlayerIsNowRecruit{player: PlayerReference},
     
     NextKrampusAbility { ability: KrampusAbility },
 

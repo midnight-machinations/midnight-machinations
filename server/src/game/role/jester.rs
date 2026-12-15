@@ -57,11 +57,12 @@ impl RoleStateTrait for Jester {
         };
         
         NightAttack::new()
-            .attackers([actor_ref])
-            .grave_killer(Role::Jester)
+            .set_attackers([actor_ref])
+            .set_grave_killer(Role::Jester)
             .power(AttackPower::ProtectionPiercing)
             .leave_calling_card()
-            .attack(game, midnight_variables, target_ref);
+            .set_defender(target_ref)
+            .declare_attack(game, midnight_variables);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> ControllerParametersMap {
         ControllerParametersMap::builder(game)

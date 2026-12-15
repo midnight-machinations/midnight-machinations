@@ -1,7 +1,7 @@
 use crate::game::{
     abilities_component::Abilities, components::{
         insider_group::InsiderGroupID, mafia::Mafia,
-        mafia_recruits::MafiaRecruits, synopsis::SynopsisTracker, puppeteer_marionette::PuppeteerMarionette
+        synopsis::SynopsisTracker, puppeteer_marionette::PuppeteerMarionette
     }, player::PlayerReference
 };
 use super::EventData;
@@ -30,7 +30,6 @@ impl EventData for OnAddInsider {
             Abilities::on_add_insider,
             PuppeteerMarionette::on_add_insider,
             Mafia::on_add_insider,
-            MafiaRecruits::on_add_insider,
             SynopsisTracker::on_add_insider,
         ]
     }

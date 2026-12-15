@@ -23,6 +23,8 @@ pub use super::{
     on_validated_ability_input_received::*,
     on_visit_wardblocked::*,
     on_whisper::*,
+    on_night_attack_resolve::*,
+    on_night_attack_declare::*,
     
     Invokable as _
 };

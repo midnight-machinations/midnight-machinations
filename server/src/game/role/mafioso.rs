@@ -12,13 +12,14 @@ pub(super) const DEFENSE: DefensePower = DefensePower::None;
 impl RoleStateTrait for Mafioso {
     type ClientAbilityState = Mafioso;
     fn on_midnight(self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if priority != OnMidnightPriority::Kill {return}
+        if priority != OnMidnightPriority::DeclareAttacks {return}
         if game.day_number() == 1 {return}
         let Some(target_ref) = Visits::default_target(midnight_variables, actor_ref, Role::Mafioso) else {return};
         NightAttack::new()
-            .attackers([actor_ref])
-            .grave_killer(RoleSet::Mafia)
-            .attack(game, midnight_variables, target_ref);
+            .set_attackers([actor_ref])
+            .set_grave_killer(RoleSet::Mafia)
+            .set_defender(target_ref)
+            .declare_attack(game, midnight_variables);
     }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         ControllerParametersMap::builder(game)
@@ -32,8 +33,7 @@ impl RoleStateTrait for Mafioso {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Mafioso, 0),
-            true
+            ControllerID::role(actor_ref, Role::Mafioso, 0)
         )
     }
      fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {

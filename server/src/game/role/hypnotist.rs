@@ -86,8 +86,7 @@ impl RoleStateTrait for Hypnotist {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Hypnotist, 0),
-            false
+            ControllerID::role(actor_ref, Role::Hypnotist, 0)
         )
     }
      fn default_revealed_groups(self) -> crate::vec_set::VecSet<crate::game::components::insider_group::InsiderGroupID> {

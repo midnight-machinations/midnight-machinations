@@ -96,7 +96,6 @@ impl AbilityTrait for Blowpipe {
         Self::ensure_holder(game);
     }
     fn on_midnight(&self, game: &mut Game, _id: &AbilityID, _event: &OnMidnight, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
-        if game.day_number() <= 1 {return}
         match priority {
             OnMidnightPriority::TopPriority => {
                 let Some(holder) = self.holder else {return};
@@ -113,8 +112,9 @@ impl AbilityTrait for Blowpipe {
                 {
                     Poison::poison_player(game, midnight_variables, target,
                         NightAttack::new()
-                            .attackers([attacker])
-                            .grave_killer(RoleSet::Cult),
+                            .set_attackers([attacker])
+                            .set_grave_killer(RoleSet::Cult)
+                            .set_defender(target),
                         PoisonAlert::Alert,
                     );
                 }
@@ -165,7 +165,6 @@ impl Blowpipe {
             visitor: holder,
             target,
             tag: VisitTag::Blowpipe,
-            attack: true,
             wardblock_immune: false,
             transport_immune: false,
             investigate_immune: false,

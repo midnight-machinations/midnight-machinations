@@ -89,24 +89,6 @@ impl RoleStateTrait for Engineer {
                     actor_ref.guard_player(game, midnight_variables, target);
                 }
             }
-            OnMidnightPriority::Kill => {
-                if let Trap::Set { target, .. } = self.trap {
-                    for visit in Visits::into_iter(midnight_variables) {
-                        if 
-                            visit.attack &&
-                            visit.target == target &&
-                            visit.visitor != actor_ref &&
-                            !visit.indirect
-                        {
-                            NightAttack::new()
-                                .attackers([actor_ref])
-                                .grave_killer(Role::Engineer)
-                                .power(AttackPower::ArmorPiercing)
-                                .attack(game, midnight_variables, visit.visitor);
-                        }
-                    }
-                }
-            }
             OnMidnightPriority::Investigative => {
                 if
                     let Trap::Set { target, .. } = self.trap &&
@@ -139,6 +121,30 @@ impl RoleStateTrait for Engineer {
             _ => {}
         }
     }
+    fn on_night_attack_declare(self, game: &mut Game, actor_ref: PlayerReference, id: &AbilityID, event: &OnNightAttackDeclare, fold: &mut OnMidnightFold, _priority: ()) {
+        if
+            let Trap::Set { target, .. } = self.trap &&
+            event.attack.defender() == target &&
+            !event.attack.indirect()
+        {
+            
+            for attacker in event.attack.attackers().iter() {
+                //if already doing this attack, dont do it again
+                if fold.attacks().iter().any(|a| a.ability_tag() == Some(*id) && a.defender() == *attacker) {
+                    continue
+                }
+                
+                NightAttack::new()
+                    .set_attackers([actor_ref])
+                    .set_grave_killer(Role::Engineer)
+                    .power(AttackPower::ArmorPiercing)
+                    .set_indirect(true)
+                    .set_defender(*attacker)
+                    .set_ability_tag(*id)
+                    .declare_attack(game, fold);
+            }
+        }
+    }
     fn controller_parameters_map(self, game: &Game, actor_ref: PlayerReference) -> super::ControllerParametersMap {
         match self.trap {
             Trap::Ready => {
@@ -166,8 +172,7 @@ impl RoleStateTrait for Engineer {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref, 
-            ControllerID::role(actor_ref, Role::Engineer, 0),
-            false
+            ControllerID::role(actor_ref, Role::Engineer, 0)
         )
     }
     fn on_phase_start(self, game: &mut Game, actor_ref: PlayerReference, phase: PhaseType){

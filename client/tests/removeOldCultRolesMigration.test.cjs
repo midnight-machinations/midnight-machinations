@@ -24,6 +24,7 @@ const migrationDeps = name => {
     if (name === '../../../../game/gameState') return { defaultPhaseTimes: () => ({}) };
     if (name === './removeNaughtyList') return load('migrations/removeNaughtyList.ts', migrationDeps);
     if (name === './removeOldCultRoles') return load('migrations/removeOldCultRoles.ts', migrationDeps);
+    if (name === './removeRecruiter') return load('migrations/removeRecruiter.ts', migrationDeps);
     throw new Error(name);
 };
 const migrations = load('migrations/index.ts', name => {

@@ -63,8 +63,7 @@ impl RoleStateTrait for SantaClaus {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::SantaClaus, 0),
-            true,
+            ControllerID::role(actor_ref, Role::SantaClaus, 0)
         )
     }
     fn default_win_condition(self) -> WinCondition where super::RoleState: From<Self> {

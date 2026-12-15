@@ -35,8 +35,7 @@ impl RoleStateTrait for Psychic {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Psychic, 0),
-            false
+            ControllerID::role(actor_ref, Role::Psychic, 0)
         )
     }
 }
