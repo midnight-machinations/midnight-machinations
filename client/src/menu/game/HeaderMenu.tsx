@@ -287,9 +287,11 @@ export function FastForwardButton(props: { spectatorAndHost: boolean }): ReactEl
     )!;
     // In the briefing, wait until the player has closed their role's description.
     const coverCardOpen = useContext(AnchorControllerContext)!.getCoverCard() !== null;
+    // While the host has paused the game the phase can't end, so there's nothing to skip ahead to.
+    const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
 
     const needsReminder = !props.spectatorAndHost && !noticedSkipButton && alive && fastForward.type === "none"
-        && (phase === "night" || phase === "briefing");
+        && !paused && (phase === "night" || phase === "briefing");
     const activity = useActivityCounter(needsReminder);
     const reminding = useReminder(
         needsReminder && !(phase === "briefing" && coverCardOpen),
