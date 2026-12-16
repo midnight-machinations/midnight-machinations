@@ -22,17 +22,59 @@ fn skip_resets_every_players_vote() {
     b.set_fast_forward_vote(game, FastForwardSetting::Phase { phase: PhaseType::Night, day: 2 });
     c.set_fast_forward_vote(game, FastForwardSetting::Phase { phase: PhaseType::Nomination, day: 2 });
 
+    let _ = game.tick(Duration::ZERO);
+    assert_eq!(game.current_phase().phase(), PhaseType::Nomination);
     for player in [a, b, c] {
         assert_eq!(player.fast_forward_vote(game), FastForwardSetting::None);
     }
-
-    let _ = game.tick(Duration::ZERO);
-    assert_eq!(game.current_phase().phase(), PhaseType::Nomination);
 
     // One more vote must not be enough to skip Nomination.
     c.set_fast_forward_vote(game, FastForwardSetting::Skip);
     let _ = game.tick(Duration::ZERO);
     assert_eq!(game.current_phase().phase(), PhaseType::Nomination);
+}
+
+/// When everyone agrees on a later phase, the game keeps skipping until it gets there.
+#[test]
+fn agreed_target_skips_several_phases() {
+    let mut scenario = kit::_init::create_basic_scenario(vec![Role::Detective, Role::Detective, Role::Mafioso]);
+    kit::game::TestGame::new(&mut scenario.game).skip_to(PhaseType::Discussion, 2);
+    let game = &mut scenario.game;
+    let target = FastForwardSetting::Phase { phase: PhaseType::Discussion, day: 3 };
+
+    for player in scenario.players.clone() {
+        player.set_fast_forward_vote(game, target.clone());
+    }
+    for _ in 0..10 {
+        let _ = game.tick(Duration::ZERO);
+    }
+    assert_eq!(game.current_phase().phase(), PhaseType::Discussion);
+    assert_eq!(game.day_number(), 3);
+    for player in scenario.players.clone() {
+        assert_eq!(player.fast_forward_vote(game), FastForwardSetting::None);
+    }
+}
+
+/// Players who agree on a later phase keep skipping even if one player only wanted
+/// the next phase, as long as that player then votes to keep going.
+#[test]
+fn late_agreement_after_skip_keeps_skipping() {
+    let mut scenario = kit::_init::create_basic_scenario(vec![Role::Detective, Role::Detective, Role::Mafioso]);
+    kit::game::TestGame::new(&mut scenario.game).skip_to(PhaseType::Discussion, 2);
+    let game = &mut scenario.game;
+    let [a, b, c] = [scenario.players[0], scenario.players[1], scenario.players[2]];
+    let night = FastForwardSetting::Phase { phase: PhaseType::Night, day: 2 };
+
+    a.set_fast_forward_vote(game, night.clone());
+    b.set_fast_forward_vote(game, night.clone());
+    // Between the skip and the next phase, the last player joins the others' target.
+    c.set_fast_forward_vote(game, FastForwardSetting::Skip);
+    c.set_fast_forward_vote(game, night);
+    for _ in 0..10 {
+        let _ = game.tick(Duration::ZERO);
+    }
+    assert_eq!(game.current_phase().phase(), PhaseType::Night);
+    assert_eq!(game.day_number(), 2);
 }
 
 /// Votes the game hasn't reached yet survive a phase that ends on its own.

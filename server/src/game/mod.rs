@@ -147,6 +147,8 @@ pub struct Game {
     pub role: RoleComponent,
     pub fast_forward: FastForwardComponent,
     pub host_fast_forward: components::fast_forward::FastForwardSetting,
+    /// The phase and day the last skip ended, until the next phase start checks the votes.
+    pub fast_forward_skipped_from: Option<(phase::PhaseType, u8)>,
     pub chat_messages: ChatComponent
 }
 

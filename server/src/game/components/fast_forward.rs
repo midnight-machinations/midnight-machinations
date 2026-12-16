@@ -34,7 +34,22 @@ impl FastForwardComponent {
     }
     pub fn on_phase_start(game: &mut Game, _event: &OnPhaseStart, _fold: &mut (), _priority: ()){
         Self::reset_votes(game);
+        Self::reset_votes_if_skip_target_disputed(game);
         Self::attempt_skip(game);
+    }
+
+    /// After a skip, players who agreed to skip may have voted for different phases.
+    /// If anyone has stopped voting to skip, clear every vote, so the votes for later
+    /// phases can't skip the next phase as soon as the last player agrees.
+    fn reset_votes_if_skip_target_disputed(game: &mut Game){
+        let Some(skipped_from) = game.fast_forward_skipped_from else { return };
+        // A skip made during this phase start (like SkipToDay2's) ends this phase, not the last one.
+        if skipped_from == (game.current_phase().phase(), game.day_number()) { return; }
+        game.fast_forward_skipped_from = None;
+        if Self::all_players_want_skip(game) { return; }
+        for player in PlayerReference::all_players(game){
+            player.reset_fast_forward_vote(game);
+        }
     }
 
     fn attempt_skip(game: &mut Game){
@@ -78,12 +93,8 @@ impl FastForwardComponent {
     pub fn skip(game: &mut Game){
         game.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::PhaseFastForwarded);
         game.phase_machine.time_remaining = Some(std::time::Duration::from_secs(0));
-        Self::reset_reached_host_setting(game);
-        // Players may agree to skip while voting for different targets. Clear every vote,
-        // so a vote for a later phase doesn't carry over and skip that phase too.
-        for player in PlayerReference::all_players(game){
-            player.reset_fast_forward_vote(game);
-        }
+        game.fast_forward_skipped_from = Some((game.current_phase().phase(), game.day_number()));
+        Self::reset_votes(game);
     }
 
     fn reset_votes(game: &mut Game){
