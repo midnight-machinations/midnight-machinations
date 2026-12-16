@@ -5,11 +5,11 @@ use std::{collections::VecDeque, time::{Duration, Instant}};
 
 use lobby_client::{LobbyClient, LobbyClientType, Ready};
 
-use crate::{client_connection::ClientConnection, game::{role_list::RoleOutline, settings::Settings}, packet::{RejectJoinReason, RoomPreviewData, ToClientPacket}, room::{name_validation, JoinRoomClientResult, RemoveRoomClientResult, RoomClientID, RoomState, RoomTickResult}, vec_map::VecMap, websocket_connections::connection::ClientSender};
+use crate::{client_connection::ClientConnection, game::settings::LobbySettings, packet::{RejectJoinReason, RoomPreviewData, ToClientPacket}, room::{name_validation, JoinRoomClientResult, RemoveRoomClientResult, RoomClientID, RoomState, RoomTickResult}, vec_map::VecMap, websocket_connections::connection::ClientSender};
 
 pub struct Lobby {
     pub name: String,
-    pub settings: Settings,
+    pub settings: LobbySettings,
     pub clients: VecMap<RoomClientID, LobbyClient>,
 
     pub chat_message_index: usize
@@ -21,7 +21,7 @@ impl Lobby {
     pub fn new() -> Self {
         Self {
             name: name_validation::DEFAULT_SERVER_NAME.to_string(),
-            settings: Settings::default(),
+            settings: LobbySettings::default(),
             clients: VecMap::new(),
             chat_message_index: 0,
         }
@@ -71,11 +71,8 @@ impl Lobby {
     fn send_settings(&self, send: &ClientSender) {
         send.send(ToClientPacket::VoiceEnabled { enabled: self.settings.voice_enabled });
         send.send(ToClientPacket::RoomName { name: self.name.clone() });
-        send.send(ToClientPacket::PhaseTimes { phase_time_settings: self.settings.phase_times.clone() });
         send.send(ToClientPacket::RandomSeed { random_seed: self.settings.random_seed });
-        send.send(ToClientPacket::RoleList { role_list: self.settings.role_list.clone() });
-        send.send(ToClientPacket::EnabledRoles { roles: self.settings.enabled_roles.clone().into_iter().collect() });
-        send.send(ToClientPacket::ModifierSettings { modifier_settings: self.settings.modifiers.clone() });
+        send.send(ToClientPacket::Setups { setups: self.settings.setups.clone() });
     }
 
     pub fn set_player_name(&mut self, room_client_id: RoomClientID, name: String) {
@@ -100,7 +97,11 @@ impl Lobby {
             .filter(|p| matches!(p.1.client_type, LobbyClientType::Player{..}))
             .count();
 
-        self.settings.role_list.0.resize(length, RoleOutline::default());
+        self.settings.set_role_list_length(length);
+    }
+
+    pub fn send_setups_to_all(&self) {
+        self.send_to_all(ToClientPacket::Setups { setups: self.settings.setups.clone() });
     }
     
     pub fn send_to_all(&self, packet: ToClientPacket) {
@@ -117,7 +118,7 @@ impl Lobby {
         }
     }
     
-    pub fn new_from_game(name: String, settings: Settings, clients: VecMap<RoomClientID, LobbyClient>) -> Self {
+    pub fn new_from_game(name: String, settings: LobbySettings, clients: VecMap<RoomClientID, LobbyClient>) -> Self {
         let new = Self { name, settings, clients, chat_message_index: 0 };
 
         for (id, client) in new.clients.iter() {

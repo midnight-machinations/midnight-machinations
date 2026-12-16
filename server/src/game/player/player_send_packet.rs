@@ -58,11 +58,7 @@ impl PlayerReference{
             ToClientPacket::GamePlayers{ 
                 players: PlayerReference::all_players(game).map(|p|p.name(game).clone()).collect()
             },
-            ToClientPacket::EnabledRoles { roles: game.settings.enabled_roles.clone().into_iter().collect() },
-            ToClientPacket::RoleList {role_list: game.settings.role_list.clone()},
-            ToClientPacket::ModifierSettings {
-                modifier_settings: game.modifier_settings().clone()
-            },
+            ToClientPacket::Setups { setups: game.setups.clone() },
             ToClientPacket::PlayerAlive{
                 alive: PlayerReference::all_players(game).map(|p|p.alive(game)).collect()
             }

@@ -84,9 +84,9 @@ impl Game {
                 if !is_host {return Ok(GameClientMessageResult::None)}
 
                 self.settings.role_list.simplify();
-                let role_list = self.settings.role_list.clone();
-
-                self.send_to_all(ToClientPacket::RoleList { role_list });
+                for setup in &mut self.setups {
+                    setup.role_list.simplify();
+                }
 
                 let mut new_clients = VecMap::new();
                 for (room_client_id, game_client) in self.clients.clone() {
@@ -112,7 +112,7 @@ impl Game {
                     });
                 }
 
-                let lobby = Lobby::new_from_game(self.room_name.clone(), self.settings.clone(), new_clients);
+                let lobby = Lobby::new_from_game(self.room_name.clone(), self.lobby_settings(), new_clients);
 
                 return Ok(GameClientMessageResult::BackToLobby(lobby));
             }

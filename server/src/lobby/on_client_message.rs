@@ -4,7 +4,7 @@ use crate::{
     game::{
         chat::{ChatMessage, ChatMessageVariant},
         game_client::{GameClient, GameClientLocation},
-        phase::PhaseType, player::{PlayerIndex, PlayerInitializeParameters, PlayerReference},
+        phase::PhaseType, settings::MAX_SETUPS, player::{PlayerIndex, PlayerInitializeParameters, PlayerReference},
         spectator::{spectator_pointer::{SpectatorIndex, SpectatorPointer},
         SpectatorInitializeParameters}, Game, RejectStartReason
     }, 
@@ -55,8 +55,7 @@ impl Lobby {
 
                 self.set_rolelist_length();
                 self.send_players();
-                let role_list = self.settings.role_list.clone();
-                self.send_to_all(ToClientPacket::RoleList { role_list } );
+                self.send_setups_to_all();
             }
             ToServerPacket::SetName{ name } => {
                 self.set_player_name(room_client_id, name);
@@ -163,71 +162,114 @@ impl Lobby {
 
                 return LobbyClientMessageResult::StartGame(Box::new(game));
             },
-            ToServerPacket::SetPhaseTime{phase, time} => {
+            ToServerPacket::SetPhaseTime{setup, phase, time} => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
 
                 match phase {
-                    PhaseType::Briefing => { self.settings.phase_times.briefing = time; }
-                    PhaseType::Obituary => { self.settings.phase_times.obituary = time; }
-                    PhaseType::Discussion => { self.settings.phase_times.discussion = time; }
-                    PhaseType::FinalWords => { self.settings.phase_times.final_words = time; }
-                    PhaseType::Dusk => { self.settings.phase_times.dusk = time; }
-                    PhaseType::Judgement => { self.settings.phase_times.judgement = time; }
-                    PhaseType::Night => { self.settings.phase_times.night = time; }
-                    PhaseType::Testimony => { self.settings.phase_times.testimony = time; }
-                    PhaseType::Nomination => { self.settings.phase_times.nomination = time; }
+                    PhaseType::Briefing => { setup.phase_times.briefing = time; }
+                    PhaseType::Obituary => { setup.phase_times.obituary = time; }
+                    PhaseType::Discussion => { setup.phase_times.discussion = time; }
+                    PhaseType::FinalWords => { setup.phase_times.final_words = time; }
+                    PhaseType::Dusk => { setup.phase_times.dusk = time; }
+                    PhaseType::Judgement => { setup.phase_times.judgement = time; }
+                    PhaseType::Night => { setup.phase_times.night = time; }
+                    PhaseType::Testimony => { setup.phase_times.testimony = time; }
+                    PhaseType::Nomination => { setup.phase_times.nomination = time; }
                     PhaseType::Adjournment | PhaseType::Recess => { }
                 };
                 
-                self.send_to_all(ToClientPacket::PhaseTime { phase, time });
+                self.send_setups_to_all();
             },
-            ToServerPacket::SetPhaseTimes { phase_time_settings } => {
+            ToServerPacket::SetPhaseTimes { setup, phase_time_settings } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
 
-                self.settings.phase_times = phase_time_settings.clone();
+                setup.phase_times = phase_time_settings;
 
-                self.send_to_all(ToClientPacket::PhaseTimes { phase_time_settings });
+                self.send_setups_to_all();
             }
-            ToServerPacket::SetRoleList { role_list } => {
+            ToServerPacket::SetSetups { setups } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                if setups.is_empty() || setups.len() > MAX_SETUPS {break 'packet_match}
 
-                self.settings.role_list = role_list;
+                self.settings.setups = setups;
                 self.set_rolelist_length();
-                
-                let role_list = self.settings.role_list.clone();
 
-                self.send_to_all(ToClientPacket::RoleList { role_list });
+                self.send_setups_to_all();
+            }
+            ToServerPacket::AddSetup => {
+                if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                if self.settings.setups.len() >= MAX_SETUPS {break 'packet_match}
+
+                let mut new_setup = self.settings.setups.last().cloned().unwrap_or_default();
+                new_setup.weight = 1;
+                self.settings.setups.push(new_setup);
+                self.set_rolelist_length();
+
+                self.send_setups_to_all();
+            }
+            ToServerPacket::RemoveSetup { setup } => {
+                if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                if self.settings.setups.len() <= 1 || setup as usize >= self.settings.setups.len() {break 'packet_match}
+
+                self.settings.setups.remove(setup as usize);
+
+                self.send_setups_to_all();
+            }
+            ToServerPacket::SetSetupWeight { setup, weight } => {
+                if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
+
+                setup.weight = weight;
+
+                self.send_setups_to_all();
+            }
+            ToServerPacket::SetRoleList { setup, role_list } => {
+                if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
+
+                setup.role_list = role_list;
+                self.set_rolelist_length();
+
+                self.send_setups_to_all();
             }
             ToServerPacket::SetRandomSeed { random_seed } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
                 self.settings.random_seed = random_seed;
                 self.send_to_all(ToClientPacket::RandomSeed { random_seed });
             }
-            ToServerPacket::SetRoleOutline { index, role_outline } => {
+            ToServerPacket::SetRoleOutline { setup, index, role_outline } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
-
-                if self.settings.role_list.0.len() <= index as usize {break 'packet_match}
-                let Some(unset_outline) = self.settings.role_list.0.get_mut(index as usize) else {break 'packet_match};
-                *unset_outline = role_outline.clone();
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
+                let Some(unset_outline) = setup.role_list.0.get_mut(index as usize) else {break 'packet_match};
+                *unset_outline = role_outline;
                 
-                self.send_to_all(ToClientPacket::RoleOutline { index, role_outline });
+                self.send_setups_to_all();
             }
-            ToServerPacket::SimplifyRoleList => {
+            ToServerPacket::SimplifyRoleList { setup } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
 
-                self.settings.role_list.simplify();
-                let role_list = self.settings.role_list.clone();
+                setup.role_list.simplify();
                 
-                self.send_to_all(ToClientPacket::RoleList { role_list });
+                self.send_setups_to_all();
             }
-            ToServerPacket::SetEnabledRoles { roles } => {
-                self.settings.enabled_roles = roles.into_iter().collect();
-                let roles = self.settings.enabled_roles.clone().into_iter().collect();
-                self.send_to_all(ToClientPacket::EnabledRoles { roles });
+            ToServerPacket::SetEnabledRoles { setup, roles } => {
+                if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
+
+                setup.enabled_roles = roles.into_iter().collect();
+
+                self.send_setups_to_all();
             }
-            ToServerPacket::SetModifierSettings { modifier_settings } => {
-                self.settings.modifiers = modifier_settings.clone();
-                self.send_to_all(ToClientPacket::ModifierSettings { modifier_settings });
+            ToServerPacket::SetModifierSettings { setup, modifier_settings } => {
+                if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
+                let Some(setup) = self.settings.setup_mut(setup) else {break 'packet_match};
+
+                setup.modifiers = modifier_settings;
+
+                self.send_setups_to_all();
             }
             ToServerPacket::Leave => {
                 if let RemoveRoomClientResult::RoomShouldClose = self.remove_client(room_client_id) {

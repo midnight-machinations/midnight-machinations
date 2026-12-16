@@ -14,7 +14,7 @@ use super::{
         synopsis::SynopsisTracker, tags::Tags, verdicts_today::VerdictsToday, win_condition::WinCondition
     }, event::on_game_start::OnGameStart,
     phase::PhaseStateMachine, player::{test::mock_player, PlayerReference},
-    settings::Settings, Assignments, Game, RejectStartReason
+    settings::{Settings, Setup}, Assignments, Game, RejectStartReason
 };
 
 pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignments), RejectStartReason> {
@@ -48,6 +48,8 @@ pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignmen
         clients: VecMap::new(),
         room_name: "Test".to_string(),
         
+        setups: vec![Setup::from(&settings)],
+        setup: 0,
         assignments: assignments.clone(),
         ticking: true,
         game_over_reason: None,
