@@ -33,7 +33,7 @@ impl FastForwardComponent {
         }
     }
     pub fn on_phase_start(game: &mut Game, _event: &OnPhaseStart, _fold: &mut (), _priority: ()){
-        Self::reset_votes(game);
+        Self::reset_reached_votes(game);
         Self::reset_votes_if_skip_target_disputed(game);
         Self::attempt_skip(game);
     }
@@ -96,10 +96,11 @@ impl FastForwardComponent {
         game.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::PhaseFastForwarded);
         game.phase_machine.time_remaining = Some(std::time::Duration::from_secs(0));
         game.fast_forward_skipped_from = Some((game.current_phase().phase(), game.day_number()));
-        Self::reset_votes(game);
+        Self::reset_reached_votes(game);
     }
 
-    fn reset_votes(game: &mut Game){
+    /// Clears the host setting and every player vote whose target the game has reached.
+    fn reset_reached_votes(game: &mut Game){
         Self::reset_reached_host_setting(game);
         for player in PlayerReference::all_players(game){
             if Self::is_reached(game, &player.fast_forward_vote(game)) {
