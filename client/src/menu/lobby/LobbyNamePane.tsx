@@ -1,11 +1,13 @@
-import React, { ReactElement, useEffect, useRef, useState } from "react";
+import React, { ReactElement, useContext, useEffect, useRef, useState } from "react";
 import GAME_MANAGER from "../..";
 import translate from "../../game/lang";
 import Icon from "../../components/Icon";
 import { useLobbyState } from "../../components/useHooks";
-import { Button } from "../../components/Button";
+import { Button, RawButton } from "../../components/Button";
 import { UnsafeString } from "../../game/gameState.d";
 import FlushInput from "../../components/FlushInput";
+import { AnchorControllerContext } from "../Anchor";
+import ReminderPopover, { useReminder } from "../../components/ReminderPopover";
 
 
 
@@ -40,6 +42,18 @@ export default function LobbyNamePane(): ReactElement {
         }
     }, [otherPlayersReady])
 
+    // Remind a player who hasn't readied up, once the game results are out of the way. This component mounts
+    // when the player joins the lobby or comes back to it after a game, so the reminder runs once per visit.
+    // Hovering over the ready button, readying up or unreadying means they know about it: don't remind them.
+    const coverCardOpen = useContext(AnchorControllerContext)!.getCoverCard() !== null;
+    const [noticedReadyButton, setNoticedReadyButton] = useState(false);
+    useEffect(() => {
+        if (ready === "ready") setNoticedReadyButton(true);
+    }, [ready]);
+    const needsReminder = !noticedReadyButton && ready === "notReady" && !isSpectator;
+    const reminding = useReminder(needsReminder && !coverCardOpen, null) && needsReminder;
+    const readyButtonRef = useRef<HTMLButtonElement>(null);
+
     return <section className="chat-menu-colors selector-section">
         <div className="lobby-name-pane">
             <NameSelector ready={ready}/>
@@ -52,14 +66,22 @@ export default function LobbyNamePane(): ReactElement {
                 {ready === "host" && <button
                     onClick={() => GAME_MANAGER.sendRelinquishHostPacket()}
                 ><Icon>remove_moderator</Icon> {translate("menu.lobby.button.relinquishHost")}</button>}
-                {ready !== "host" && <Button
-                    className={"brand " + (ready === "ready" ? "depressed " : ((now < flashingSince + 2000) ? "flashing" : undefined))}
-                    onClick={() => {GAME_MANAGER.sendReadyUpPacket(ready === "notReady")}}
+                {ready !== "host" && <RawButton
+                    ref={readyButtonRef}
+                    className={"brand " + (ready === "ready" ? "depressed " : ((reminding || now < flashingSince + 2000) ? "flashing" : ""))}
+                    onPointerEnter={() => setNoticedReadyButton(true)}
+                    onClick={() => {
+                        setNoticedReadyButton(true);
+                        GAME_MANAGER.sendReadyUpPacket(ready === "notReady");
+                    }}
                 >
                     {ready === "ready"
                         ? <><Icon>clear</Icon> {translate("menu.lobby.button.unready")}</>
                         : <><Icon>check</Icon> {translate("menu.lobby.button.readyUp")}</>}
-                </Button>}
+                </RawButton>}
+                <ReminderPopover open={reminding && !coverCardOpen} anchorRef={readyButtonRef}>
+                    {translate("menu.lobby.readyUpReminder")}
+                </ReminderPopover>
             </div>
         </div>
     </section>

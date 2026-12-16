@@ -17,7 +17,8 @@ export default function Select<K extends { toString(): string}>(props: Readonly<
     onChange?: (value: K)=>void,
     noCloseOnKeyboardSelect?: boolean
     optionsSearch: SelectOptionsSearch<K>,
-    hideArrow?: true
+    hideArrow?: true,
+    buttonRef?: React.RefObject<HTMLButtonElement>
 }>) {
     const optionsSearch: SelectOptionsSearch<K> = useMemo(() => props.optionsSearch, [props]);
 
@@ -104,7 +105,8 @@ export default function Select<K extends { toString(): string}>(props: Readonly<
         }
     }
 
-    const ref = useRef<HTMLButtonElement>(null);
+    const ownRef = useRef<HTMLButtonElement>(null);
+    const ref = props.buttonRef ?? ownRef;
 
     const value = props.value === null ? undefined : optionsSearch.get(props.value);
     if(value === undefined && props.value !== null) {
