@@ -78,29 +78,36 @@ impl FastForwardComponent {
     pub fn skip(game: &mut Game){
         game.add_message_to_chat_group(ChatGroup::All, ChatMessageVariant::PhaseFastForwarded);
         game.phase_machine.time_remaining = Some(std::time::Duration::from_secs(0));
-        Self::reset_votes(game);
+        Self::reset_reached_host_setting(game);
+        // Players may agree to skip while voting for different targets. Clear every vote,
+        // so a vote for a later phase doesn't carry over and skip that phase too.
+        for player in PlayerReference::all_players(game){
+            player.reset_fast_forward_vote(game);
+        }
     }
 
     fn reset_votes(game: &mut Game){
-        if match game.host_fast_forward {
-            FastForwardSetting::Skip => true,
-            FastForwardSetting::Phase { phase, day } =>
-                !Self::can_skip(game.current_phase().phase(), game.day_number(), phase, day),
-            FastForwardSetting::None => false,
-        } {
+        Self::reset_reached_host_setting(game);
+        for player in PlayerReference::all_players(game){
+            if Self::is_reached(game, &player.fast_forward_vote(game)) {
+                player.reset_fast_forward_vote(game);
+            }
+        }
+    }
+
+    fn reset_reached_host_setting(game: &mut Game){
+        if Self::is_reached(game, &game.host_fast_forward) {
             Self::set_host_setting(game, FastForwardSetting::None);
         }
-        for player in PlayerReference::all_players(game){
-            if 
-                match player.fast_forward_vote(game) {
-                    FastForwardSetting::Skip => true,
-                    FastForwardSetting::Phase { phase, day } => 
-                        !Self::can_skip(game.phase_machine.current_state.phase(), game.day_number(), phase, day),
-                    FastForwardSetting::None => false,
-                }
-            {
-                player.set_fast_forward_vote(game, FastForwardSetting::None);
-            }
+    }
+
+    /// Whether the setting is used up once the game moves past the current phase.
+    fn is_reached(game: &Game, setting: &FastForwardSetting)->bool{
+        match setting {
+            FastForwardSetting::Skip => true,
+            FastForwardSetting::Phase { phase, day } =>
+                !Self::can_skip(game.current_phase().phase(), game.day_number(), *phase, *day),
+            FastForwardSetting::None => false,
         }
     }
 
@@ -129,6 +136,12 @@ impl PlayerReference {
         self.send_packet(game, ToClientPacket::YourVoteFastForwardPhase { fast_forward: fast_forward_vote.clone() });
 
         FastForwardComponent::attempt_skip(game);
+    }
+    /// Clears the vote without attempting a skip, so resetting votes can't trigger another skip.
+    fn reset_fast_forward_vote(&self, game: &mut Game) {
+        if self.fast_forward_vote(game) == FastForwardSetting::None { return; }
+        *game.fast_forward.get_mut(*self) = FastForwardSetting::None;
+        self.send_packet(game, ToClientPacket::YourVoteFastForwardPhase { fast_forward: FastForwardSetting::None });
     }
     pub fn fast_forward_vote(&self, game: &Game) -> FastForwardSetting{
         game.fast_forward.get(*self).clone()
