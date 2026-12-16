@@ -4,6 +4,7 @@ mod kit;
 use std::time::Duration;
 
 use mafia_server::{room::RoomState, game::{
+    chat::ChatMessageVariant,
     components::fast_forward::FastForwardSetting,
     phase::PhaseType,
     role::Role,
@@ -90,4 +91,25 @@ fn unreached_votes_survive_natural_phase_end() {
     kit::game::TestGame::new(game).next_phase();
     assert_eq!(game.current_phase().phase(), PhaseType::Nomination);
     assert_eq!(a.fast_forward_vote(game), target);
+}
+
+/// A vote changed after a skip, while the phase is still ending, must not skip it again.
+#[test]
+fn vote_after_skip_does_not_skip_twice() {
+    let mut scenario = kit::_init::create_basic_scenario(vec![Role::Detective, Role::Detective, Role::Mafioso]);
+    kit::game::TestGame::new(&mut scenario.game).skip_to(PhaseType::Discussion, 2);
+    let game = &mut scenario.game;
+    let [a, b, c] = [scenario.players[0], scenario.players[1], scenario.players[2]];
+    let night = FastForwardSetting::Phase { phase: PhaseType::Night, day: 2 };
+
+    a.set_fast_forward_vote(game, night.clone());
+    b.set_fast_forward_vote(game, night.clone());
+    c.set_fast_forward_vote(game, FastForwardSetting::Skip);
+    // The phase hasn't ended yet; changing the vote must not post a second skip message.
+    c.set_fast_forward_vote(game, night);
+
+    let skips = a.chat_messages(game).iter()
+        .filter(|m| *m.variant() == ChatMessageVariant::PhaseFastForwarded)
+        .count();
+    assert_eq!(skips, 1);
 }

@@ -57,6 +57,8 @@ impl FastForwardComponent {
             Self::set_host_setting(game, FastForwardSetting::None);
             return;
         }
+        // This phase is already ending; another skip would only post the message again.
+        if game.fast_forward_skipped_from == Some((game.current_phase().phase(), game.day_number())) { return; }
         let host_wants_skip = match game.host_fast_forward {
             FastForwardSetting::Skip => true,
             FastForwardSetting::Phase { phase, day } =>
