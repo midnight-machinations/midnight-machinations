@@ -1,7 +1,6 @@
-import React, { ReactElement, ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { THEME_CSS_ATTRIBUTES } from "..";
+import React, { ReactElement, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import AudioController from "../menu/AudioController";
+import Popover from "./Popover";
 import { keepPopoverOnScreen } from "./Select";
 import "./reminderPopover.css";
 
@@ -58,31 +57,24 @@ export function useActivityCounter(enabled: boolean): number {
 
 /**
  * A speech bubble shown beneath `anchorRef`'s element while `open`, kept on screen with `keepPopoverOnScreen`.
- * It doesn't take clicks.
+ * It doesn't take clicks, and unlike other popovers, clicking elsewhere, scrolling or resizing doesn't close it.
  */
 export default function ReminderPopover(props: Readonly<{
     open: boolean,
     anchorRef: React.RefObject<HTMLElement>,
     children: ReactNode
-}>): ReactElement | null {
-    const ref = useRef<HTMLDivElement>(null);
+}>): ReactElement {
+    const popoverRef = useRef<HTMLDivElement | null>(null);
 
-    // Positioned by hand rather than through React state, since keepPopoverOnScreen edits the style directly.
-    const updatePosition = useCallback(() => {
-        const anchor = props.anchorRef.current;
-        const popover = ref.current;
-        if (popover === null) return;
+    const placeBeneathAnchor = useCallback((popover: HTMLDivElement, anchor?: HTMLElement) => {
+        popoverRef.current = popover;
+        popover.setAttribute("role", "status");
 
         const bounds = anchor?.getBoundingClientRect();
-        if (anchor === null || bounds === undefined || (bounds.width === 0 && bounds.height === 0)) {
+        if (anchor === undefined || bounds === undefined || (bounds.width === 0 && bounds.height === 0)) {
             popover.style.visibility = "hidden";
             return;
         }
-
-        const anchorStyle = getComputedStyle(anchor);
-        THEME_CSS_ATTRIBUTES.forEach(prop => {
-            popover.style.setProperty(`--${prop}`, anchorStyle.getPropertyValue(`--${prop}`));
-        });
 
         const oneRem = parseFloat(getComputedStyle(document.documentElement).fontSize);
         const anchorCenter = bounds.left + bounds.width / 2;
@@ -97,28 +89,35 @@ export default function ReminderPopover(props: Readonly<{
         );
         popover.style.setProperty("--arrow-left", `${arrowLeft}px`);
         popover.style.visibility = "visible";
-    }, [props.anchorRef]);
+    }, []);
 
-    useLayoutEffect(() => {
+    // Popover places the bubble when it opens. Keep it under the anchor after that: the anchor can also move
+    // without a scroll or resize, such as when the layout around it changes.
+    useEffect(() => {
         if (!props.open) return;
-        updatePosition();
-        // The anchor can move without a scroll or resize, such as when the layout around it changes.
-        const interval = setInterval(updatePosition, 250);
-        window.addEventListener("resize", updatePosition);
-        window.addEventListener("scroll", updatePosition, true);
+        const update = () => {
+            if (popoverRef.current !== null) {
+                placeBeneathAnchor(popoverRef.current, props.anchorRef.current ?? undefined);
+            }
+        };
+        const interval = setInterval(update, 250);
+        window.addEventListener("resize", update);
+        window.addEventListener("scroll", update, true);
         return () => {
             clearInterval(interval);
-            window.removeEventListener("resize", updatePosition);
-            window.removeEventListener("scroll", updatePosition, true);
+            window.removeEventListener("resize", update);
+            window.removeEventListener("scroll", update, true);
         };
-    }, [props.open, props.children, updatePosition]);
+    }, [props.open, props.anchorRef, placeBeneathAnchor]);
 
-    if (!props.open) return null;
-
-    return createPortal(
-        <div ref={ref} className="reminder-popover" role="status">
-            {props.children}
-        </div>,
-        document.body
-    );
+    return <Popover
+        open={props.open}
+        setOpenOrClosed={() => {}}
+        doNotCloseOnOutsideClick={true}
+        anchorForPositionRef={props.anchorRef}
+        onRender={placeBeneathAnchor}
+        className="reminder-popover"
+    >
+        {props.children}
+    </Popover>;
 }

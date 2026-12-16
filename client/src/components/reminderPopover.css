@@ -1,5 +1,4 @@
 .reminder-popover {
-    position: fixed;
     z-index: 99999999;
     visibility: hidden;
     max-width: 20rem;
