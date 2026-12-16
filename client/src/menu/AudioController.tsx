@@ -47,6 +47,36 @@ export default class AudioController {
             });
         }
     }
+    private static reminderContext: AudioContext | null = null;
+
+    /** Plays a short two-note chime at the current volume, outside the queue. */
+    public static playReminderChime() {
+        try {
+            this.reminderContext ??= new AudioContext();
+            const context = this.reminderContext;
+            if (context.state === "suspended") context.resume();
+
+            const peak = 0.3 * this.audio.volume;
+            if (peak <= 0) return;
+
+            [880, 1318.5].forEach((frequency, i) => {
+                const start = context.currentTime + i * 0.15;
+                const oscillator = context.createOscillator();
+                const gain = context.createGain();
+                oscillator.type = "sine";
+                oscillator.frequency.value = frequency;
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.exponentialRampToValueAtTime(peak, start + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.4);
+                oscillator.connect(gain).connect(context.destination);
+                oscillator.start(start);
+                oscillator.stop(start + 0.45);
+            });
+        } catch (error) {
+            console.log("Reminder chime failed to play: " + error);
+        }
+    }
+
     private static playFile(src: string, onEnd?: () => void, onError?: () => void) {
         this.audio.pause();
         this.audio.src = src;

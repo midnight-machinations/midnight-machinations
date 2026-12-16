@@ -28,6 +28,7 @@
     "menu.lobby.button.relinquishHost": "Relinquish Host",
     "menu.lobby.button.readyUp": "Ready Up",
     "menu.lobby.button.unready": "Cancel",
+    "menu.lobby.readyUpReminder": "Ready up when you're ready to play!",
     "menu.lobby.roleList": "Outline List",
     "menu.lobby.enabledRoles": "Enabled Roles",
     "menu.lobby.gameModes": "Game Modes",
@@ -87,6 +88,7 @@
     "menu.hostSettings.resume": "Resume Game",
     "menu.hostSettings.pauseAllowsSpeech": "Allow everyone to speak during pause",
     "paused": "Paused",
+    "skipReminder": "Done for now? Use this button to skip ahead.",
 
     "menu.settings.title": "Settings",
     "menu.settings.maxMenus": "Max Menus Open",
