@@ -3,6 +3,8 @@ import React from "react"
 import "./twoRoleOutlineOptionSelectionMenu.css"
 import { Role } from "../../../../../game/roleState.d"
 import { RoleList, translateRoleOutline } from "../../../../../game/roleListState.d"
+import { outlineLabel, roleLists as roleListsOf, setupLetter } from "../../../../../game/setups"
+import type { AuditorResult } from "../RoleSpecificMenus/AuditorMenu"
 import StyledText from "../../../../../components/StyledText"
 import translate from "../../../../../game/lang"
 import { useGameState, usePlayerNames } from "../../../../../components/useHooks"
@@ -10,7 +12,6 @@ import { Button } from "../../../../../components/Button"
 import { AvailableTwoRoleOutlineOptionSelection, TwoRoleOutlineOptionSelection } from "../../../../../game/controllerInput"
 import { UnsafeString } from "../../../../../game/gameState.d"
 
-export type AuditorResult = Role[];
 type AuditorButtons = ({
     type:"notUsed",
     chosen: boolean
@@ -25,12 +26,11 @@ export default function TwoRoleOutlineOptionSelectionMenu(props: {
     previouslyGivenResults?: [number, AuditorResult][],
     onChoose: (chosenOutlines: TwoRoleOutlineOptionSelection)=>void
 }): ReactElement {
-    const roleList = useGameState(
-        (gameState)=>{
-            return gameState.roleList;
-        },
-        ["roleList"]
+    const roleLists = useGameState(
+        (gameState)=>roleListsOf(gameState.setups),
+        ["setups"]
     )!;
+    const slotCount = Math.max(0, ...roleLists.map(roleList => roleList.length));
 
     const playerNames = usePlayerNames();
 
@@ -38,7 +38,7 @@ export default function TwoRoleOutlineOptionSelectionMenu(props: {
     const chosenOutlines = props.selection ?? [null, null];
     const strikenOutlineIndexs = previouslyGivenResults.map(result=>result[0]);
     if(props.available !== undefined){
-        for(let i = 0; i < roleList.length; i++){
+        for(let i = 0; i < slotCount; i++){
             if(strikenOutlineIndexs.includes(i)){
                 continue;
             }
@@ -49,7 +49,7 @@ export default function TwoRoleOutlineOptionSelectionMenu(props: {
     }
     
     const buttons: AuditorButtons = [];
-    for(let i = 0; i < roleList.length; i++){
+    for(let i = 0; i < slotCount; i++){
         const found = previouslyGivenResults.find(result=>result[0] === i);
         if(found !== undefined){
             buttons.push({type:"used" as "used", result: found[1]});
@@ -61,7 +61,8 @@ export default function TwoRoleOutlineOptionSelectionMenu(props: {
     return <div className="two-role-outline-option-input">
         <div className="grid">
             <RoleListDisplay
-                roleList={roleList}
+                roleLists={roleLists}
+                slotCount={slotCount}
                 strikenOutlineIndexs={strikenOutlineIndexs}
                 playerNames={playerNames}
             />
@@ -74,12 +75,20 @@ export default function TwoRoleOutlineOptionSelectionMenu(props: {
     </div>
 }
 function RoleListDisplay(props: {
-    roleList: RoleList,
+    roleLists: RoleList[],
+    slotCount: number,
     playerNames: UnsafeString[],
     strikenOutlineIndexs: number[],
 }): ReactElement {
     return <>
-        {props.roleList.map((entry, index)=>{
+        {Array.from({ length: props.slotCount }, (_, index) => {
+            // Every setup's outline in this slot, one per line.
+            const text = props.roleLists
+                .map((roleList, setupIndex) => roleList[index] === undefined
+                    ? null
+                    : `${outlineLabel(props.roleLists.length, setupIndex, index)}: ` + translateRoleOutline(roleList[index], props.playerNames))
+                .filter(line => line !== null)
+                .join("\n");
             return <Button 
                 className="role-list-button"
                 style={{ gridRow: index + 1 }} 
@@ -87,12 +96,8 @@ function RoleListDisplay(props: {
             >
                 {
                     props.strikenOutlineIndexs.includes(index) ? 
-                    <s><StyledText>
-                        {`${index + 1}: ` + translateRoleOutline(entry, props.playerNames)}
-                    </StyledText></s> : 
-                    <StyledText>
-                        {`${index + 1}: ` + translateRoleOutline(entry, props.playerNames)}
-                    </StyledText>
+                    <s><StyledText>{text}</StyledText></s> : 
+                    <StyledText>{text}</StyledText>
                 }
             </Button>
         })}
@@ -139,10 +144,19 @@ function ChooseButtons(props: Readonly<{
                     key={index}
                 >
                     <StyledText>
-                        {button.result.map((role)=>translate("role."+role+".name")).join(" ")}
+                        {translateAuditorButtonResult(button.result)}
                     </StyledText>
                 </label>
             }
         })
     }</>
+}
+
+/** A used slot's result: the roles shown for each setup, one setup per line. */
+function translateAuditorButtonResult(result: AuditorResult): string {
+    const translateRoles = (roles: Role[] | null) => roles === null
+        ? translate("auditorResult.onlyOneRole")
+        : roles.map(role => translate("role."+role+".name")).join(" ");
+    if (result.length <= 1) return translateRoles(result[0] ?? null);
+    return result.map((roles, setupIndex) => `${setupLetter(setupIndex)}: ${translateRoles(roles)}`).join("\n");
 }

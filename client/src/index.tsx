@@ -7,6 +7,7 @@ import LoadingScreen from './menu/LoadingScreen';
 import route from './routing';
 import { UnsafeString } from './game/gameState.d';
 import { RoleList, RoleOutline, translateRoleOutline } from './game/roleListState.d';
+import { outlineLabel, setupLetter } from './game/setups';
 
 export const DEV_ENV = import.meta.env.MODE !== 'production';
 
@@ -69,7 +70,16 @@ export function regEscape(text: string) {
     return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')
 }
 
-export function replaceMentions(rawText: UnsafeString, playerNames: UnsafeString[], roleList: RoleList): UnsafeString {
+/**
+ * Replaces player mentions (`@3`, `@name`) and outline mentions.
+ * 
+ * Outlines are labeled by setup letter and number, like `B3`, unless there's only one setup,
+ * when they're labeled by number. `@oB3` mentions outline 3 of setup B, and `@o3` mentions
+ * outline 3 of every setup.
+ * 
+ * @param roleLists Every setup's role list, in setup order.
+ */
+export function replaceMentions(rawText: UnsafeString, playerNames: UnsafeString[], roleLists: RoleList[]): UnsafeString {
     let text = rawText;
     playerNames.map((el, i) => [i, el] as [number, UnsafeString]).reverse().forEach(([i, player]) => {
         text = (text as string).replace(find(`@${i + 1}`), player as string);
@@ -77,9 +87,30 @@ export function replaceMentions(rawText: UnsafeString, playerNames: UnsafeString
     playerNames.map((el, i) => [i, el] as [number, UnsafeString]).reverse().forEach(([i, player]) => {
         text = (text as string).replace(find(`@${player}`), player as string);
     });
-    roleList.map((el, i) => [i, el] as [number, RoleOutline]).reverse().forEach(([i, outline]) => {
-        text = (text as string).replace(find(`@o${i + 1}`), `${i + 1}: ${translateRoleOutline(outline, playerNames)}`);
-    })
+
+    const setupCount = roleLists.length;
+    const outlineText = (setupIndex: number, outlineIndex: number) => {
+        const outline: RoleOutline | undefined = roleLists[setupIndex]?.[outlineIndex];
+        if (outline === undefined) return null;
+        return `${outlineLabel(setupCount, setupIndex, outlineIndex)}: ${translateRoleOutline(outline, playerNames)}`;
+    };
+    const outlineCount = Math.max(0, ...roleLists.map(roleList => roleList.length));
+
+    // Replace higher numbers first, so @o1 doesn't replace the start of @o12.
+    for (let outlineIndex = outlineCount - 1; outlineIndex >= 0; outlineIndex--) {
+        for (let setupIndex = 0; setupIndex < setupCount; setupIndex++) {
+            const replacement = outlineText(setupIndex, outlineIndex);
+            if (replacement === null) continue;
+            text = (text as string).replace(find(`@o${setupLetter(setupIndex)}${outlineIndex + 1}`), replacement);
+        }
+        const allSetups = roleLists
+            .map((_, setupIndex) => outlineText(setupIndex, outlineIndex))
+            .filter(replacement => replacement !== null)
+            .join(" ");
+        if (allSetups !== "") {
+            text = (text as string).replace(find(`@o${outlineIndex + 1}`), allSetups);
+        }
+    }
     return text;
 }
 

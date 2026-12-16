@@ -4,7 +4,8 @@ import { AnchorControllerContext } from "../../menu/Anchor";
 import { CopyButton, PasteButton } from "../../components/ClipboardButtons";
 import Icon from "../Icon";
 import { Button } from "../Button";
-import { GameModeContext } from "./GameModesEditor";
+import { SetupsContext } from "./GameModesEditor";
+import { outlineCount } from "../../game/setups";
 import translate from "../../game/lang";
 import "./gameModeSelector.css"
 import parseFromJson, { getLatestFormat } from "./gameMode/migrations";
@@ -60,7 +61,8 @@ function GameModeSelectorPanel(props: Readonly<{
 }>): ReactElement {
     const [gameModeNameField, setGameModeNameField] = useState<string>("");
     const [gameModeLocation, setGameModeLocation] = useState<GameModeLocation | null>(null);
-    const {roleList, phaseTimes, enabledRoles, modifierSettings} = useContext(GameModeContext);
+    const {setups} = useContext(SetupsContext);
+    const players = outlineCount(setups);
     const anchorController = useContext(AnchorControllerContext)!;
 
     const validateName = (name: string) => {
@@ -82,7 +84,7 @@ function GameModeSelectorPanel(props: Readonly<{
     
     const saveGameMode = useCallback((name: string) => {
         if(props.disabled) return;
-        if(roleList.length === 0) return "noRoles";
+        if(players === 0) return "noRoles";
 
         const newGameModeStorage: GameModeStorage = JSON.parse(JSON.stringify(props.gameModeStorage));
 
@@ -92,22 +94,17 @@ function GameModeSelectorPanel(props: Readonly<{
             if (validateName(name)) {
                 newGameModeStorage.gameModes.push({
                     name,
-                    data: { [roleList.length]: { enabledRoles, phaseTimes, roleList, modifierSettings } }
+                    data: { [players]: { setups } }
                 })
             } else {
                 return "invalidName";
             }
         } else {
-            if (Object.keys(gameMode.data).includes("" + roleList.length) && !window.confirm(translate("confirmOverwrite"))) {
+            if (Object.keys(gameMode.data).includes("" + players) && !window.confirm(translate("confirmOverwrite"))) {
                 return "didNotConfirm";
             }
 
-            gameMode.data[roleList.length] = {
-                roleList,
-                phaseTimes,
-                enabledRoles,
-                modifierSettings
-            }
+            gameMode.data[players] = { setups }
         }
 
         saveGameModes(newGameModeStorage);
@@ -118,12 +115,12 @@ function GameModeSelectorPanel(props: Readonly<{
         setGameModeNameField(newGameMode.name)
         setGameModeLocation({
             name: newGameMode.name,
-            players: roleList.length
+            players
         });
-        props.loadGameMode(newGameMode.data[roleList.length]);
+        props.loadGameMode(newGameMode.data[players]);
 
         return "success";
-    }, [enabledRoles, props, phaseTimes, roleList, modifierSettings]);
+    }, [props, setups, players]);
 
     useEffect(() => {
         const listener = (e: KeyboardEvent) => {
@@ -202,10 +199,7 @@ function GameModeSelectorPanel(props: Readonly<{
     const shareableGameModeJsonString = JSON.stringify({
         format: getLatestFormat("ShareableGameMode"),
         name: gameModeNameField === "" ? "Unnamed Game Mode" : gameModeNameField,
-        roleList,
-        phaseTimes,
-        enabledRoles,
-        modifierSettings
+        setups
     });
 
     const shareableGameModeURL = new URL(window.location.href);
@@ -262,12 +256,7 @@ function GameModeSelectorPanel(props: Readonly<{
                         if (parsedGameMode.value.name !== undefined) {
                             setGameModeNameField(parsedGameMode.value.name);
                         }
-                        props.loadGameMode({
-                            roleList: parsedGameMode.value.roleList,
-                            phaseTimes: parsedGameMode.value.phaseTimes,
-                            enabledRoles: parsedGameMode.value.enabledRoles,
-                            modifierSettings: parsedGameMode.value.modifierSettings
-                        })
+                        props.loadGameMode({ setups: parsedGameMode.value.setups })
                     } else {
                         anchorController.pushErrorCard({
                             title: translate("outdatedGameModeSaveData"), 
@@ -313,7 +302,7 @@ function GameModeSelectorSelect(props: Readonly<{
         return null;
     }, [props.gameModeLocation]);
 
-    const gameModeContext = useContext(GameModeContext);
+    const gameModeContext = useContext(SetupsContext);
 
     useEffect(() => {
         setStar(!strictDeepEqual<GameModeData | null>(gameModeData, gameModeContext));

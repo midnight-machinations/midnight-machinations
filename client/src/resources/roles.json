@@ -158,10 +158,10 @@
         "maxCount": null,
         "canWriteCallingCard": false,
         "chatMessages":[
-            {"type": "auditorResult", "outlineIndex": 15, "result": ["godfather","jester","apostle","escort"]},
-            {"type": "auditorResult", "outlineIndex": 10, "result": ["vigilante"]},
-            {"type": "auditorResult", "outlineIndex": 4, "result": ["arsonist"]},
-            {"type": "auditorResult", "outlineIndex": 11, "result": ["escort","medium","transporter"]}
+            {"type": "auditorResult", "outlineIndex": 15, "result": [["godfather","jester","apostle","escort"]]},
+            {"type": "auditorResult", "outlineIndex": 10, "result": [["vigilante"]]},
+            {"type": "auditorResult", "outlineIndex": 4, "result": [["arsonist"]]},
+            {"type": "auditorResult", "outlineIndex": 11, "result": [["escort","medium","transporter"]]}
         ]
     },
     "snoop": {

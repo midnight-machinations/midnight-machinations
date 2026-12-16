@@ -12,6 +12,7 @@ import { Player, UnsafeString } from "../game/gameState.d";
 import { AnchorControllerContext, CtrlPressedContext, TooltipContext } from "../menu/Anchor";
 import { setWikiSearchPage } from "./Wiki";
 import { getRoleSetsFromRole, RoleList, translateRoleOutline } from "../game/roleListState.d";
+import { outlineLabel } from "../game/setups";
 import { encodeString } from "./ChatMessage";
 import DUMMY_ROLE_LIST from "../resources/dummyRoleList.json";
 import KEYWORD_DATA_JSON_IMPORT from "../resources/keywords.json" with { type: "json" };
@@ -260,17 +261,21 @@ export function computePlayerKeywordData(players: Player[]) {
 
 export const ROLE_LIST_KEYWORD_DATA: KeywordDataMap = {};
 
-export function computeRoleListKeywordData(playerNames: UnsafeString[], roleList: RoleList) {
+/** @param roleLists Every setup's role list, in setup order. */
+export function computeRoleListKeywordData(playerNames: UnsafeString[], roleLists: RoleList[]) {
     for (const key in ROLE_LIST_KEYWORD_DATA) {
         delete ROLE_LIST_KEYWORD_DATA[key];
     }
 
-    for(const [index, outline] of roleList.entries()) {
-        ROLE_LIST_KEYWORD_DATA[`${index + 1}: ` + translateRoleOutline(outline, playerNames)] = [
-            { style: "keyword-outline-number", replacement: (index + 1).toString() },
-            { replacement: " " },
-            { style: "keyword-outline", replacement: getStyledHtmlFromString(translateRoleOutline(outline, playerNames), PLAYER_KEYWORD_DATA, {}) },
-        ];
+    for (const [setupIndex, roleList] of roleLists.entries()) {
+        for(const [index, outline] of roleList.entries()) {
+            const label = outlineLabel(roleLists.length, setupIndex, index);
+            ROLE_LIST_KEYWORD_DATA[`${label}: ` + translateRoleOutline(outline, playerNames)] = [
+                { style: "keyword-outline-number", replacement: label },
+                { replacement: " " },
+                { style: "keyword-outline", replacement: getStyledHtmlFromString(translateRoleOutline(outline, playerNames), PLAYER_KEYWORD_DATA, {}) },
+            ];
+        }
     }
 }
 

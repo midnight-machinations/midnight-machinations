@@ -1,3 +1,4 @@
+import { roleLists as roleListsOf } from "../game/setups";
 import React, { ReactElement, useEffect, useMemo, useRef, useState } from "react";
 import StyledText from "./StyledText";
 import { encodeString } from "./ChatMessage";
@@ -138,9 +139,9 @@ function TextDropdownLabel(
 
     const playerNames = usePlayerNames();
 
-    const roleList = useLobbyOrGameState(
-        gameState => gameState.roleList,
-        ["roleList"]
+    const roleLists = useLobbyOrGameState(
+        gameState => roleListsOf(gameState.setups),
+        ["setups"]
     ) ?? [];
 
     function save(field: UnsafeString) {
@@ -154,7 +155,7 @@ function TextDropdownLabel(
 
     return <div>
         {props.dragHandleProps !== undefined && <Icon {...props.dragHandleProps}>drag_handle</Icon>}
-        <StyledText className="label-text">{encodeString(replaceMentions(props.titleString, playerNames, roleList))}</StyledText>
+        <StyledText className="label-text">{encodeString(replaceMentions(props.titleString, playerNames, roleLists))}</StyledText>
         <span>
             {props.onSubtract ? <Button
                 className="flush"
@@ -221,9 +222,9 @@ function PrettyTextArea(props: Readonly<{
     const [hover, setHover] = useState<boolean>(false);
     const playerNames = usePlayerNames();
 
-    const roleList = useLobbyOrGameState(
-        gameState => gameState.roleList,
-        ["roleList"]
+    const roleLists = useLobbyOrGameState(
+        gameState => roleListsOf(gameState.setups),
+        ["setups"]
     ) ?? [];
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -268,7 +269,7 @@ function PrettyTextArea(props: Readonly<{
                 className="textarea"
             >
                 <StyledText noLinks={true}>
-                    {encodeString(replaceMentions(props.field, playerNames, roleList))}
+                    {encodeString(replaceMentions(props.field, playerNames, roleLists))}
                 </StyledText>
             </div>
             :

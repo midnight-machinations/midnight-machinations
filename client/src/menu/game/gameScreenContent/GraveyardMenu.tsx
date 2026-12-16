@@ -14,13 +14,19 @@ import { ModifierSettingsDisplay } from "../../../components/gameModeSettings/Mo
 import Icon from "../../../components/Icon";
 import { AnchorControllerContext } from "../../Anchor";
 import GameModeOverview from "../../../components/GameModeOverview";
+import SetupTabs from "../../../components/gameModeSettings/SetupTabs";
+import { outlineLabel } from "../../../game/setups";
+import { Role } from "../../../game/roleState.d";
+import { ListMapData } from "../../../ListMap";
+import { ModifierID, ModifierState } from "../../../game/modifiers";
 
 export default function GraveyardMenu(): ReactElement {
-    const playerCount = useLobbyOrGameState(
-        gameState => gameState.roleList.length,
-        ["roleList"]
+    const setups = useLobbyOrGameState(
+        gameState => gameState.setups,
+        ["setups"]
     )!;
     const anchorController = useContext(AnchorControllerContext)!;
+    const [maxSetupsOpen] = useState(() => loadSettingsParsed().maxSetupsOpen);
 
     return <div className="graveyard-menu graveyard-menu-colors">
         <ContentTab close={ContentMenu.GraveyardMenu}>{translate("menu.gameMode.title")}</ContentTab>
@@ -32,21 +38,29 @@ export default function GraveyardMenu(): ReactElement {
             <Icon>menu_book</Icon>
             {translate("menu.gameMode.overview.title")}
         </Button>
-        <DetailsSummary
-            summary={translate("menu.lobby.roleList") + ": " + playerCount}
-            defaultOpen={true}
-        >
-            <RoleListDisplay />
-        </DetailsSummary>
-        <EnabledRoles/>
-        <EnabledModifiers/>
+        <SetupTabs
+            setups={setups}
+            maxOpen={maxSetupsOpen}
+            hideSingleTab={true}
+            disabled={true}
+            renderSetup={(setup, index) => <div className="graveyard-menu-setup">
+                <DetailsSummary
+                    summary={translate("menu.lobby.roleList") + ": " + setup.roleList.length}
+                    defaultOpen={true}
+                >
+                    <RoleListDisplay setupIndex={index} />
+                </DetailsSummary>
+                <EnabledRoles enabledRoles={setup.enabledRoles}/>
+                <EnabledModifiers modifierSettings={setup.modifierSettings}/>
+            </div>}
+        />
     </div>
 }
 
-function RoleListDisplay(): ReactElement {
-    const roleList = useLobbyOrGameState(
-        gameState => gameState.roleList,
-        ["roleList"]
+function RoleListDisplay(props: Readonly<{ setupIndex: number }>): ReactElement {
+    const setups = useLobbyOrGameState(
+        gameState => gameState.setups,
+        ["setups"]
     )!
     const crossedOutOutlines = usePlayerState(
         clientState => clientState.crossedOutOutlines,
@@ -59,9 +73,11 @@ function RoleListDisplay(): ReactElement {
     )!
 
     const spectator = useSpectator();
+    const roleList = setups[props.setupIndex]?.roleList ?? [];
 
     return <>
         {roleList.map((entry, index)=>{
+            const text = `${outlineLabel(setups.length, props.setupIndex, index)}: ` + translateRoleOutline(entry, playerNames);
             return <Button
                 className="role-list-button"
                 style={{ gridRow: index + 1}}
@@ -69,6 +85,7 @@ function RoleListDisplay(): ReactElement {
                 onClick={()=>{
                     if (spectator) return;
 
+                    // Crossing out an outline crosses out its slot in every setup.
                     let newCrossedOutOutlines;
                     if(crossedOutOutlines.includes(index))
                         newCrossedOutOutlines = crossedOutOutlines.filter(x=>x!==index);
@@ -80,23 +97,16 @@ function RoleListDisplay(): ReactElement {
             >
                 {
                     crossedOutOutlines.includes(index) ? 
-                    <s><StyledText>
-                        {`${index + 1}: ` + translateRoleOutline(entry, playerNames)}
-                    </StyledText></s> : 
-                    <StyledText>
-                        {`${index + 1}: ` + translateRoleOutline(entry, playerNames)}
-                    </StyledText>
+                    <s><StyledText>{text}</StyledText></s> : 
+                    <StyledText>{text}</StyledText>
                 }
             </Button>
         })}
     </>
 }
 
-function EnabledRoles(): ReactElement {
-    const enabledRoles = useGameState(
-        gameState => gameState.enabledRoles,
-        ["enabledRoles"]
-    )!
+function EnabledRoles(props: Readonly<{ enabledRoles: Role[] }>): ReactElement {
+    const enabledRoles = props.enabledRoles;
 
     const [hideDisabled, setHideDisabled] = useState(() => loadSettingsParsed().hideDisabledByDefault.gameModeMenu);
 
@@ -120,11 +130,8 @@ function EnabledRoles(): ReactElement {
     </div>
 }
 
-function EnabledModifiers(): ReactElement {
-    const modifierSettings = useGameState(
-        gameState=>gameState.modifierSettings.list,
-        ["modifierSettings"]
-    )!
+function EnabledModifiers(props: Readonly<{ modifierSettings: ListMapData<ModifierID, ModifierState> }>): ReactElement {
+    const modifierSettings = props.modifierSettings;
 
     const [hideDisabled, setHideDisabled] = useState(() => loadSettingsParsed().hideDisabledByDefault.gameModeMenu);
 

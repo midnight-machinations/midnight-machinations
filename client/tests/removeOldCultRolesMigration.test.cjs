@@ -24,6 +24,7 @@ const migrationDeps = name => {
     if (name === '../../../../game/gameState') return { defaultPhaseTimes: () => ({}) };
     if (name === './removeNaughtyList') return load('migrations/removeNaughtyList.ts', migrationDeps);
     if (name === './removeOldCultRoles') return load('migrations/removeOldCultRoles.ts', migrationDeps);
+    if (name === './multipleSetups') return load('migrations/multipleSetups.ts', migrationDeps);
     throw new Error(name);
 };
 const migrations = load('migrations/index.ts', name => {
@@ -56,8 +57,9 @@ test('a saved game mode loses the removed cult roles', () => {
     assert.equal(result.type, 'success');
     assert.equal(result.value.format, migrations.getLatestFormat('GameModeStorage'));
     for (const players of ['7', '8']) {
-        assert.deepEqual(plain(result.value.gameModes[0].data[players].roleList), migrated.roleList);
-        assert.deepEqual(plain(result.value.gameModes[0].data[players].enabledRoles), migrated.enabledRoles);
+        const [setup] = result.value.gameModes[0].data[players].setups;
+        assert.deepEqual(plain(setup.roleList), migrated.roleList);
+        assert.deepEqual(plain(setup.enabledRoles), migrated.enabledRoles);
     }
 });
 
@@ -65,6 +67,7 @@ test('a shared game mode loses the removed cult roles', () => {
     const result = parseFromJson('ShareableGameMode', { format: BEFORE, name: 'Old', ...data() });
     assert.equal(result.type, 'success');
     assert.equal(result.value.format, migrations.getLatestFormat('ShareableGameMode'));
-    assert.deepEqual(plain(result.value.roleList), migrated.roleList);
-    assert.deepEqual(plain(result.value.enabledRoles), migrated.enabledRoles);
+    const [setup] = result.value.setups;
+    assert.deepEqual(plain(setup.roleList), migrated.roleList);
+    assert.deepEqual(plain(setup.enabledRoles), migrated.enabledRoles);
 });

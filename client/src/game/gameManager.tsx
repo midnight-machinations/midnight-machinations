@@ -9,6 +9,7 @@ import { PhaseType, PhaseTimes, Verdict, PlayerIndex, FastForwardSetting } from 
 import { GameManager, Server, StateListener } from "./gameManager.d";
 import { LobbyPreviewData, ToClientPacket, ToServerPacket } from "./packet";
 import { RoleOutline } from "./roleListState.d";
+import { Setup, setupToPacket } from "./setups";
 import translate from "./lang";
 import PlayMenu from "../menu/main/PlayMenu";
 import { createGameState, createLobbyState } from "./gameState";
@@ -58,9 +59,7 @@ export function createGameManager(): GameManager {
             if(gameState!=null){
                 GAME_MANAGER.state.roomCode = gameState.roomCode;
                 GAME_MANAGER.state.lobbyName = gameState.lobbyName;
-                GAME_MANAGER.state.roleList = gameState.roleList;
-                GAME_MANAGER.state.phaseTimes = gameState.phaseTimes;
-                GAME_MANAGER.state.enabledRoles = gameState.enabledRoles;
+                GAME_MANAGER.state.setups = gameState.setups;
             }
         },
         setGameState() {
@@ -78,9 +77,7 @@ export function createGameManager(): GameManager {
                 GAME_MANAGER.state.roomCode = lobbyState.roomCode;
                 GAME_MANAGER.state.lobbyName = lobbyState.lobbyName;
                 GAME_MANAGER.state.randomSeed = lobbyState.randomSeed;
-                GAME_MANAGER.state.roleList = lobbyState.roleList;
-                GAME_MANAGER.state.phaseTimes = lobbyState.phaseTimes;
-                GAME_MANAGER.state.enabledRoles = lobbyState.enabledRoles;
+                GAME_MANAGER.state.setups = lobbyState.setups;
                 if (lobbyState.players.get(lobbyState.myId!)?.ready === "host") {
                     GAME_MANAGER.state.host = {
                         fastForward: { type: "none" },
@@ -340,26 +337,44 @@ export function createGameManager(): GameManager {
                 type: "hostForceBackToLobby"
             });
         },
-        sendSetPhaseTimePacket(phase: PhaseType, time: number) {
+        sendSetPhaseTimePacket(setup: number, phase: PhaseType, time: number) {
             if (isValidPhaseTime(time)) {
                 this.server.sendPacket({
                     type: "setPhaseTime",
+                    setup,
                     phase: phase,
                     time: time
                 });
             }
         },
-        sendSetPhaseTimesPacket(phaseTimeSettings: PhaseTimes) {
+        sendSetPhaseTimesPacket(setup: number, phaseTimeSettings: PhaseTimes) {
             this.server.sendPacket({
                 type: "setPhaseTimes",
+                setup,
                 phaseTimeSettings
             });
         },
-        sendSetRoleListPacket(roleListEntries: RoleOutline[]) {
+        sendSetRoleListPacket(setup: number, roleListEntries: RoleOutline[]) {
             this.server.sendPacket({
                 type: "setRoleList",
+                setup,
                 roleList: roleListEntries
             });
+        },
+        sendSetSetupsPacket(setups: Setup[]) {
+            this.server.sendPacket({
+                type: "setSetups",
+                setups: setups.map(setupToPacket)
+            });
+        },
+        sendAddSetupPacket() {
+            this.server.sendPacket({ type: "addSetup" });
+        },
+        sendRemoveSetupPacket(setup: number) {
+            this.server.sendPacket({ type: "removeSetup", setup });
+        },
+        sendSetSetupWeightPacket(setup: number, weight: number) {
+            this.server.sendPacket({ type: "setSetupWeight", setup, weight });
         },
         sendSetRandomSeedPacket(randomSeed: number | null) {
             this.server.sendPacket({
@@ -367,16 +382,18 @@ export function createGameManager(): GameManager {
                 randomSeed: randomSeed
             });
         },
-        sendSetRoleOutlinePacket(index: number, roleOutline: RoleOutline) {
+        sendSetRoleOutlinePacket(setup: number, index: number, roleOutline: RoleOutline) {
             this.server.sendPacket({
                 type: "setRoleOutline",
+                setup,
                 index,
                 roleOutline
             });
         },
-        sendSimplifyRoleListPacket() {
+        sendSimplifyRoleListPacket(setup: number) {
             this.server.sendPacket({
-                type: "simplifyRoleList"
+                type: "simplifyRoleList",
+                setup
             });
         },
 
@@ -535,17 +552,19 @@ export function createGameManager(): GameManager {
                 }
             });
         },
-        sendEnabledRolesPacket(roles) {
+        sendEnabledRolesPacket(setup, roles) {
             this.server.sendPacket({
                 type: "setEnabledRoles",
+                setup,
                 roles: roles
             });
         },
-        sendModifierSettingsPacket(modifiers) {
+        sendModifierSettingsPacket(setup, modifiers) {
             this.server.sendPacket({
                 type: "setModifierSettings",
+                setup,
                 modifierSettings: {
-                    modifiers: modifiers.list
+                    modifiers
                 }
             });
         },

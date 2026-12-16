@@ -53,10 +53,14 @@ function Timer(): ReactElement {
     )!
     const phaseLength = useGameState(
         gameState => {
-            if (gameState.phaseState.type === "recess") return 0;
-            return gameState.phaseTimes[gameState.phaseState.type]
+            const phase = gameState.phaseState.type;
+            if (phase === "recess") return 0;
+            // If every setup has the same time for this phase, that's its length.
+            const setupTimes = new Set(gameState.setups.map(setup => setup.phaseTimes[phase]));
+            if (setupTimes.size === 1) return [...setupTimes][0];
+            return (gameState.phaseLengthMs ?? 0) / 1000;
         },
-        ["phase"]
+        ["phase", "phaseTimeLeft", "setups"]
     )!
     const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
 

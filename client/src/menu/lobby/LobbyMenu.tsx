@@ -12,7 +12,9 @@ import { RoomLinkButton } from "../GlobalMenu";
 import { RoleList, getAllRoles } from "../../game/roleListState.d";
 import LoadingScreen from "../LoadingScreen";
 import StartMenu from "../main/StartMenu";
-import { GameModeContext } from "../../components/gameModeSettings/GameModesEditor";
+import { GameModeContext, SetupsContext } from "../../components/gameModeSettings/GameModesEditor";
+import SetupTabs from "../../components/gameModeSettings/SetupTabs";
+import { Setup } from "../../game/setups";
 import PhaseTimesSelector from "../../components/gameModeSettings/PhaseTimeSelector";
 import { OutlineListSelector } from "../../components/gameModeSettings/OutlineSelector";
 import EnabledRoleSelector from "../../components/gameModeSettings/EnabledRoleSelector";
@@ -25,7 +27,6 @@ import { ModifiersSelector } from "../../components/gameModeSettings/ModifiersSe
 import LobbyNamePane from "./LobbyNamePane";
 import { UnsafeString } from "../../game/gameState.d";
 import { encodeString } from "../../components/ChatMessage";
-import ListMap from "../../ListMap";
 import RandomSeedSelector from "../../components/gameModeSettings/RandomSeedSelector";
 import FlushInput from "../../components/FlushInput";
 
@@ -89,24 +90,11 @@ export default function LobbyMenu(): ReactElement {
 function LobbyMenuSettings(props: Readonly<{
     isHost: boolean,
 }>): JSX.Element {
-    const roleList = useLobbyState(
-        lobbyState => lobbyState.roleList,
-        ["roleList", "roleOutline"]
-    )!;
-    const enabledRoles = useLobbyState(
-        lobbyState => lobbyState.enabledRoles,
-        ["enabledRoles"]
-    )!;
-    const phaseTimes = useLobbyState(
-        lobbyState => lobbyState.phaseTimes,
-        ["phaseTimes"]
-    )!;
-    const modifierSettings = useLobbyState(
-        lobbyState => lobbyState.modifierSettings.list,
-        ["modifierSettings"]
+    const setups = useLobbyState(
+        lobbyState => lobbyState.setups,
+        ["setups"]
     )!;
 
-    const mobile = useContext(MobileContext)!;
     const { setContent: setAnchorContent } = useContext(AnchorControllerContext)!;
 
     useEffect(() => {
@@ -124,60 +112,89 @@ function LobbyMenuSettings(props: Readonly<{
     }, [setAnchorContent]);
 
     const [hideDisabledByDefault] = useState(() => loadSettingsParsed().hideDisabledByDefault.lobby);
+    const [maxSetupsOpen] = useState(() => loadSettingsParsed().maxSetupsOpenEditor);
 
-    const sendRoleList = (newRoleList: RoleList) => {
-        const combinedRoleList = structuredClone(roleList);
-        newRoleList.forEach((role, index) => {
-            combinedRoleList[index] = role
-        })
-        GAME_MANAGER.sendSetRoleListPacket(combinedRoleList);
-    };
+    const setupsContext = useMemo(() => ({ setups }), [setups]);
 
-    const context = useMemo(() => {
-        return {roleList, enabledRoles, phaseTimes, modifierSettings};
-    }, [enabledRoles, phaseTimes, roleList, modifierSettings]);
-
-    return <GameModeContext.Provider value={context}>
+    return <SetupsContext.Provider value={setupsContext}>
         <GameModeSelector 
             disabled={!props.isHost}
             overviewButton={true}
-            loadGameMode={gameMode => {
-                GAME_MANAGER.sendSetPhaseTimesPacket(gameMode.phaseTimes);
-                GAME_MANAGER.sendEnabledRolesPacket(gameMode.enabledRoles);
-                GAME_MANAGER.sendSetRoleListPacket(gameMode.roleList);
-                GAME_MANAGER.sendModifierSettingsPacket(new ListMap(gameMode.modifierSettings));
-            }}
+            loadGameMode={gameMode => GAME_MANAGER.sendSetSetupsPacket(gameMode.setups)}
+        />
+        <SetupTabs
+            setups={setups}
+            maxOpen={maxSetupsOpen}
+            disabled={!props.isHost}
+            onAddSetup={() => GAME_MANAGER.sendAddSetupPacket()}
+            onRemoveSetup={index => GAME_MANAGER.sendRemoveSetupPacket(index)}
+            onSetWeight={(index, weight) => GAME_MANAGER.sendSetSetupWeightPacket(index, weight)}
+            renderSetup={(setup, index) => <LobbySetupSettings
+                setup={setup}
+                setupIndex={index}
+                isHost={props.isHost}
+                hideDisabledByDefault={hideDisabledByDefault}
+            />}
         />
         <section className="chat-menu-colors selector-section">
             <RoomVoiceSetting/>
         </section>
         <div className="lobby-settings">
+            <RandomSeedSelector
+                disabled={!props.isHost}
+                onChange={randomSeed => GAME_MANAGER.sendSetRandomSeedPacket(randomSeed)}
+            />
+        </div>
+    </SetupsContext.Provider>
+}
+
+function LobbySetupSettings(props: Readonly<{
+    setup: Setup,
+    setupIndex: number,
+    isHost: boolean,
+    hideDisabledByDefault: boolean,
+}>): JSX.Element {
+    const { setup, setupIndex } = props;
+
+    const sendRoleList = (newRoleList: RoleList) => {
+        const combinedRoleList = structuredClone(setup.roleList);
+        newRoleList.forEach((role, index) => {
+            combinedRoleList[index] = role
+        })
+        GAME_MANAGER.sendSetRoleListPacket(setupIndex, combinedRoleList);
+    };
+
+    const context = useMemo(() => ({
+        roleList: setup.roleList,
+        enabledRoles: setup.enabledRoles,
+        phaseTimes: setup.phaseTimes,
+        modifierSettings: setup.modifierSettings
+    }), [setup]);
+
+    return <GameModeContext.Provider value={context}>
+        <div className="lobby-settings">
             <PhaseTimesSelector 
                 disabled={!props.isHost}
-                onChange={pts => GAME_MANAGER.sendSetPhaseTimesPacket(pts)}
+                onChange={pts => GAME_MANAGER.sendSetPhaseTimesPacket(setupIndex, pts)}
             />
             <OutlineListSelector
                 disabled={!props.isHost}
-                onChangeRolePicker={(value, index) => GAME_MANAGER.sendSetRoleOutlinePacket(index, value)}
+                onChangeRolePicker={(value, index) => GAME_MANAGER.sendSetRoleOutlinePacket(setupIndex, index, value)}
                 onAddNewOutline={undefined}
                 onRemoveOutline={undefined}
                 setRoleList={sendRoleList}
             />
             <EnabledRoleSelector
-                onEnableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket([...enabledRoles, ...roles])}
-                onDisableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket(enabledRoles.filter(role => !roles.includes(role)))}
-                onIncludeAll={() => GAME_MANAGER.sendEnabledRolesPacket(getAllRoles())}
+                onEnableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket(setupIndex, [...setup.enabledRoles, ...roles])}
+                onDisableRoles={roles => GAME_MANAGER.sendEnabledRolesPacket(setupIndex, setup.enabledRoles.filter(role => !roles.includes(role)))}
+                onIncludeAll={() => GAME_MANAGER.sendEnabledRolesPacket(setupIndex, getAllRoles())}
                 disabled={!props.isHost}
-                hideDisabledByDefault={hideDisabledByDefault}
+                hideDisabledByDefault={props.hideDisabledByDefault}
             />
             <ModifiersSelector
                 disabled={!props.isHost}
-                hideDisabledByDefault={hideDisabledByDefault}
-                setModifiers={modifiers => GAME_MANAGER.sendModifierSettingsPacket(new ListMap(modifiers))}
-            />
-            <RandomSeedSelector
-                disabled={!props.isHost}
-                onChange={randomSeed => GAME_MANAGER.sendSetRandomSeedPacket(randomSeed)}
+                hideDisabledByDefault={props.hideDisabledByDefault}
+                setModifiers={modifiers => GAME_MANAGER.sendModifierSettingsPacket(setupIndex, modifiers)}
             />
         </div>
     </GameModeContext.Provider>

@@ -1,3 +1,4 @@
+import { allEnabledRoles, allEnabledModifiers } from "../game/setups";
 import { ReactElement, ReactNode, useEffect, useRef, useState } from "react";
 import { Role, roleJsonData } from "../game/roleState.d";
 import translate, { langText, translateChecked } from "../game/lang";
@@ -43,13 +44,13 @@ export default function WikiArticle(props: {
                         {"### "+roleData.roleSets.map((roleSet)=>{return translate(roleSet)}).join(" | ")+"\n"}
 
                         {"### "+translate("wiki.article.role.reminder")+"\n"}
-                        {replaceMentions(translateChecked("wiki.article.role."+role+".reminder") ?? translate("wiki.article.role.noReminder"), DUMMY_NAMES, (DUMMY_ROLE_LIST as RoleList))+"\n"}
+                        {replaceMentions(translateChecked("wiki.article.role."+role+".reminder") ?? translate("wiki.article.role.noReminder"), DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList])+"\n"}
 
                         {translateChecked("wiki.article.role."+role+".lore")!==null?("### "+translate("wiki.article.role.lore")+"\n"):""}
-                        {replaceMentions(translateChecked("wiki.article.role."+role+".lore") ?? "", DUMMY_NAMES, (DUMMY_ROLE_LIST as RoleList))+"\n"}
+                        {replaceMentions(translateChecked("wiki.article.role."+role+".lore") ?? "", DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList])+"\n"}
 
                         {"### "+translate("wiki.article.role.guide")+"\n"}
-                        {replaceMentions(translateChecked("wiki.article.role."+role+".guide") ?? translate("wiki.article.role.noGuide"), DUMMY_NAMES, (DUMMY_ROLE_LIST as RoleList))+"\n"}
+                        {replaceMentions(translateChecked("wiki.article.role."+role+".guide") ?? translate("wiki.article.role.noGuide"), DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList])+"\n"}
                     </WikiStyledText>
                 </div>
                 <div>
@@ -85,7 +86,7 @@ export default function WikiArticle(props: {
                             playerNames={DUMMY_NAMES} 
                             playerKeywordData={DUMMY_NAMES_KEYWORD_DATA}
                             playerSenderKeywordData={DUMMY_NAMES_SENDER_KEYWORD_DATA}
-                            roleList={DUMMY_ROLE_LIST as RoleList}
+                            roleLists={[DUMMY_ROLE_LIST as RoleList]}
                             roleListKeywordData={DUMMY_ROLE_LIST_KEYWORD_DATA}
                             noLinks={props.noLinks}
                         />
@@ -96,11 +97,11 @@ export default function WikiArticle(props: {
                         {"### "+translate("wiki.article.role.exampleAlibi")+"\n"}
                     </WikiStyledText>
                     {exampleAlibiDescription && <WikiStyledText noLinks={props.noLinks}>
-                        {replaceMentions(exampleAlibiDescription, DUMMY_NAMES, (DUMMY_ROLE_LIST as RoleList)) as string}
+                        {replaceMentions(exampleAlibiDescription, DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList]) as string}
                     </WikiStyledText>}
                     <blockquote>
                         <WikiStyledText noLinks={props.noLinks}>
-                            {replaceMentions(exampleAlibi, DUMMY_NAMES, (DUMMY_ROLE_LIST as RoleList)) as string}
+                            {replaceMentions(exampleAlibi, DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList]) as string}
                         </WikiStyledText>
                     </blockquote>
                 </div>}
@@ -132,7 +133,7 @@ export default function WikiArticle(props: {
             return <section className={"wiki-article " + (props.className ?? "")}>
                 <WikiStyledText className="wiki-article-standard" noLinks={props.noLinks}>
                     {"# "+translate(`wiki.article.${articleType}.${props.article.split("/")[1]}.title`)+"\n"}
-                    {replaceMentions(translate(`wiki.article.${articleType}.${props.article.split("/")[1]}.text`), DUMMY_NAMES, (DUMMY_ROLE_LIST as RoleList)) as string}
+                    {replaceMentions(translate(`wiki.article.${articleType}.${props.article.split("/")[1]}.text`), DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList]) as string}
                 </WikiStyledText>
             </section>
         }
@@ -150,21 +151,21 @@ function CategoryArticle(props: Readonly<{ noLinks?: boolean, category: WikiCate
     const description = translateChecked(`wiki.category.${props.category}.text`);
 
     const enabledRoles = useLobbyOrGameState(
-        state => state.enabledRoles,
-        ["enabledRoles"],
+        state => allEnabledRoles(state.setups),
+        ["setups"],
         getAllRoles()
     )!;
 
     const enabledModifiers = useLobbyOrGameState(
-        state => state.modifierSettings.keys(),
-        ["modifierSettings"],
+        state => allEnabledModifiers(state.setups),
+        ["setups"],
         MODIFIERS as any as ModifierID[]
     )!;
 
     return <section className={"wiki-article " + (props.className ?? "")}>
         <WikiStyledText noLinks={props.noLinks} className="wiki-article-standard">
             {"# "+title+"\n"}
-            {description ? replaceMentions(description, DUMMY_NAMES, (DUMMY_ROLE_LIST as RoleList)) as string : ""}
+            {description ? replaceMentions(description, DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList]) as string : ""}
         </WikiStyledText>
         <PageCollection 
             title={title}
@@ -242,8 +243,8 @@ function GeneratedArticleElement(props: Readonly<{ noLinks?: boolean, article: G
 
 function RoleSetArticle(props: Readonly<{ noLinks?: boolean }>): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => state.enabledRoles,
-        ["enabledRoles"],
+        state => allEnabledRoles(state.setups),
+        ["setups"],
         getAllRoles()
     )!;
 

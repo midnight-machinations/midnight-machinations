@@ -1,3 +1,4 @@
+import { allEnabledRoles } from "../../game/setups";
 import React, { ReactElement, useCallback, useContext, useMemo, useRef, useState } from "react";
 import "./outlineSelector.css";
 import translate from "../../game/lang";
@@ -513,8 +514,8 @@ export function RoleOrRoleSetSelector(props: Readonly<{
     }
 )>): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => state.enabledRoles,
-        ["enabledRoles"],
+        state => allEnabledRoles(state.setups),
+        ["setups"],
         getAllRoles()
     )!;
 

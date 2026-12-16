@@ -1,10 +1,11 @@
 import { ChatFilter } from "./chatFilter";
 import { WikiArticleLink } from "../components/WikiArticleLink";
-import ListMap from "../ListMap";
+import { ListMapData } from "../ListMap";
 import { ControllerInput } from "./controllerInput";
 import { PhaseType, PhaseTimes, PlayerIndex, State, Verdict, FastForwardSetting } from "./gameState.d";
 import { ToClientPacket, ToServerPacket } from "./packet";
 import { RoleList, RoleOutline } from "./roleListState.d";
+import { Setup } from "./setups";
 import { Role } from "./roleState.d";
 import { ModifierID, ModifierState } from "./modifiers";
 
@@ -75,12 +76,18 @@ export type GameManager = {
     sendSetLobbyNamePacket(name: string): void;
     sendStartGamePacket(): Promise<boolean>;
     sendBackToLobbyPacket(): void;
-    sendSetPhaseTimePacket(phase: PhaseType, time: number): void;
-    sendSetPhaseTimesPacket(phaseTimeSettings: PhaseTimes): void;
-    sendSetRoleListPacket(roleListEntries: RoleList): void;
+    sendSetPhaseTimePacket(setup: number, phase: PhaseType, time: number): void;
+    sendSetPhaseTimesPacket(setup: number, phaseTimeSettings: PhaseTimes): void;
+    sendSetRoleListPacket(setup: number, roleListEntries: RoleList): void;
+    /** Replaces every setup, as when loading a game mode. */
+    sendSetSetupsPacket(setups: Setup[]): void;
+    /** Adds a copy of the last setup. */
+    sendAddSetupPacket(): void;
+    sendRemoveSetupPacket(setup: number): void;
+    sendSetSetupWeightPacket(setup: number, weight: number): void;
     sendSetRandomSeedPacket(randomSeed: number | null): void;
-    sendSetRoleOutlinePacket(index: number, roleOutline: RoleOutline): void;
-    sendSimplifyRoleListPacket(): void;
+    sendSetRoleOutlinePacket(setup: number, index: number, roleOutline: RoleOutline): void;
+    sendSimplifyRoleListPacket(setup: number): void;
     
     sendJudgementPacket(judgement: Verdict): void;
     sendSaveWillPacket(will: string): void;
@@ -92,8 +99,8 @@ export type GameManager = {
     sendSaveCallingCardPacket(notes: string): void;
     sendSendChatMessagePacket(text: string, block: boolean, controllingPlayer?: PlayerIndex): void;
     sendSendWhisperPacket(playerIndex: number, text: string, controllingPlayer?: PlayerIndex): void;
-    sendEnabledRolesPacket(roles: Role[]): void;
-    sendModifierSettingsPacket(modifiers: ListMap<ModifierID, ModifierState>): void;
+    sendEnabledRolesPacket(setup: number, roles: Role[]): void;
+    sendModifierSettingsPacket(setup: number, modifiers: ListMapData<ModifierID, ModifierState>): void;
 
     sendControllerInput(input: ControllerInput): void;
     sendSetConsortOptions(

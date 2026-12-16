@@ -1,3 +1,4 @@
+import { allEnabledRoles, allEnabledModifiers } from "../../../game/setups";
 import React, { ReactElement } from "react";
 import { ContentMenu, ContentTab } from "../GameScreen";
 import "./wikiMenu.css"
@@ -9,13 +10,13 @@ import { MODIFIERS, ModifierID } from "../../../game/modifiers";
 
 export default function WikiMenu(): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => state.enabledRoles,
-        ["enabledRoles"],
+        state => allEnabledRoles(state.setups),
+        ["setups"],
         getAllRoles()
     )!;
     const enabledModifiers = useLobbyOrGameState(
-        state => state.modifierSettings.keys(),
-        ["modifierSettings"],
+        state => allEnabledModifiers(state.setups),
+        ["setups"],
         MODIFIERS as any as ModifierID[]
     )!;
 

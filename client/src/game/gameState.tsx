@@ -1,6 +1,5 @@
 import ListMap from "../ListMap"
 import GameState, { LobbyClient, LobbyState, PhaseTimes, Player, LobbyClientID, PlayerGameState, UnsafeString } from "./gameState.d"
-import { ModifierID, ModifierState } from "./modifiers"
 import { AbilityID, abilityIdToString, Role, RoleState } from "./roleState.d"
 
 
@@ -27,11 +26,8 @@ export function createLobbyState(): LobbyState {
 
         myId: null,
 
-        roleList: [],
         randomSeed: null,
-        phaseTimes: defaultPhaseTimes(),
-        enabledRoles: [],
-        modifierSettings: new ListMap<ModifierID, ModifierState>(),
+        setups: [],
 
         players: new ListMap<LobbyClientID, LobbyClient>(),
         chatMessages: new ListMap(),
@@ -54,17 +50,15 @@ export function createGameState(): GameState {
         
         phaseState: {type:"briefing"},
         timeLeftMs: 0,
+        phaseLengthMs: null,
         dayNumber: 1,
 
 
         chatFilter: null,
         fastForward: {type:"none"},
         
-        roleList: [],
         randomSeed: null,
-        enabledRoles: [],
-        phaseTimes: defaultPhaseTimes(),
-        modifierSettings: new ListMap<ModifierID, ModifierState>(),
+        setups: [],
 
         ticking: true,
         paused: false,

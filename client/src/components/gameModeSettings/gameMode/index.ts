@@ -19,7 +19,17 @@ export type GameMode = {
     data: Record<number, GameModeData>
 };
 
+/**
+ * A game mode for one player count: one or more setups.
+ * When a game starts, one setup is picked at random, with probability proportional to its weight.
+ * Every setup's role list has the same length.
+ */
 export type GameModeData = {
+    setups: Setup[]
+}
+
+export type Setup = {
+    weight: number,
     roleList: RoleList,
     phaseTimes: PhaseTimes,
     enabledRoles: Role[],

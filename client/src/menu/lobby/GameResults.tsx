@@ -134,7 +134,7 @@ function GameSummary(props: Readonly<{
                         text: props.playerSynopsis.latestAlibi
                     }}}
                     playerNames={playerNames as string[]}
-                    roleList={props.roleList}
+                    roleLists={[props.roleList]}
                     playerKeywordData={PLAYER_KEYWORD_DATA}
                     playerSenderKeywordData={PLAYER_SENDER_KEYWORD_DATA}
                     roleListKeywordData={ROLE_LIST_KEYWORD_DATA}
@@ -334,7 +334,7 @@ function Crumb(props: Readonly<{
                 'graveyard-menu-colors',
                 <>
                     {translate("menu.gameResults.story.beat.grave")}
-                    <GraveComponent grave={crumb.grave} playerNames={props.playerNames} roleList={props.roleList}/>
+                    <GraveComponent grave={crumb.grave} playerNames={props.playerNames} roleLists={[props.roleList]}/>
                 </>
             ]
         } else {

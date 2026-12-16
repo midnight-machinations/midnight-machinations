@@ -1,3 +1,4 @@
+import { allEnabledRoles, allEnabledModifiers } from "../game/setups";
 import React, { ReactElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import translate from "../game/lang";
 import "./wiki.css";
@@ -184,13 +185,13 @@ function WikiSearchResults(props: Readonly<{
     wikiDisabledFilter: [string, WikiDisabledFilter] | "default",
 }>): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        gameState => gameState.enabledRoles,
-        ["enabledRoles"],
+        gameState => allEnabledRoles(gameState.setups),
+        ["setups"],
         getAllRoles()
     )!;
     const enabledModifiers = useLobbyOrGameState(
-        gameState => gameState.modifierSettings.keys(),
-        ["modifierSettings"],
+        gameState => allEnabledModifiers(gameState.setups),
+        ["setups"],
         MODIFIERS as any as ModifierID[]
     )!;
 
@@ -237,10 +238,8 @@ function getGameModeEnabledPagesFilter(gameModes: GameMode[], gameModeName: stri
     const enabledModifiers: ModifierID[] = [];
 
     for (const data of Object.values(gameMode.data)) {
-        enabledRoles.push(...data.enabledRoles);
-        for (const [key,] of data.modifierSettings) {
-            enabledModifiers.push(key);
-        }
+        enabledRoles.push(...allEnabledRoles(data.setups));
+        enabledModifiers.push(...allEnabledModifiers(data.setups));
     }
     return (page: WikiArticleLink) => wikiPageIsEnabled(page, enabledRoles, enabledModifiers, "default")
 }
