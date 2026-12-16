@@ -13,7 +13,7 @@ use mafia_server::{room::RoomState, game::{
 /// A skip agreed on as the lowest common target must not leave later targets behind,
 /// or the leftover votes skip the next phase as soon as the last player agrees.
 #[test]
-fn skip_resets_every_players_vote() {
+fn disputed_skip_target_resets_every_vote() {
     let mut scenario = kit::_init::create_basic_scenario(vec![Role::Detective, Role::Detective, Role::Mafioso]);
     kit::game::TestGame::new(&mut scenario.game).skip_to(PhaseType::Discussion, 2);
     let game = &mut scenario.game;
