@@ -2,6 +2,7 @@ import React, { ReactElement, ReactNode, useCallback, useEffect, useLayoutEffect
 import { createPortal } from "react-dom";
 import { THEME_CSS_ATTRIBUTES } from "..";
 import AudioController from "../menu/AudioController";
+import { keepPopoverOnScreen } from "./Select";
 import "./reminderPopover.css";
 
 /** How long a player can go without acting before they're reminded. */
@@ -55,35 +56,47 @@ export function useActivityCounter(enabled: boolean): number {
     return activity;
 }
 
-/** A speech bubble shown beneath `anchorRef`'s element while `open`. It doesn't take clicks. */
+/**
+ * A speech bubble shown beneath `anchorRef`'s element while `open`, kept on screen with `keepPopoverOnScreen`.
+ * It doesn't take clicks.
+ */
 export default function ReminderPopover(props: Readonly<{
     open: boolean,
     anchorRef: React.RefObject<HTMLElement>,
     children: ReactNode
 }>): ReactElement | null {
     const ref = useRef<HTMLDivElement>(null);
-    const [position, setPosition] = useState<{ top: number, left: number } | null>(null);
 
+    // Positioned by hand rather than through React state, since keepPopoverOnScreen edits the style directly.
     const updatePosition = useCallback(() => {
         const anchor = props.anchorRef.current;
-        if (anchor === null) {
-            setPosition(null);
+        const popover = ref.current;
+        if (popover === null) return;
+
+        const bounds = anchor?.getBoundingClientRect();
+        if (anchor === null || bounds === undefined || (bounds.width === 0 && bounds.height === 0)) {
+            popover.style.visibility = "hidden";
             return;
         }
-        const bounds = anchor.getBoundingClientRect();
-        setPosition(position => {
-            const top = bounds.bottom;
-            const left = bounds.left + bounds.width / 2;
-            return position?.top === top && position.left === left ? position : { top, left };
+
+        const anchorStyle = getComputedStyle(anchor);
+        THEME_CSS_ATTRIBUTES.forEach(prop => {
+            popover.style.setProperty(`--${prop}`, anchorStyle.getPropertyValue(`--${prop}`));
         });
 
-        const popover = ref.current;
-        if (popover !== null) {
-            const style = getComputedStyle(anchor);
-            THEME_CSS_ATTRIBUTES.forEach(prop => {
-                popover.style.setProperty(`--${prop}`, style.getPropertyValue(`--${prop}`));
-            });
-        }
+        const oneRem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        const anchorCenter = bounds.left + bounds.width / 2;
+        popover.style.top = `${bounds.bottom + .5 * oneRem}px`;
+        popover.style.left = `${anchorCenter - popover.offsetWidth / 2}px`;
+        keepPopoverOnScreen(popover, anchor);
+
+        // Keep the arrow pointing at the anchor when the bubble has been pushed sideways.
+        const arrowLeft = Math.min(
+            Math.max(anchorCenter - popover.getBoundingClientRect().left, oneRem),
+            popover.offsetWidth - oneRem
+        );
+        popover.style.setProperty("--arrow-left", `${arrowLeft}px`);
+        popover.style.visibility = "visible";
     }, [props.anchorRef]);
 
     useLayoutEffect(() => {
@@ -98,18 +111,12 @@ export default function ReminderPopover(props: Readonly<{
             window.removeEventListener("resize", updatePosition);
             window.removeEventListener("scroll", updatePosition, true);
         };
-    }, [props.open, updatePosition]);
+    }, [props.open, props.children, updatePosition]);
 
     if (!props.open) return null;
 
     return createPortal(
-        <div
-            ref={ref}
-            className="reminder-popover"
-            role="status"
-            hidden={position === null}
-            style={position === null ? undefined : { top: position.top, left: position.left }}
-        >
+        <div ref={ref} className="reminder-popover" role="status">
             {props.children}
         </div>,
         document.body

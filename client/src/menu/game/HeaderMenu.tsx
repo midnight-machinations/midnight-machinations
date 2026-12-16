@@ -1,4 +1,4 @@
-import React, { ReactElement, useContext, useMemo, useRef } from "react";
+import React, { ReactElement, useContext, useEffect, useMemo, useRef, useState } from "react";
 import translate from "../../game/lang";
 import GAME_MANAGER from "../../index";
 import { PhaseState, Player, Verdict } from "../../game/gameState.d";
@@ -258,9 +258,28 @@ export function FastForwardButton(props: { spectatorAndHost: boolean }): ReactEl
     ) ?? { type: "none" };
 
     // Remind an idle living player to skip at night and in the briefing. Once it starts, the skip button
-    // flashes for the rest of the phase, or until they skip.
+    // flashes for the rest of the phase, or until they hover over, focus or use it. Like the ready button's
+    // reminder, any of those means they know about the button, so it stays off for the rest of the phase.
     const phase = useGameState(gameState => gameState.phaseState.type, ["phase"])!;
     const dayNumber = useGameState(gameState => gameState.dayNumber, ["phase"])!;
+    const phaseKey = `${phase}/${dayNumber}`;
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const [noticedSkipButton, setNoticedSkipButton] = useState(false);
+    useEffect(() => {
+        setNoticedSkipButton(false);
+    }, [phaseKey]);
+    useEffect(() => {
+        const button = buttonRef.current;
+        if (button === null) return;
+        // pointerenter also fires when a touch starts on the button.
+        const onNotice = () => setNoticedSkipButton(true);
+        button.addEventListener("pointerenter", onNotice);
+        button.addEventListener("focus", onNotice);
+        return () => {
+            button.removeEventListener("pointerenter", onNotice);
+            button.removeEventListener("focus", onNotice);
+        };
+    }, []);
     const alive = usePlayerState(
         (playerState, gameState) => gameState.players[playerState.myIndex]?.alive ?? false,
         ["gamePlayers", "playerAlive", "yourPlayerIndex"],
@@ -269,20 +288,20 @@ export function FastForwardButton(props: { spectatorAndHost: boolean }): ReactEl
     // In the briefing, wait until the player has closed their role's description.
     const coverCardOpen = useContext(AnchorControllerContext)!.getCoverCard() !== null;
 
-    const needsReminder = !props.spectatorAndHost && alive && fastForward.type === "none"
+    const needsReminder = !props.spectatorAndHost && !noticedSkipButton && alive && fastForward.type === "none"
         && (phase === "night" || phase === "briefing");
     const activity = useActivityCounter(needsReminder);
     const reminding = useReminder(
         needsReminder && !(phase === "briefing" && coverCardOpen),
-        `${phase}/${dayNumber}`,
+        phaseKey,
         activity
     ) && needsReminder;
-    const buttonRef = useRef<HTMLButtonElement>(null);
 
     return <>
         <FastForwardSelect
             value={fastForward}
             onChange={setting => {
+                setNoticedSkipButton(true);
                 if (props.spectatorAndHost) GAME_MANAGER.sendHostSkipPhase(setting);
                 else GAME_MANAGER.sendVoteFastForwardPhase(setting);
             }}

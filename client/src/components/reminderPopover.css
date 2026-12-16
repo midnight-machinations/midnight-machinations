@@ -1,8 +1,7 @@
 .reminder-popover {
     position: fixed;
     z-index: 99999999;
-    transform: translateX(-50%);
-    margin-top: .5rem;
+    visibility: hidden;
     max-width: 20rem;
     width: max-content;
     pointer-events: none;
@@ -18,7 +17,7 @@
     content: "";
     position: absolute;
     bottom: 100%;
-    left: 50%;
+    left: var(--arrow-left, 50%);
     transform: translateX(-50%);
     border: .4rem solid transparent;
     border-bottom-color: yellow;
