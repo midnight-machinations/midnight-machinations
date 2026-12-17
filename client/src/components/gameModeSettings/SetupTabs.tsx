@@ -5,69 +5,65 @@ import translate from "../../game/lang";
 import { Setup, setupChance, setupLetter } from "../../game/setups";
 import "./setupTabs.css";
 
-/**
- * Which setup tabs are open. Opening a tab past `maxOpen` closes the tab that was opened longest ago.
- * At least one tab stays open.
- */
-export function useOpenSetups(setupCount: number, maxOpen: number): [number[], (index: number) => void, (index: number) => void] {
-    const [open, setOpen] = useState<number[]>([0]);
+function openTabsForExistingSetupsWithinMax(openTabs: number[], setupCount: number, maxOpen: number): number[] {
+    let tabs = openTabs.filter(index => index < setupCount);
+    if (tabs.length > maxOpen) tabs = tabs.slice(tabs.length - maxOpen);
+    if (tabs.length === 0 && setupCount > 0) tabs = [0];
+    return tabs;
+}
 
-    // Drop tabs for setups that no longer exist, and keep at most maxOpen tabs.
+function openTabClosingOldestPastMax(openTabs: number[], index: number, maxOpen: number): number[] {
+    const tabs = [...openTabs, index];
+    return tabs.length > Math.max(1, maxOpen) ? tabs.slice(tabs.length - maxOpen) : tabs;
+}
+
+export function useOpenSetupTabs(setupCount: number, maxOpen: number): [number[], (index: number) => void, (index: number) => void] {
+    const [openTabs, setOpenTabs] = useState<number[]>([0]);
+
     useEffect(() => {
-        setOpen(open => {
-            let valid = open.filter(index => index < setupCount);
-            if (valid.length > maxOpen) valid = valid.slice(valid.length - maxOpen);
-            if (valid.length === 0 && setupCount > 0) valid = [0];
-            return valid.length === open.length && valid.every((v, i) => v === open[i]) ? open : valid;
+        setOpenTabs(openTabs => {
+            const tabs = openTabsForExistingSetupsWithinMax(openTabs, setupCount, maxOpen);
+            return tabs.length === openTabs.length && tabs.every((tab, i) => tab === openTabs[i]) ? openTabs : tabs;
         });
     }, [setupCount, maxOpen]);
 
-    const toggle = (index: number) => setOpen(open => {
-        if (open.includes(index)) {
-            return open.length > 1 ? open.filter(i => i !== index) : open;
+    const toggleTabKeepingOneOpen = (index: number) => setOpenTabs(openTabs => {
+        if (openTabs.includes(index)) {
+            return openTabs.length > 1 ? openTabs.filter(tab => tab !== index) : openTabs;
         }
-        const next = [...open, index];
-        return next.length > maxOpen ? next.slice(next.length - maxOpen) : next;
+        return openTabClosingOldestPastMax(openTabs, index, maxOpen);
     });
-    const openOnly = (index: number) => setOpen(open => {
-        if (open.includes(index)) return open;
-        const next = [...open, index];
-        return next.length > Math.max(1, maxOpen) ? next.slice(next.length - maxOpen) : next;
-    });
+    const openTab = (index: number) => setOpenTabs(openTabs =>
+        openTabs.includes(index) ? openTabs : openTabClosingOldestPastMax(openTabs, index, maxOpen)
+    );
 
-    return [open, toggle, openOnly];
+    return [openTabs, toggleTabKeepingOneOpen, openTab];
 }
 
-/**
- * A tab for each of a game mode's setups, labeled A, B, C... More than one can be open at once,
- * shown side by side in setup order, up to `maxOpen`.
- */
 export default function SetupTabs(props: Readonly<{
     setups: Setup[],
     maxOpen: number,
-    /** Renders the contents of an open setup's tab. */
     renderSetup: (setup: Setup, index: number) => ReactNode,
-    /** Hide the tab bar when there's only one setup and nothing to add. */
-    hideSingleTab?: boolean,
+    hideTabBarIfOnlyOneSetupAndNoAddButton?: boolean,
     disabled?: boolean,
     onAddSetup?: () => void,
     onRemoveSetup?: (index: number) => void,
     onSetWeight?: (index: number, weight: number) => void,
 }>): ReactElement {
-    const [open, toggle, openOnly] = useOpenSetups(props.setups.length, props.maxOpen);
+    const [openTabs, toggleTab, openTab] = useOpenSetupTabs(props.setups.length, props.maxOpen);
     const canEdit = props.disabled !== true;
-    const showTabBar = !(props.hideSingleTab && props.setups.length <= 1 && !(canEdit && props.onAddSetup));
+    const showTabBar = !(props.hideTabBarIfOnlyOneSetupAndNoAddButton && props.setups.length <= 1 && !(canEdit && props.onAddSetup));
 
-    const sortedOpen = [...open].sort((a, b) => a - b).filter(index => index < props.setups.length);
+    const openTabsInSetupOrder = [...openTabs].sort((a, b) => a - b).filter(index => index < props.setups.length);
 
     return <div className="setup-tabs">
         {showTabBar && <div className="setup-tabs-bar">
             {props.setups.map((setup, index) => <Button
                 key={index}
                 className="setup-tab"
-                highlighted={open.includes(index)}
-                onClick={() => toggle(index)}
-                aria-pressed={open.includes(index)}
+                highlighted={openTabs.includes(index)}
+                onClick={() => toggleTab(index)}
+                aria-pressed={openTabs.includes(index)}
             >
                 {setupLetter(index)}
                 {props.setups.length > 1 && <span className="setup-tab-chance">
@@ -78,7 +74,7 @@ export default function SetupTabs(props: Readonly<{
                 className="setup-tab setup-tab-add"
                 onClick={() => {
                     props.onAddSetup!();
-                    openOnly(props.setups.length);
+                    openTab(props.setups.length);
                 }}
                 aria-label={translate("menu.gameMode.setup.add")}
             >
@@ -86,7 +82,7 @@ export default function SetupTabs(props: Readonly<{
             </Button>}
         </div>}
         <div className="setup-tabs-content">
-            {sortedOpen.map(index => <div key={index} className="setup-tab-panel">
+            {openTabsInSetupOrder.map(index => <div key={index} className="setup-tab-panel">
                 {(props.setups.length > 1 || (canEdit && props.onSetWeight)) && <div className="setup-tab-panel-header">
                     <span className="setup-tab-panel-title">{translate("menu.gameMode.setup", setupLetter(index))}</span>
                     {props.setups.length > 1 && <span className="setup-tab-chance">
@@ -119,8 +115,7 @@ function formatChance(chance: number): string {
     return `${Math.round(chance * 100)}%`;
 }
 
-/** The largest weight a setup can have. The server stores weights as 32-bit unsigned integers. */
-const MAX_WEIGHT = 1_000_000;
+const MAX_SETUP_WEIGHT = 1_000_000;
 
 function WeightInput(props: Readonly<{ weight: number, onChange: (weight: number) => void }>): ReactElement {
     const [value, setValue] = useState(props.weight.toString());
@@ -128,7 +123,7 @@ function WeightInput(props: Readonly<{ weight: number, onChange: (weight: number
 
     const confirm = () => {
         const weight = Number.parseInt(value);
-        if (Number.isNaN(weight) || weight < 0 || weight > MAX_WEIGHT) {
+        if (Number.isNaN(weight) || weight < 0 || weight > MAX_SETUP_WEIGHT) {
             setValue(props.weight.toString());
         } else if (weight !== props.weight) {
             props.onChange(weight);
@@ -136,7 +131,7 @@ function WeightInput(props: Readonly<{ weight: number, onChange: (weight: number
     };
 
     return <input
-        type="number" min={0} max={MAX_WEIGHT} step={1}
+        type="number" min={0} max={MAX_SETUP_WEIGHT} step={1}
         value={value}
         onChange={e => setValue(e.target.value)}
         onBlur={confirm}

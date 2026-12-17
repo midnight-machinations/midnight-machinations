@@ -1,6 +1,3 @@
-//! A game mode has one or more setups. Each has its own role list, phase times, enabled roles
-//! and modifiers, and a weight. A game is played with one setup, picked at random by weight.
-//! Every setup's role list has one outline per player.
 #[allow(dead_code)]
 mod kit;
 
@@ -48,7 +45,7 @@ fn choose_setup_never_picks_a_zero_weight_setup() {
     };
     let mut rng = SmallRng::seed_from_u64(0);
     for _ in 0..100 {
-        assert_eq!(settings.choose_setup(&mut rng), 1);
+        assert_eq!(settings.choose_setup_by_weight(&mut rng), 1);
     }
 }
 
@@ -59,9 +56,14 @@ fn choose_setup_picks_by_weight() {
         ..Default::default()
     };
     let mut rng = SmallRng::seed_from_u64(0);
-    let picked_second = (0..4000).filter(|_| settings.choose_setup(&mut rng) == 1).count();
-    // Expect about 3000.
-    assert!((2700..3300).contains(&picked_second), "picked the second setup {picked_second} times");
+    let picks = 4000;
+    let picked_second = (0..picks).filter(|_| settings.choose_setup_by_weight(&mut rng) == 1).count();
+    let expected_second_with_weight_3_of_4 = picks * 3 / 4;
+    let tolerance = picks / 10;
+    assert!(
+        (expected_second_with_weight_3_of_4 - tolerance..expected_second_with_weight_3_of_4 + tolerance).contains(&picked_second),
+        "picked the second setup {picked_second} times"
+    );
 }
 
 #[test]
@@ -71,7 +73,7 @@ fn choose_setup_with_all_zero_weights_picks_any() {
         ..Default::default()
     };
     let mut rng = SmallRng::seed_from_u64(0);
-    let picks: VecSet<u8> = (0..100).map(|_| settings.choose_setup(&mut rng)).collect();
+    let picks: VecSet<u8> = (0..100).map(|_| settings.choose_setup_by_weight(&mut rng)).collect();
     assert_eq!(picks.count(), 2);
 }
 
@@ -150,8 +152,8 @@ fn setup_packets_edit_only_their_setup() {
     assert_eq!(lobby.lobby.settings.setups[0].weight, 1);
     assert_eq!(lobby.lobby.settings.setups[1].weight, 7);
 
-    // Out of range setups are ignored.
-    lobby.send(host, ToServerPacket::SetSetupWeight { setup: 5, weight: 9 });
+    let out_of_range_setup = 5;
+    lobby.send(host, ToServerPacket::SetSetupWeight { setup: out_of_range_setup, weight: 9 });
     assert_eq!(lobby.lobby.settings.setups.len(), 2);
 }
 
@@ -193,7 +195,7 @@ fn a_game_is_played_with_the_setup_it_picks_and_knows_every_setup() {
         panic!("the game didn't start");
     };
 
-    assert_eq!(game.setup, 1);
+    assert_eq!(game.hidden_chosen_setup, 1);
     assert_eq!(game.setups.len(), 2);
     assert_eq!(game.settings.role_list, setups[1].role_list);
     let mut roles: Vec<Role> = PlayerReference::all_players(&game).map(|p| p.role(&game)).collect();
@@ -203,12 +205,11 @@ fn a_game_is_played_with_the_setup_it_picks_and_knows_every_setup() {
     assert_eq!(roles, expected);
 }
 
-/// Sets the game's setups: the game is played with the first, whose role list must match the game's.
-fn set_setups(game: &mut Game, other_setups: Vec<Setup>) {
+fn set_setups_after_the_games_own(game: &mut Game, other_setups: Vec<Setup>) {
     let mut setups = vec![Setup::from(&game.settings)];
     setups.extend(other_setups);
     game.setups = setups;
-    game.setup = 0;
+    game.hidden_chosen_setup = 0;
 }
 
 fn audit(game: &kit::game::TestGame, auditor: kit::player::TestPlayer, slot: u8) {
@@ -235,7 +236,7 @@ fn auditor_learns_about_every_setup_and_nothing_about_single_role_outlines() {
         _godfather: Godfather
     );
     let base = Setup::from(&game.settings);
-    set_setups(&mut game, vec![Setup {
+    set_setups_after_the_games_own(&mut game, vec![Setup {
         role_list: RoleList(vec![
             outline(json!([{ "role": "auditor" }])),
             outline(json!([{ "roleSet": "townInvestigative" }])),
@@ -245,20 +246,19 @@ fn auditor_learns_about_every_setup_and_nothing_about_single_role_outlines() {
         ..base
     }]);
 
-    // The detective's slot is index 1 in the role list, since the scenario's role list is in player order.
-    audit(&game, auditor, 1);
+    let detective_slot = 1;
+    audit(&game, auditor, detective_slot);
     game.skip_to(Obituary, 2);
 
     let results = auditor_results(auditor);
     assert_eq!(results.len(), 1);
     let AuditorResult(per_setup) = &results[0];
     assert_eq!(per_setup.len(), 2);
-    // In the game's own setup, the slot can only be a Detective.
-    assert_eq!(per_setup[0], None);
-    // In the other setup, it could be any town investigative role.
-    let other = per_setup[1].as_ref().expect("the other setup's outline has many roles");
-    assert!(!other.is_empty());
-    for role in other.iter() {
+    let games_own_setup_where_slot_is_only_detective = &per_setup[0];
+    assert_eq!(*games_own_setup_where_slot_is_only_detective, None);
+    let other_setup_where_slot_is_town_investigative = per_setup[1].as_ref().expect("the other setup's outline has many roles");
+    assert!(!other_setup_where_slot_is_town_investigative.is_empty());
+    for role in other_setup_where_slot_is_town_investigative.iter() {
         assert!(RoleSet::TownInvestigative.get_roles().contains(role));
     }
 }
@@ -272,7 +272,7 @@ fn auditor_cant_audit_a_slot_that_is_one_role_in_every_setup() {
         _godfather: Godfather
     );
     let base = Setup::from(&game.settings);
-    set_setups(&mut game, vec![Setup {
+    set_setups_after_the_games_own(&mut game, vec![Setup {
         role_list: RoleList(vec![
             outline(json!([{ "role": "auditor" }])),
             outline(json!([{ "roleSet": "townInvestigative" }])),
@@ -282,8 +282,8 @@ fn auditor_cant_audit_a_slot_that_is_one_role_in_every_setup() {
         ..base
     }]);
 
-    // The villager's slot is a villager in both setups.
-    audit(&game, auditor, 2);
+    let villager_slot_in_both_setups = 2;
+    audit(&game, auditor, villager_slot_in_both_setups);
     game.skip_to(Obituary, 2);
 
     assert!(auditor_results(auditor).is_empty());

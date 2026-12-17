@@ -332,7 +332,7 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.phaseState = packet.phase;
                 GAME_MANAGER.state.dayNumber = packet.dayNumber;
-                GAME_MANAGER.state.phaseLengthMs = null;
+                GAME_MANAGER.state.longestTimeLeftMsThisPhase = null;
         
                 if(packet.phase.type === "briefing" && GAME_MANAGER.state.clientState.type === "player"){
                     const role = GAME_MANAGER.state.clientState.myRole;
@@ -347,8 +347,8 @@ export default function messageListener(packet: ToClientPacket){
             {
                 GAME_MANAGER.state.timeLeftMs = packet.secondsLeft!==null?(packet.secondsLeft * 1000):null;
                 const timeLeftMs = GAME_MANAGER.state.timeLeftMs;
-                if (timeLeftMs !== null && (GAME_MANAGER.state.phaseLengthMs === null || GAME_MANAGER.state.phaseLengthMs < timeLeftMs)) {
-                    GAME_MANAGER.state.phaseLengthMs = timeLeftMs;
+                if (timeLeftMs !== null && (GAME_MANAGER.state.longestTimeLeftMsThisPhase === null || GAME_MANAGER.state.longestTimeLeftMsThisPhase < timeLeftMs)) {
+                    GAME_MANAGER.state.longestTimeLeftMsThisPhase = timeLeftMs;
                 }
             }
         break;

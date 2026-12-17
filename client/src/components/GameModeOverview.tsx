@@ -1,4 +1,4 @@
-import { allEnabledRoles, allEnabledModifiers } from "../game/setups";
+import { rolesEnabledInAnySetup, modifiersEnabledInAnySetup } from "../game/setups";
 import React, { ReactElement, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Masonry from "react-responsive-masonry";
 import translate, { translateChecked } from "../game/lang";
@@ -98,12 +98,12 @@ const MAX_CROSSED_OUT_REASON_LENGTH = 100;
  */
 export default function GameModeOverview(): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => allEnabledRoles(state.setups),
+        state => rolesEnabledInAnySetup(state.setups),
         ["setups"],
         getAllRoles()
     )!;
     const enabledModifiers = useLobbyOrGameState(
-        state => allEnabledModifiers(state.setups),
+        state => modifiersEnabledInAnySetup(state.setups),
         ["setups"],
         [] as ModifierID[]
     )!;

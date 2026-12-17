@@ -70,15 +70,6 @@ export function regEscape(text: string) {
     return text.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')
 }
 
-/**
- * Replaces player mentions (`@3`, `@name`) and outline mentions.
- * 
- * Outlines are labeled by setup letter and number, like `B3`, unless there's only one setup,
- * when they're labeled by number. `@oB3` mentions outline 3 of setup B, and `@o3` mentions
- * outline 3 of every setup.
- * 
- * @param roleLists Every setup's role list, in setup order.
- */
 export function replaceMentions(rawText: UnsafeString, playerNames: UnsafeString[], roleLists: RoleList[]): UnsafeString {
     let text = rawText;
     playerNames.map((el, i) => [i, el] as [number, UnsafeString]).reverse().forEach(([i, player]) => {
@@ -96,8 +87,8 @@ export function replaceMentions(rawText: UnsafeString, playerNames: UnsafeString
     };
     const outlineCount = Math.max(0, ...roleLists.map(roleList => roleList.length));
 
-    // Replace higher numbers first, so @o1 doesn't replace the start of @o12.
-    for (let outlineIndex = outlineCount - 1; outlineIndex >= 0; outlineIndex--) {
+    const outlineIndicesSoO12IsReplacedBeforeO1 = [...Array(outlineCount).keys()].reverse();
+    for (const outlineIndex of outlineIndicesSoO12IsReplacedBeforeO1) {
         for (let setupIndex = 0; setupIndex < setupCount; setupIndex++) {
             const replacement = outlineText(setupIndex, outlineIndex);
             if (replacement === null) continue;

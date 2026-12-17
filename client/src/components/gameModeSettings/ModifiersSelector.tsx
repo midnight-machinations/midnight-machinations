@@ -2,7 +2,7 @@ import React, { ReactElement, useCallback, useContext, useEffect, useRef, useSta
 import { MODIFIERS, ModifierID, ModifierState, defaultModifierState, isModifierConfigurable } from "../../game/modifiers";
 import translate from "../../game/lang";
 import StyledText from "../StyledText";
-import { GameModeContext } from "./GameModesEditor";
+import { SetupContext } from "./GameModesEditor";
 import { Button, RawButton } from "../Button";
 import CheckBox from "../CheckBox";
 import ListMap, { ListMapData } from "../../ListMap";
@@ -17,7 +17,7 @@ export function ModifiersSelector(props: Readonly<{
     hideDisabledByDefault: boolean,
     setModifiers?: (modifiers: ListMapData<ModifierID, ModifierState>) => void
 }>): ReactElement {
-    const { modifierSettings } = useContext(GameModeContext);
+    const { modifierSettings } = useContext(SetupContext);
 
     const [hideDisabled, setHideDisabled] = useState(props.hideDisabledByDefault);
 
@@ -278,7 +278,7 @@ function CustomRoleLimitSelection(props: Readonly<{
     onChange: (role: Role, limit: number) => void,
     remove: () => void,
 }>): ReactElement {
-    const enabledRoles = useContext(GameModeContext).enabledRoles;
+    const enabledRoles = useContext(SetupContext).enabledRoles;
 
     const optionsSearch = new Map<Role, [ReactElement, string]>();
 

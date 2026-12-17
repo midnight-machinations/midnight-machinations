@@ -10,7 +10,7 @@ import { Success } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
 import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
 import { removeOldCultRolesFromEnabledRoles, removeOldCultRolesFromRoleList } from "./removeOldCultRoles";
-import { dataToSetup } from "./multipleSetups";
+import { gameModeSettingsBeforeSetupsToOnlySetup } from "./multipleSetups";
 
 registerMigration("ShareableGameMode", {
     id: "2025-09-28-add-adjournment",
@@ -92,7 +92,7 @@ registerMigration("ShareableGameMode", {
         return Success({
             format: "2026-12-16-multiple-setups",
             name: json.name,
-            setups: [dataToSetup(json)]
+            setups: [gameModeSettingsBeforeSetupsToOnlySetup(json)]
         });
     }
 });

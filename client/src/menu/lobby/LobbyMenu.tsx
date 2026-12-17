@@ -12,7 +12,7 @@ import { RoomLinkButton } from "../GlobalMenu";
 import { RoleList, getAllRoles } from "../../game/roleListState.d";
 import LoadingScreen from "../LoadingScreen";
 import StartMenu from "../main/StartMenu";
-import { GameModeContext, SetupsContext } from "../../components/gameModeSettings/GameModesEditor";
+import { SetupContext, GameModeSetupsContext } from "../../components/gameModeSettings/GameModesEditor";
 import SetupTabs from "../../components/gameModeSettings/SetupTabs";
 import { Setup } from "../../game/setups";
 import PhaseTimesSelector from "../../components/gameModeSettings/PhaseTimeSelector";
@@ -116,7 +116,7 @@ function LobbyMenuSettings(props: Readonly<{
 
     const setupsContext = useMemo(() => ({ setups }), [setups]);
 
-    return <SetupsContext.Provider value={setupsContext}>
+    return <GameModeSetupsContext.Provider value={setupsContext}>
         <GameModeSelector 
             disabled={!props.isHost}
             overviewButton={true}
@@ -145,7 +145,7 @@ function LobbyMenuSettings(props: Readonly<{
                 onChange={randomSeed => GAME_MANAGER.sendSetRandomSeedPacket(randomSeed)}
             />
         </div>
-    </SetupsContext.Provider>
+    </GameModeSetupsContext.Provider>
 }
 
 function LobbySetupSettings(props: Readonly<{
@@ -171,7 +171,7 @@ function LobbySetupSettings(props: Readonly<{
         modifierSettings: setup.modifierSettings
     }), [setup]);
 
-    return <GameModeContext.Provider value={context}>
+    return <SetupContext.Provider value={context}>
         <div className="lobby-settings">
             <PhaseTimesSelector 
                 disabled={!props.isHost}
@@ -197,7 +197,7 @@ function LobbySetupSettings(props: Readonly<{
                 setModifiers={modifiers => GAME_MANAGER.sendModifierSettingsPacket(setupIndex, modifiers)}
             />
         </div>
-    </GameModeContext.Provider>
+    </SetupContext.Provider>
 }
 
 // There's probably a better way to do this that doesn't need the mobile check.

@@ -261,7 +261,6 @@ export function computePlayerKeywordData(players: Player[]) {
 
 export const ROLE_LIST_KEYWORD_DATA: KeywordDataMap = {};
 
-/** @param roleLists Every setup's role list, in setup order. */
 export function computeRoleListKeywordData(playerNames: UnsafeString[], roleLists: RoleList[]) {
     for (const key in ROLE_LIST_KEYWORD_DATA) {
         delete ROLE_LIST_KEYWORD_DATA[key];

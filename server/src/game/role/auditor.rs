@@ -14,13 +14,11 @@ pub struct Auditor{
     pub previously_given_results: VecMap<RoleOutlineReference, AuditorResult>,
 }
 
-/// What the Auditor learned about an outline slot, in every setup of the game mode, indexed by setup.
-/// In the setup the game got, the roles include the slot's real role (unless the Auditor is confused).
-/// In the other setups, they're roles the slot could have generated.
-/// `None` means that setup's outline can only generate one role, so there is nothing to learn about it.
+type PossibleRolesOrNoneIfOnlyOnePossible = Option<VecSet<Role>>;
+
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
-pub struct AuditorResult(pub Vec<Option<VecSet<Role>>>);
+pub struct AuditorResult(pub Vec<PossibleRolesOrNoneIfOnlyOnePossible>);
 
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
@@ -62,7 +60,7 @@ impl RoleStateTrait for Auditor {
             .available_selection(AvailableTwoRoleOutlineOptionSelection(
                 RoleOutlineReference::all_outlines(game)
                     .filter(|o|!self.previously_given_results.contains(o))
-                    .filter(|o|Self::can_learn_anything(game, *o))
+                    .filter(|o|Self::any_setup_has_multiple_possible_roles(game, *o))
                     .map(Some)
                     .chain(once(None))
                     .collect()
@@ -88,8 +86,7 @@ impl RoleStateTrait for Auditor {
 impl Auditor{
     const MAX_RESULT_COUNT: usize = 4;
 
-    /// The enabled roles the outline slot could generate in a setup.
-    fn possible_roles(setup: &Setup, chosen_outline: RoleOutlineReference) -> Vec<Role> {
+    fn possible_enabled_roles(setup: &Setup, chosen_outline: RoleOutlineReference) -> Vec<Role> {
         setup.role_list.0.get(chosen_outline.index() as usize)
             .map(|outline| outline
                 .get_all_roles()
@@ -100,10 +97,8 @@ impl Auditor{
             .unwrap_or_default()
     }
 
-    /// Whether auditing this slot could tell the Auditor anything:
-    /// in at least one setup, the slot could generate more than one role.
-    fn can_learn_anything(game: &Game, chosen_outline: RoleOutlineReference) -> bool {
-        game.setups.iter().any(|setup| Self::possible_roles(setup, chosen_outline).len() > 1)
+    fn any_setup_has_multiple_possible_roles(game: &Game, chosen_outline: RoleOutlineReference) -> bool {
+        game.setups.iter().any(|setup| Self::possible_enabled_roles(setup, chosen_outline).len() > 1)
     }
 
     pub fn get_result(game: &mut Game, chosen_outline: RoleOutlineReference, confused: bool) -> AuditorResult {
@@ -111,15 +106,14 @@ impl Auditor{
 
         let mut results = Vec::new();
         for (index, setup) in game.setups.clone().iter().enumerate() {
-            let real_role = (index == game.setup as usize).then_some(real_role);
-            results.push(Self::get_setup_result(game, setup, chosen_outline, real_role, confused));
+            let real_role_if_chosen_setup = (index == game.hidden_chosen_setup as usize).then_some(real_role);
+            results.push(Self::get_setup_result(game, setup, chosen_outline, real_role_if_chosen_setup, confused));
         }
         AuditorResult(results)
     }
 
-    /// `real_role` is the role the slot generated, if `setup` is the setup the game got.
-    fn get_setup_result(game: &mut Game, setup: &Setup, chosen_outline: RoleOutlineReference, real_role: Option<Role>, confused: bool) -> Option<VecSet<Role>> {
-        let mut all_possible_fake_roles = Self::possible_roles(setup, chosen_outline);
+    fn get_setup_result(game: &mut Game, setup: &Setup, chosen_outline: RoleOutlineReference, real_role_if_chosen_setup: Option<Role>, confused: bool) -> Option<VecSet<Role>> {
+        let mut all_possible_fake_roles = Self::possible_enabled_roles(setup, chosen_outline);
         if all_possible_fake_roles.len() <= 1 {
             return None;
         }
@@ -129,7 +123,7 @@ impl Auditor{
 
         // this check says dont put the real role in if either your confused OR if a recruiter messed with the role
         // We dont want an auditor seeing that a recruiter is in the game
-        if !confused && let Some(role) = real_role && all_possible_fake_roles.contains(&role) {
+        if !confused && let Some(role) = real_role_if_chosen_setup && all_possible_fake_roles.contains(&role) {
             out.insert(role);
         }
 

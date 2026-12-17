@@ -10,7 +10,7 @@ import { Success, Failure } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
 import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
 import { removeOldCultRolesFromEnabledRoles, removeOldCultRolesFromRoleList } from "./removeOldCultRoles";
-import { dataToSetup } from "./multipleSetups";
+import { gameModeSettingsBeforeSetupsToOnlySetup } from "./multipleSetups";
 
 registerMigration("GameModeStorage", {
     id: "2025-09-28-add-adjournment",
@@ -170,7 +170,7 @@ registerMigration("GameModeStorage", {
             data: Object.fromEntries(
                 Object.entries(gameMode.data).map(([players, data]: [string, any]) => [
                     players,
-                    { setups: [dataToSetup(data)] }
+                    { setups: [gameModeSettingsBeforeSetupsToOnlySetup(data)] }
                 ])
             )
         }));

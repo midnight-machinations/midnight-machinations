@@ -14,19 +14,17 @@ import { ModifiersSelector } from "./ModifiersSelector";
 import { ListMapData } from "../../ListMap";
 import { ModifierID, ModifierState } from "../../game/modifiers";
 import SetupTabs from "./SetupTabs";
-import { defaultSetup, newSetupAfter, outlineCount, withRoleListLength } from "../../game/setups";
+import { defaultSetup, newSetupCopyingLast, outlineCount, withRoleListLength } from "../../game/setups";
 
-/** The settings of one setup, for the selectors that edit it. */
-const GameModeContext = createContext({
+const SetupContext = createContext({
     roleList: [] as RoleList,
     phaseTimes: defaultPhaseTimes(),
     enabledRoles: [] as Role[],
     modifierSettings: [] as ListMapData<ModifierID, ModifierState>
 });
-export {GameModeContext};
+export {SetupContext};
 
-/** Every setup of the game mode being edited, for saving and sharing it. */
-export const SetupsContext = createContext({
+export const GameModeSetupsContext = createContext({
     setups: [] as Setup[]
 });
 
@@ -55,11 +53,10 @@ export default function GameModesEditor(props: Readonly<{
         ));
     };
 
-    // Every setup has the same number of outlines, so outlines are added and removed in all of them.
-    const addOutline = () => {
+    const addOutlineToEverySetup = () => {
         setSetups(setups => withRoleListLength(setups, outlineCount(setups) + 1));
     };
-    const removeOutline = (index: number) => {
+    const removeOutlineFromEverySetup = (index: number) => {
         setSetups(setups => setups.map(setup => {
             const roleList = [...setup.roleList];
             roleList.splice(index, 1);
@@ -70,7 +67,7 @@ export default function GameModesEditor(props: Readonly<{
     const setupsContextValue = useMemo(() => ({ setups }), [setups]);
 
     return <div className="game-modes-editor">
-        <SetupsContext.Provider value={setupsContextValue}>
+        <GameModeSetupsContext.Provider value={setupsContextValue}>
             <header>
                 <GameModeSelector 
                     loadGameMode={gameMode => setSetups(gameMode.setups)}
@@ -79,7 +76,7 @@ export default function GameModesEditor(props: Readonly<{
             <SetupTabs
                 setups={setups}
                 maxOpen={maxSetupsOpen}
-                onAddSetup={() => setSetups(setups => [...setups, newSetupAfter(setups)])}
+                onAddSetup={() => setSetups(setups => [...setups, newSetupCopyingLast(setups)])}
                 onRemoveSetup={index => setSetups(setups => setups.filter((_, i) => i !== index))}
                 onSetWeight={(index, weight) => updateSetup(index, setup => ({ ...setup, weight }))}
                 renderSetup={(setup, index) => <EditorSetup
@@ -87,11 +84,11 @@ export default function GameModesEditor(props: Readonly<{
                     hideDisabledByDefault={hideDisabledByDefault}
                     updateSetup={update => updateSetup(index, update)}
                     setRoleList={roleList => setRoleList(index, roleList)}
-                    addOutline={addOutline}
-                    removeOutline={removeOutline}
+                    addOutline={addOutlineToEverySetup}
+                    removeOutline={removeOutlineFromEverySetup}
                 />}
             />
-        </SetupsContext.Provider>
+        </GameModeSetupsContext.Provider>
     </div>
 }
 
@@ -130,7 +127,7 @@ function EditorSetup(props: Readonly<{
         modifierSettings: setup.modifierSettings
     }), [setup]);
 
-    return <GameModeContext.Provider value={contextValue}>
+    return <SetupContext.Provider value={contextValue}>
         <PhaseTimesSelector 
             onChange={phaseTimes => updateSetup(setup => ({ ...setup, phaseTimes }))}
         />
@@ -157,5 +154,5 @@ function EditorSetup(props: Readonly<{
                 />
             </div>
         </main>
-    </GameModeContext.Provider>
+    </SetupContext.Provider>
 }

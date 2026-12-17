@@ -103,9 +103,7 @@ export type Settings = {
     defaultName: UnsafeString | null;
     language: Language;
     maxMenus: number;
-    /** How many setup tabs can be open at once in the game's game mode menu. */
-    maxSetupsOpen: number;
-    /** How many setup tabs can be open at once in the lobby and the game mode editor. */
+    maxSetupsOpenInGame: number;
     maxSetupsOpenEditor: number;
     menuOrder: ListMapData<ContentMenu, boolean>,
     headerEnabled?: boolean,
@@ -165,7 +163,7 @@ export function getDefaultSettings(): Readonly<Settings> {
         language: "en_us",
         defaultName: null,
         maxMenus: mobile ? 1 : 6,
-        maxSetupsOpen: mobile ? 1 : 2,
+        maxSetupsOpenInGame: mobile ? 1 : 2,
         maxSetupsOpenEditor: mobile ? 1 : 2,
         menuOrder: menuOrder,
         scanlineIntensity: 50,

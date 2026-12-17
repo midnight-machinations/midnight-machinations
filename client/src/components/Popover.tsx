@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import { THEME_CSS_ATTRIBUTES } from "..";
 import { AnchorControllerContext, MobileContext, TooltipContext } from "../menu/Anchor";
 import { MenuControllerContext } from "../menu/game/GameScreen";
-import { GameModeContext } from "./gameModeSettings/GameModesEditor";
+import { SetupContext } from "./gameModeSettings/GameModesEditor";
 
 export default function Popover<T extends HTMLElement = HTMLElement>(props: Readonly<{
     open: boolean,
@@ -89,7 +89,7 @@ export default function Popover<T extends HTMLElement = HTMLElement>(props: Read
 
     const anchorControllerContext = useContext(AnchorControllerContext);
     const menuControllerContext = useContext(MenuControllerContext);
-    const gameModeContext = useContext(GameModeContext);
+    const setupContext = useContext(SetupContext);
     const mobileContext = useContext(MobileContext);
     const tooltipContext = useContext(TooltipContext);
 
@@ -102,13 +102,13 @@ export default function Popover<T extends HTMLElement = HTMLElement>(props: Read
             popoverRoot.render(
                 <AnchorControllerContext.Provider value={anchorControllerContext}>
                     <MenuControllerContext.Provider value={menuControllerContext}>
-                        <GameModeContext.Provider value={gameModeContext}>
+                        <SetupContext.Provider value={setupContext}>
                             <MobileContext.Provider value={mobileContext}>
                                 <TooltipContext.Provider value={tooltipContext}>
                                     {props.children}
                                 </TooltipContext.Provider>
                             </MobileContext.Provider>
-                        </GameModeContext.Provider>
+                        </SetupContext.Provider>
                     </MenuControllerContext.Provider>
                 </AnchorControllerContext.Provider>
             );
@@ -129,7 +129,7 @@ export default function Popover<T extends HTMLElement = HTMLElement>(props: Read
         } else {
             popoverElement.hidden = true;
         }
-    }, [props.children, props.onRender, props.anchorForPositionRef, props.open, popoverRoot, anchorControllerContext, menuControllerContext, gameModeContext, mobileContext, tooltipContext]);
+    }, [props.children, props.onRender, props.anchorForPositionRef, props.open, popoverRoot, anchorControllerContext, menuControllerContext, setupContext, mobileContext, tooltipContext]);
 
     // Resize when children change
     useEffect(() => {

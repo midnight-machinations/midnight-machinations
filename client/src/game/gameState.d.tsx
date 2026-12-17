@@ -31,7 +31,6 @@ export type LobbyState = {
     myId: number | null,
 
     randomSeed: number | null,
-    /** The game mode's setups. Every setup's role list has one outline per player. */
     setups: Setup[],
 
     players: ListMap<LobbyClientID, LobbyClient>,
@@ -84,11 +83,7 @@ type GameState = {
     
     phaseState: PhaseState,
     timeLeftMs: number | null,
-    /**
-     * The longest time left the server has sent since the phase started: its length, unless the client joined partway through.
-     * The client doesn't know which setup's phase times the game uses, so it can't always look the length up.
-     */
-    phaseLengthMs: number | null,
+    longestTimeLeftMsThisPhase: number | null,
     dayNumber: number,
 
 
@@ -96,7 +91,6 @@ type GameState = {
     fastForward: FastForwardSetting,
     
     randomSeed: number | null,
-    /** The game mode's setups. The game was played with one of them, but players don't know which. */
     setups: Setup[],
 
     ticking: boolean,

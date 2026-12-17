@@ -37,7 +37,7 @@ export default function SettingsMenu(): ReactElement {
     const [headerEnabled, setHeaderEnabled] = useState(loadSettingsParsed().headerEnabled ?? true);
     const [menuOrder, setMenuOrder] = useState(loadSettingsParsed().menuOrder);
     const [maxMenus, setMaxMenus] = useState(loadSettingsParsed().maxMenus);
-    const [maxSetupsOpen, setMaxSetupsOpen] = useState(loadSettingsParsed().maxSetupsOpen);
+    const [maxSetupsOpen, setMaxSetupsOpen] = useState(loadSettingsParsed().maxSetupsOpenInGame);
     const [maxSetupsOpenEditor, setMaxSetupsOpenEditor] = useState(loadSettingsParsed().maxSetupsOpenEditor);
     const [scanlineIntensity, setScanlineIntensity] = useState(loadSettingsParsed().scanlineIntensity);
     const [hideDisabledByDefault, setHideDisabledByDefault] = useState(loadSettingsParsed().hideDisabledByDefault);
@@ -162,7 +162,7 @@ export default function SettingsMenu(): ReactElement {
                 label={translate("menu.settings.maxSetupsOpen")}
                 value={maxSetupsOpen}
                 setValue={setMaxSetupsOpen}
-                save={maxSetupsOpen => saveSettings({maxSetupsOpen})}
+                save={maxSetupsOpen => saveSettings({maxSetupsOpenInGame: maxSetupsOpen})}
             />
             <MaxSetupsOpenSetting
                 label={translate("menu.settings.maxSetupsOpenEditor")}
@@ -282,8 +282,7 @@ export default function SettingsMenu(): ReactElement {
 }
 
 
-/** The most setup tabs any max setups open setting allows. */
-const MAX_SETUPS_OPEN = 6;
+const HIGHEST_MAX_SETUPS_OPEN = 6;
 
 function MaxSetupsOpenSetting(props: Readonly<{
     label: string,
@@ -293,14 +292,14 @@ function MaxSetupsOpenSetting(props: Readonly<{
 }>): ReactElement {
     return <label className="settings-row">
         <span>{props.label}</span>
-        <input type="number" min="1" max={MAX_SETUPS_OPEN} step="1"
+        <input type="number" min="1" max={HIGHEST_MAX_SETUPS_OPEN} step="1"
             value={props.value}
             onChange={(e)=>{
                 if(e.target.value === "") return;
                 props.setValue(parseFloat(e.target.value));
             }}
             onBlur={()=>{
-                if(Math.floor(props.value) !== props.value || props.value < 1 || props.value > MAX_SETUPS_OPEN) {
+                if(Math.floor(props.value) !== props.value || props.value < 1 || props.value > HIGHEST_MAX_SETUPS_OPEN) {
                     props.setValue(1);
                     props.save(1);
                 }else{

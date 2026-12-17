@@ -7,11 +7,8 @@ import { controllerIdToLinkWithPlayer, TwoRoleOutlineOptionSelection } from "../
 import { usePlayerState } from "../../../../../components/useHooks"
 import ListMap from "../../../../../ListMap"
 
-/**
- * What the Auditor learned about an outline slot, indexed by setup: roles the slot could have generated,
- * or null if that setup's outline can only generate one role.
- */
-export type AuditorResult = (Role[] | null)[];
+type PossibleRolesOrNullIfOnlyOnePossible = Role[] | null;
+export type AuditorResult = PossibleRolesOrNullIfOnlyOnePossible[];
 
 export default function AuditorMenu(props: Readonly<{
     roleState: RoleState & {type: "auditor"}

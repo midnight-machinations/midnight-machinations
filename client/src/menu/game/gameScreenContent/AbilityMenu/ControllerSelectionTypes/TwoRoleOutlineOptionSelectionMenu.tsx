@@ -82,8 +82,7 @@ function RoleListDisplay(props: {
 }): ReactElement {
     return <>
         {Array.from({ length: props.slotCount }, (_, index) => {
-            // Every setup's outline in this slot, one per line.
-            const text = props.roleLists
+            const everySetupsOutlineOnePerLine = props.roleLists
                 .map((roleList, setupIndex) => roleList[index] === undefined
                     ? null
                     : `${outlineLabel(props.roleLists.length, setupIndex, index)}: ` + translateRoleOutline(roleList[index], props.playerNames))
@@ -96,8 +95,8 @@ function RoleListDisplay(props: {
             >
                 {
                     props.strikenOutlineIndexs.includes(index) ? 
-                    <s><StyledText>{text}</StyledText></s> : 
-                    <StyledText>{text}</StyledText>
+                    <s><StyledText>{everySetupsOutlineOnePerLine}</StyledText></s> : 
+                    <StyledText>{everySetupsOutlineOnePerLine}</StyledText>
                 }
             </Button>
         })}
@@ -152,7 +151,6 @@ function ChooseButtons(props: Readonly<{
     }</>
 }
 
-/** A used slot's result: the roles shown for each setup, one setup per line. */
 function translateAuditorButtonResult(result: AuditorResult): string {
     const translateRoles = (roles: Role[] | null) => roles === null
         ? translate("auditorResult.onlyOneRole")

@@ -94,7 +94,6 @@ export type ToClientPacket = {
     type: "randomSeed", 
     randomSeed: number | null,
 } | {
-    /** Every setup of the game mode. In a game, this doesn't say which setup the game got. */
     type: "setups",
     setups: SetupPacketData[]
 } |

@@ -49,7 +49,7 @@ pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignmen
         room_name: "Test".to_string(),
         
         setups: vec![Setup::from(&settings)],
-        setup: 0,
+        hidden_chosen_setup: 0,
         assignments: assignments.clone(),
         ticking: true,
         game_over_reason: None,

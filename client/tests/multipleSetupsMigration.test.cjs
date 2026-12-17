@@ -1,5 +1,3 @@
-// Runs saved and shared game modes from before setups existed through the registered migrations:
-// each becomes a game mode with one setup, holding what the game mode held before.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -36,8 +34,7 @@ const migrations = load('migrations/index.ts', name => {
     throw new Error(name);
 });
 const parseFromJson = migrations.default;
-// The migrations run in their own vm context, so compare plain copies.
-const plain = value => JSON.parse(JSON.stringify(value));
+const copyOutOfVmContextForDeepEqual = value => JSON.parse(JSON.stringify(value));
 
 const BEFORE = '2026-12-09-remove-old-cult-roles';
 const data = () => ({
@@ -55,7 +52,7 @@ test('each player count of a saved game mode gets one setup', () => {
     assert.equal(result.type, 'success');
     assert.equal(result.value.format, migrations.getLatestFormat('GameModeStorage'));
     for (const players of ['7', '8']) {
-        assert.deepEqual(plain(result.value.gameModes[0].data[players]), { setups: [{ weight: 1, ...data() }] });
+        assert.deepEqual(copyOutOfVmContextForDeepEqual(result.value.gameModes[0].data[players]), { setups: [{ weight: 1, ...data() }] });
     }
 });
 
@@ -63,7 +60,7 @@ test('a shared game mode gets one setup and keeps its name', () => {
     const result = parseFromJson('ShareableGameMode', { format: BEFORE, name: 'Old', ...data() });
     assert.equal(result.type, 'success');
     assert.equal(result.value.format, migrations.getLatestFormat('ShareableGameMode'));
-    assert.deepEqual(plain(result.value), {
+    assert.deepEqual(copyOutOfVmContextForDeepEqual(result.value), {
         format: migrations.getLatestFormat('ShareableGameMode'),
         name: 'Old',
         setups: [{ weight: 1, ...data() }],

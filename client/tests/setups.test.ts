@@ -1,9 +1,7 @@
-// A game mode has setups labeled A, B, C... Their outlines are labeled like "B3",
-// and a game picks a setup with probability proportional to its weight.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { outlineLabel, setupChance, setupLetter } from '../src/game/setupLabels.ts';
-import { dataToSetup } from '../src/components/gameModeSettings/gameMode/migrations/multipleSetups.ts';
+import { gameModeSettingsBeforeSetupsToOnlySetup } from '../src/components/gameModeSettings/gameMode/migrations/multipleSetups.ts';
 
 test('setups are lettered A to Z, then AA onwards', () => {
     assert.equal(setupLetter(0), 'A');
@@ -44,5 +42,5 @@ test('old game mode data becomes a setup with weight 1', () => {
         enabledRoles: ['detective'],
         modifierSettings: [['deadCanChat', { type: 'deadCanChat' }]],
     };
-    assert.deepEqual(dataToSetup(data), { weight: 1, ...data });
+    assert.deepEqual(gameModeSettingsBeforeSetupsToOnlySetup(data), { weight: 1, ...data });
 });

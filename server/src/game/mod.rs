@@ -95,13 +95,9 @@ use self::verdict::Verdict;
 pub struct Game {
     room_name: String,
     pub(crate) clients: VecMap<RoomClientID, GameClient>,
-    /// The settings this game is played with: those of the setup it got.
     pub settings : Settings,
-    /// Every setup of the game mode, including the one this game got.
-    /// Players see all of them, but not which one the game got.
     pub setups: Vec<Setup>,
-    /// Which of [`Game::setups`] this game got. [`Game::settings`] holds its settings.
-    pub setup: SetupIndex,
+    pub hidden_chosen_setup: SetupIndex,
 
     pub spectators: Vec<Spectator>,
     pub spectator_chat_messages: Vec<ChatMessage>,
@@ -288,7 +284,6 @@ impl Game {
         }
     }
 
-    /// The settings to go back to the lobby with: the room-wide settings, and every setup.
     pub fn lobby_settings(&self) -> settings::LobbySettings {
         settings::LobbySettings {
             voice_enabled: self.settings.voice_enabled,

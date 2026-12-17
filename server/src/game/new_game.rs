@@ -34,10 +34,8 @@ impl Game{
                 return Err(RejectStartReason::RoleListCannotCreateRoles);
             }
 
-            // The first step of generation is picking a setup. Each try picks again,
-            // so if a setup can't generate a game, a later try can pick a different one.
-            let setup = lobby_settings.choose_setup(&mut rng);
-            let Some(settings) = lobby_settings.settings_for_setup(setup) else {
+            let setup_chosen_again_each_try = lobby_settings.choose_setup_by_weight(&mut rng);
+            let Some(settings) = lobby_settings.settings_for_setup(setup_chosen_again_each_try) else {
                 return Err(RejectStartReason::RoleListCannotCreateRoles);
             };
 
@@ -106,7 +104,7 @@ impl Game{
                 abilities: Abilities::new(&assignments, &settings.enabled_roles),
                 settings,
                 setups: lobby_settings.setups.clone(),
-                setup,
+                hidden_chosen_setup: setup_chosen_again_each_try,
 
                 player_chat_groups: PlayerChatGroups::new(),
                 hide_votes_message: HideVotesMessage::default(),

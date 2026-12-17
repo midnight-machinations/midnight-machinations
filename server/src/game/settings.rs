@@ -7,15 +7,10 @@ use crate::{game::modifiers::{ModifierSettings}, vec_set::VecSet};
 
 use super::{phase::PhaseType, role::Role, role_list::{RoleList, RoleOutline}};
 
-/// The index of a setup in a game mode. Setup 0 is labeled "A", setup 1 is "B", and so on.
 pub type SetupIndex = u8;
 
-/// The most setups a game mode can have.
-pub const MAX_SETUPS: usize = 64;
+pub const MAX_SETUPS_PER_GAME_MODE: usize = 64;
 
-/// One of a game mode's setups. When a game starts, one setup is picked at random,
-/// with probability proportional to its weight, and the game is played with its settings.
-/// Every setup in a game mode has a role list of the same length.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Setup {
@@ -51,7 +46,6 @@ impl From<&Settings> for Setup {
     }
 }
 
-/// The settings a lobby is configured with: room-wide settings, and the game mode's setups.
 #[derive(Debug, Clone)]
 pub struct LobbySettings {
     pub voice_enabled: bool,
@@ -69,9 +63,7 @@ impl Default for LobbySettings {
     }
 }
 impl LobbySettings {
-    /// Picks a setup at random, each with probability proportional to its weight.
-    /// If every weight is zero, every setup is equally likely.
-    pub fn choose_setup(&self, rng: &mut impl Rng) -> SetupIndex {
+    pub fn choose_setup_by_weight(&self, rng: &mut impl Rng) -> SetupIndex {
         let total: u64 = self.setups.iter().map(|s| u64::from(s.weight)).sum();
         let index = if total == 0 {
             rng.random_range(0..self.setups.len().max(1))
@@ -84,7 +76,6 @@ impl LobbySettings {
         };
         SetupIndex::try_from(index).unwrap_or(0)
     }
-    /// The settings a game is played with, if it gets the setup at `index`.
     pub fn settings_for_setup(&self, index: SetupIndex) -> Option<Settings> {
         let setup = self.setups.get(index as usize)?;
         Some(Settings {
@@ -99,15 +90,13 @@ impl LobbySettings {
     pub fn setup_mut(&mut self, index: SetupIndex) -> Option<&mut Setup> {
         self.setups.get_mut(index as usize)
     }
-    /// Resizes every setup's role list to `length`, so all setups have the same length.
-    pub fn set_role_list_length(&mut self, length: usize) {
+    pub fn set_every_role_list_length(&mut self, outline_count: usize) {
         for setup in &mut self.setups {
-            setup.role_list.0.resize(length, RoleOutline::default());
+            setup.role_list.0.resize(outline_count, RoleOutline::default());
         }
     }
 }
 
-/// The settings a game is played with: the room-wide settings, and the settings of the setup the game got.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings{

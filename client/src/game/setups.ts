@@ -10,7 +10,6 @@ export type { Setup };
 export { outlineLabel, setupChance, setupLetter } from "./setupLabels";
 import { outlineLabel } from "./setupLabels";
 
-/** A setup as the server sends and receives it. */
 export type SetupPacketData = Omit<Setup, "modifierSettings"> & {
     modifierSettings: { modifiers: ListMapData<ModifierID, ModifierState> }
 };
@@ -33,24 +32,20 @@ export function defaultSetup(): Setup {
     };
 }
 
-/** A new setup to add after the others: a copy of the last setup, with weight 1. */
-export function newSetupAfter(setups: Setup[]): Setup {
+export function newSetupCopyingLast(setups: Setup[]): Setup {
     const last = setups[setups.length - 1];
     return last === undefined ? defaultSetup() : { ...structuredClone(last), weight: 1 };
 }
 
-/** Every setup's role list, in setup order. */
 export function roleLists(setups: Setup[]): RoleList[] {
     return setups.map(setup => setup.roleList);
 }
 
-/** The number of outlines in every setup's role list. */
 export function outlineCount(setups: Setup[]): number {
     return setups[0]?.roleList.length ?? 0;
 }
 
-/** The roles enabled in any setup. */
-export function allEnabledRoles(setups: Setup[]): Role[] {
+export function rolesEnabledInAnySetup(setups: Setup[]): Role[] {
     const roles = new Set<Role>();
     for (const setup of setups) {
         for (const role of setup.enabledRoles) roles.add(role);
@@ -58,8 +53,7 @@ export function allEnabledRoles(setups: Setup[]): Role[] {
     return [...roles];
 }
 
-/** The modifiers enabled in any setup. */
-export function allEnabledModifiers(setups: Setup[]): ModifierID[] {
+export function modifiersEnabledInAnySetup(setups: Setup[]): ModifierID[] {
     const modifiers = new Set<ModifierID>();
     for (const setup of setups) {
         for (const [modifier] of setup.modifierSettings) modifiers.add(modifier);
@@ -67,28 +61,18 @@ export function allEnabledModifiers(setups: Setup[]): ModifierID[] {
     return [...modifiers];
 }
 
-/** Returns a copy of `setups` where every role list has `length` outlines, like the server keeps them. */
-export function withRoleListLength(setups: Setup[], length: number): Setup[] {
+export function withRoleListLength(setups: Setup[], outlineCount: number): Setup[] {
     return setups.map(setup => {
-        const roleList: RoleOutline[] = setup.roleList.slice(0, length);
-        while (roleList.length < length) roleList.push([{ roleSet: "any" }]);
+        const roleList: RoleOutline[] = setup.roleList.slice(0, outlineCount);
+        while (roleList.length < outlineCount) roleList.push([{ roleSet: "any" }]);
         return { ...setup, roleList };
     });
 }
 
-/**
- * Whether every setup has the modifier enabled. In a game, the client doesn't know which setup
- * the game got, so this is the only time it knows for sure that the modifier is on.
- */
 export function modifierInEverySetup(setups: Setup[], modifier: ModifierID): boolean {
     return setups.length > 0 && setups.every(setup => setup.modifierSettings.some(([id]) => id === modifier));
 }
 
-/**
- * An outline slot, as text that renders as outline keywords: "3: Town Common" with one setup,
- * or every setup's outline in the slot, like "A3: Town Common B3: Mafia Support".
- * @param roleLists Every setup's role list, in setup order.
- */
 export function translateOutlineSlot(roleLists: RoleList[], outlineIndex: number, playerNames: UnsafeString[]): string {
     return roleLists
         .map((roleList, setupIndex) => {

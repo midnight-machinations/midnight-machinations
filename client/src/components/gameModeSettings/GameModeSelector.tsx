@@ -4,7 +4,7 @@ import { AnchorControllerContext } from "../../menu/Anchor";
 import { CopyButton, PasteButton } from "../../components/ClipboardButtons";
 import Icon from "../Icon";
 import { Button } from "../Button";
-import { SetupsContext } from "./GameModesEditor";
+import { GameModeSetupsContext } from "./GameModesEditor";
 import { outlineCount } from "../../game/setups";
 import translate from "../../game/lang";
 import "./gameModeSelector.css"
@@ -61,7 +61,7 @@ function GameModeSelectorPanel(props: Readonly<{
 }>): ReactElement {
     const [gameModeNameField, setGameModeNameField] = useState<string>("");
     const [gameModeLocation, setGameModeLocation] = useState<GameModeLocation | null>(null);
-    const {setups} = useContext(SetupsContext);
+    const {setups} = useContext(GameModeSetupsContext);
     const players = outlineCount(setups);
     const anchorController = useContext(AnchorControllerContext)!;
 
@@ -302,11 +302,11 @@ function GameModeSelectorSelect(props: Readonly<{
         return null;
     }, [props.gameModeLocation]);
 
-    const gameModeContext = useContext(SetupsContext);
+    const gameModeSetupsContext = useContext(GameModeSetupsContext);
 
     useEffect(() => {
-        setStar(!strictDeepEqual<GameModeData | null>(gameModeData, gameModeContext));
-    }, [gameModeData, gameModeContext]);
+        setStar(!strictDeepEqual<GameModeData | null>(gameModeData, gameModeSetupsContext));
+    }, [gameModeData, gameModeSetupsContext]);
 
     const keyMap = useMemo(() => {
         const map = new Map<string, GameModeLocation>();

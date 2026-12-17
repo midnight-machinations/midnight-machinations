@@ -42,7 +42,6 @@ const ChatElement = React.memo((
         playerNames?: string[],
         playerKeywordData?: KeywordDataMap,
         playerSenderKeywordData?: KeywordDataMap
-        /** Every setup's role list, in setup order. Defaults to the lobby or game's. */
         roleLists?: RoleList[],
         roleListKeywordData?: KeywordDataMap,
         noLinks?: boolean
@@ -1343,10 +1342,6 @@ function translateGameOverConclusions(conclusions: Conclusion[]): string {
 }
 
 
-/**
- * The Auditor's result, with outline mentions (`@o3`, `@oB3`) for replaceMentions.
- * With one setup, it's one line. With more, it's a line for each setup.
- */
 export function translateAuditorResult(outlineIndex: number, result: AuditorResult, setupCount: number): string {
     const translateRoles = (roles: Role[]) => roles.map(role => translate("role."+role+".name")).join(", ");
 

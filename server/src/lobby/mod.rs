@@ -97,7 +97,7 @@ impl Lobby {
             .filter(|p| matches!(p.1.client_type, LobbyClientType::Player{..}))
             .count();
 
-        self.settings.set_role_list_length(length);
+        self.settings.set_every_role_list_length(length);
     }
 
     pub fn send_setups_to_all(&self) {

@@ -86,7 +86,6 @@ pub enum ToClientPacket{
     // Settings
     #[serde(rename_all = "camelCase")]
     RandomSeed{random_seed: Option<u64>},
-    /// Every setup of the game mode. In a game, this doesn't say which setup the game got.
     Setups{setups: Vec<Setup>},
 
     // Host
@@ -209,9 +208,7 @@ pub enum ToServerPacket{
     // Settings
     #[serde(rename_all = "camelCase")]
     SetRandomSeed{random_seed: Option<u64>},
-    /// Replaces every setup, as when loading a game mode.
     SetSetups{setups: Vec<Setup>},
-    /// Adds a copy of the last setup to the end.
     AddSetup,
     RemoveSetup{setup: SetupIndex},
     SetSetupWeight{setup: SetupIndex, weight: u32},

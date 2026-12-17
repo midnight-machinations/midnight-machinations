@@ -84,7 +84,7 @@ registerMigration("Settings", {
         return Success({
             ...json,
             format: "2026-12-16-add-max-setups-open",
-            maxSetupsOpen: getDefaultSettings().maxSetupsOpen,
+            maxSetupsOpenInGame: getDefaultSettings().maxSetupsOpenInGame,
             maxSetupsOpenEditor: getDefaultSettings().maxSetupsOpenEditor,
         });
     }

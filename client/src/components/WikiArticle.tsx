@@ -1,4 +1,4 @@
-import { allEnabledRoles, allEnabledModifiers } from "../game/setups";
+import { rolesEnabledInAnySetup, modifiersEnabledInAnySetup } from "../game/setups";
 import { ReactElement, ReactNode, useEffect, useRef, useState } from "react";
 import { Role, roleJsonData } from "../game/roleState.d";
 import translate, { langText, translateChecked } from "../game/lang";
@@ -151,13 +151,13 @@ function CategoryArticle(props: Readonly<{ noLinks?: boolean, category: WikiCate
     const description = translateChecked(`wiki.category.${props.category}.text`);
 
     const enabledRoles = useLobbyOrGameState(
-        state => allEnabledRoles(state.setups),
+        state => rolesEnabledInAnySetup(state.setups),
         ["setups"],
         getAllRoles()
     )!;
 
     const enabledModifiers = useLobbyOrGameState(
-        state => allEnabledModifiers(state.setups),
+        state => modifiersEnabledInAnySetup(state.setups),
         ["setups"],
         MODIFIERS as any as ModifierID[]
     )!;
@@ -243,7 +243,7 @@ function GeneratedArticleElement(props: Readonly<{ noLinks?: boolean, article: G
 
 function RoleSetArticle(props: Readonly<{ noLinks?: boolean }>): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => allEnabledRoles(state.setups),
+        state => rolesEnabledInAnySetup(state.setups),
         ["setups"],
         getAllRoles()
     )!;

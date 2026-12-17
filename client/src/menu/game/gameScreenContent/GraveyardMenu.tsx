@@ -26,7 +26,7 @@ export default function GraveyardMenu(): ReactElement {
         ["setups"]
     )!;
     const anchorController = useContext(AnchorControllerContext)!;
-    const [maxSetupsOpen] = useState(() => loadSettingsParsed().maxSetupsOpen);
+    const [maxSetupsOpen] = useState(() => loadSettingsParsed().maxSetupsOpenInGame);
 
     return <div className="graveyard-menu graveyard-menu-colors">
         <ContentTab close={ContentMenu.GraveyardMenu}>{translate("menu.gameMode.title")}</ContentTab>
@@ -41,7 +41,7 @@ export default function GraveyardMenu(): ReactElement {
         <SetupTabs
             setups={setups}
             maxOpen={maxSetupsOpen}
-            hideSingleTab={true}
+            hideTabBarIfOnlyOneSetupAndNoAddButton={true}
             disabled={true}
             renderSetup={(setup, index) => <div className="graveyard-menu-setup">
                 <DetailsSummary
@@ -85,14 +85,13 @@ function RoleListDisplay(props: Readonly<{ setupIndex: number }>): ReactElement 
                 onClick={()=>{
                     if (spectator) return;
 
-                    // Crossing out an outline crosses out its slot in every setup.
-                    let newCrossedOutOutlines;
+                    let newCrossedOutSlotsInEverySetup;
                     if(crossedOutOutlines.includes(index))
-                        newCrossedOutOutlines = crossedOutOutlines.filter(x=>x!==index);
+                        newCrossedOutSlotsInEverySetup = crossedOutOutlines.filter(x=>x!==index);
                     else
-                        newCrossedOutOutlines = crossedOutOutlines.concat(index);
+                        newCrossedOutSlotsInEverySetup = crossedOutOutlines.concat(index);
 
-                    GAME_MANAGER.sendSaveCrossedOutOutlinesPacket(newCrossedOutOutlines);
+                    GAME_MANAGER.sendSaveCrossedOutOutlinesPacket(newCrossedOutSlotsInEverySetup);
                 }}
             >
                 {

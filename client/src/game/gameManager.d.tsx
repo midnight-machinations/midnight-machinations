@@ -79,9 +79,7 @@ export type GameManager = {
     sendSetPhaseTimePacket(setup: number, phase: PhaseType, time: number): void;
     sendSetPhaseTimesPacket(setup: number, phaseTimeSettings: PhaseTimes): void;
     sendSetRoleListPacket(setup: number, roleListEntries: RoleList): void;
-    /** Replaces every setup, as when loading a game mode. */
     sendSetSetupsPacket(setups: Setup[]): void;
-    /** Adds a copy of the last setup. */
     sendAddSetupPacket(): void;
     sendRemoveSetupPacket(setup: number): void;
     sendSetSetupWeightPacket(setup: number, weight: number): void;
