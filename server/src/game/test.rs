@@ -85,6 +85,7 @@ pub fn mock_game(setup: Setup, num_players: u8) -> Result<(Game, Assignments), R
         win_condition: unsafe{PlayerComponent::<WinCondition>::new(num_players, &assignments)},
         fast_forward: unsafe{FastForwardComponent::new(num_players)},
         host_fast_forward: crate::game::components::fast_forward::FastForwardSetting::None,
+        fast_forward_skipped_from: None,
         chat_messages: unsafe{ChatComponent::new(num_players)},
         revealed_players: unsafe{RevealedPlayersComponent::new(num_players)}
     };

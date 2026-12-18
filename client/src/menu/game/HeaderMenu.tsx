@@ -1,4 +1,4 @@
-import React, { ReactElement, useContext, useMemo, useState } from "react";
+import React, { ReactElement, useContext, useEffect, useMemo, useRef, useState } from "react";
 import translate from "../../game/lang";
 import GAME_MANAGER from "../../index";
 import { PhaseState, Player, Verdict } from "../../game/gameState.d";
@@ -8,10 +8,11 @@ import StyledText from "../../components/StyledText";
 import Icon from "../../components/Icon";
 import { Button } from "../../components/Button";
 import { useGameState, usePlayerState, useSpectator } from "../../components/useHooks";
-import { MobileContext } from "../Anchor";
+import { AnchorControllerContext, MobileContext } from "../Anchor";
 import { encodeString } from "../../components/ChatMessage";
 import FastForwardSelect from "../../components/FastForwardButton";
 import { loadSettingsParsed } from "../../game/localStorage";
+import ReminderPopover, { useActivityCounter, useReminder } from "../../components/ReminderPopover";
 
 
 export default function HeaderMenu(props: Readonly<{
@@ -258,8 +259,62 @@ export function FastForwardButton(props: { spectatorAndHost: boolean }): ReactEl
         gameState => props.spectatorAndHost ? gameState.host?.fastForward : gameState.fastForward,
         ["yourVoteFastForwardPhase", "hostData"]
     ) ?? { type: "none" };
-    return <FastForwardSelect value={fastForward} onChange={setting => {
-        if (props.spectatorAndHost) GAME_MANAGER.sendHostSkipPhase(setting);
-        else GAME_MANAGER.sendVoteFastForwardPhase(setting);
-    }}/>;
+
+    // Remind an idle living player to skip at night and in the briefing. Once it starts, the skip button
+    // flashes for the rest of the phase, or until they hover over, focus or use it. Like the ready button's
+    // reminder, any of those means they know about the button, so it stays off for the rest of the phase.
+    const phase = useGameState(gameState => gameState.phaseState.type, ["phase"])!;
+    const dayNumber = useGameState(gameState => gameState.dayNumber, ["phase"])!;
+    const phaseKey = `${phase}/${dayNumber}`;
+    const buttonRef = useRef<HTMLButtonElement>(null);
+    const [noticedSkipButton, setNoticedSkipButton] = useState(false);
+    useEffect(() => {
+        setNoticedSkipButton(false);
+    }, [phaseKey]);
+    useEffect(() => {
+        const button = buttonRef.current;
+        if (button === null) return;
+        // pointerenter also fires when a touch starts on the button.
+        const onNotice = () => setNoticedSkipButton(true);
+        button.addEventListener("pointerenter", onNotice);
+        button.addEventListener("focus", onNotice);
+        return () => {
+            button.removeEventListener("pointerenter", onNotice);
+            button.removeEventListener("focus", onNotice);
+        };
+    }, []);
+    const alive = usePlayerState(
+        (playerState, gameState) => gameState.players[playerState.myIndex]?.alive ?? false,
+        ["gamePlayers", "playerAlive", "yourPlayerIndex"],
+        false
+    )!;
+    // In the briefing, wait until the player has closed their role's description.
+    const coverCardOpen = useContext(AnchorControllerContext)!.getCoverCard() !== null;
+    // While the host has paused the game the phase can't end, so there's nothing to skip ahead to.
+    const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
+
+    const needsReminder = !props.spectatorAndHost && !noticedSkipButton && alive && fastForward.type === "none"
+        && !paused && (phase === "night" || phase === "briefing");
+    const activity = useActivityCounter(needsReminder);
+    const reminding = useReminder(
+        needsReminder && !(phase === "briefing" && coverCardOpen),
+        phaseKey,
+        activity
+    ) && needsReminder;
+
+    return <>
+        <FastForwardSelect
+            value={fastForward}
+            onChange={setting => {
+                setNoticedSkipButton(true);
+                if (props.spectatorAndHost) GAME_MANAGER.sendHostSkipPhase(setting);
+                else GAME_MANAGER.sendVoteFastForwardPhase(setting);
+            }}
+            className={reminding ? "reminder-flashing" : undefined}
+            buttonRef={buttonRef}
+        />
+        <ReminderPopover open={reminding && !coverCardOpen} anchorRef={buttonRef}>
+            {translate("skipReminder")}
+        </ReminderPopover>
+    </>;
 }
