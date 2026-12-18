@@ -15,7 +15,6 @@
     display: flex;
     align-items: center;
     gap: .25rem;
-    font-weight: bold;
 }
 
 .setup-tab-chance {

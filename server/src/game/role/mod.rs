@@ -225,8 +225,8 @@ mod macros {
                         $(Self::$name => RoleState::$name($file::$name::new_state(game))),*
                     }
                 }
-                pub fn maximum_count(&self, settings: &Settings) -> Option<u8> {
-                    if let Some(ModifierState::CustomRoleLimits(custom_role_limits)) = settings.modifiers.get_modifier_inner(ModifierID::CustomRoleLimits) {
+                pub fn maximum_count(&self, setup: &Setup) -> Option<u8> {
+                    if let Some(ModifierState::CustomRoleLimits(custom_role_limits)) = setup.modifiers.get_modifier_inner(ModifierID::CustomRoleLimits) {
                         custom_role_limits.limits.get(&self).copied()
                     } else {
                         match self {

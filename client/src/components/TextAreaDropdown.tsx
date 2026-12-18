@@ -1,4 +1,4 @@
-import { roleLists as roleListsOf } from "../game/setups";
+import { roleListsInSetup } from "../game/setups";
 import React, { ReactElement, useEffect, useMemo, useRef, useState } from "react";
 import StyledText from "./StyledText";
 import { encodeString } from "./ChatMessage";
@@ -140,7 +140,7 @@ function TextDropdownLabel(
     const playerNames = usePlayerNames();
 
     const roleLists = useLobbyOrGameState(
-        gameState => roleListsOf(gameState.setups),
+        gameState => roleListsInSetup(gameState.setups),
         ["setups"]
     ) ?? [];
 
@@ -223,7 +223,7 @@ function PrettyTextArea(props: Readonly<{
     const playerNames = usePlayerNames();
 
     const roleLists = useLobbyOrGameState(
-        gameState => roleListsOf(gameState.setups),
+        gameState => roleListsInSetup(gameState.setups),
         ["setups"]
     ) ?? [];
 

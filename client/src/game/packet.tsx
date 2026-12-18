@@ -3,7 +3,7 @@ import { PhaseType, PlayerIndex, PhaseTimes, Tag, LobbyClientID, ChatGroup, Phas
 import { Grave, GraveIndex } from "./graveState"
 import { ChatMessage, ChatMessageIndex } from "../components/ChatMessage"
 import { RoleList, RoleOutline } from "./roleListState.d"
-import { SetupPacketData } from "./setups"
+import { Setup } from "./setups"
 import { AbilityID, Role, RoleState } from "./roleState.d"
 import { KiraGuess } from "../menu/game/gameScreenContent/AbilityMenu/ControllerSelectionTypes/KiraSelectionMenu"
 import { ControllerInput, ControllerID, SavedController } from "./controllerInput"
@@ -95,7 +95,7 @@ export type ToClientPacket = {
     randomSeed: number | null,
 } | {
     type: "setups",
-    setups: SetupPacketData[]
+    setups: Setup[]
 } |
 // Game
 {
@@ -264,7 +264,7 @@ export type ToServerPacket = {
     randomSeed: number | null,
 } | {
     type: "setSetups",
-    setups: SetupPacketData[]
+    setups: Setup[]
 } | {
     type: "addSetup"
 } | {
@@ -298,9 +298,7 @@ export type ToServerPacket = {
 } | {
     type: "setModifierSettings",
     setup: number,
-    modifierSettings: {
-        modifiers: ListMapData<ModifierID, ModifierState>,
-    }
+    modifierSettings: ListMapData<ModifierID, ModifierState>
 } | {
     type: "enableModifier",
     modifier: ModifierID

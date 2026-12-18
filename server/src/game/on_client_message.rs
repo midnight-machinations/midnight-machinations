@@ -83,8 +83,7 @@ impl Game {
             ToServerPacket::HostForceBackToLobby => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
 
-                self.settings.role_list.simplify();
-                for setup in &mut self.setups {
+                for setup in self.settings.setups.iter_mut() {
                     setup.role_list.simplify();
                 }
 
@@ -100,7 +99,7 @@ impl Game {
                 let player_names: Vec<String> = PlayerReference::all_players(self)
                     .map(|p| p.name(self).clone())
                     .collect();
-                let role_list = self.settings.role_list.clone();
+                let role_list = self.setup().role_list.clone();
 
                 for player_ref in PlayerReference::all_players(self) {
                     let player_synopsis = synopsis.get_player_synopsis(player_ref);
@@ -112,7 +111,7 @@ impl Game {
                     });
                 }
 
-                let lobby = Lobby::new_from_game(self.room_name.clone(), self.lobby_settings(), new_clients);
+                let lobby = Lobby::new_from_game(self.room_name.clone(), self.settings.clone(), new_clients);
 
                 return Ok(GameClientMessageResult::BackToLobby(lobby));
             }

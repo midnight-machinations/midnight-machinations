@@ -86,7 +86,7 @@ pub enum ToClientPacket{
     // Settings
     #[serde(rename_all = "camelCase")]
     RandomSeed{random_seed: Option<u64>},
-    Setups{setups: Vec<Setup>},
+    Setups{setups: Vec1<Setup>},
 
     // Host
     #[serde(rename_all = "camelCase")]
@@ -208,7 +208,7 @@ pub enum ToServerPacket{
     // Settings
     #[serde(rename_all = "camelCase")]
     SetRandomSeed{random_seed: Option<u64>},
-    SetSetups{setups: Vec<Setup>},
+    SetSetups{setups: Vec1<Setup>},
     AddSetup,
     RemoveSetup{setup: SetupIndex},
     SetSetupWeight{setup: SetupIndex, weight: u32},

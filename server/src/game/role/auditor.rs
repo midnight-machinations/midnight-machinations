@@ -14,11 +14,10 @@ pub struct Auditor{
     pub previously_given_results: VecMap<RoleOutlineReference, AuditorResult>,
 }
 
-type PossibleRolesOrNoneIfOnlyOnePossible = Option<VecSet<Role>>;
-
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
-pub struct AuditorResult(pub Vec<PossibleRolesOrNoneIfOnlyOnePossible>);
+/// One set of roles per setup
+pub struct AuditorResult(pub Vec<VecSet<Role>>);
 
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
@@ -98,24 +97,24 @@ impl Auditor{
     }
 
     fn any_setup_has_multiple_possible_roles(game: &Game, chosen_outline: RoleOutlineReference) -> bool {
-        game.setups.iter().any(|setup| Self::possible_enabled_roles(setup, chosen_outline).len() > 1)
+        game.settings.setups.iter().any(|setup| Self::possible_enabled_roles(setup, chosen_outline).len() > 1)
     }
 
     pub fn get_result(game: &mut Game, chosen_outline: RoleOutlineReference, confused: bool) -> AuditorResult {
         let real_role = chosen_outline.deref_as_role_and_player_originally_generated(game).0;
 
         let mut results = Vec::new();
-        for (index, setup) in game.setups.clone().iter().enumerate() {
-            let real_role_if_chosen_setup = (index == game.hidden_chosen_setup as usize).then_some(real_role);
+        for (index, setup) in game.settings.setups.clone().iter().enumerate() {
+            let real_role_if_chosen_setup = (index == game.chosen_setup as usize).then_some(real_role);
             results.push(Self::get_setup_result(game, setup, chosen_outline, real_role_if_chosen_setup, confused));
         }
         AuditorResult(results)
     }
 
-    fn get_setup_result(game: &mut Game, setup: &Setup, chosen_outline: RoleOutlineReference, real_role_if_chosen_setup: Option<Role>, confused: bool) -> Option<VecSet<Role>> {
+    fn get_setup_result(game: &mut Game, setup: &Setup, chosen_outline: RoleOutlineReference, real_role_if_chosen_setup: Option<Role>, confused: bool) -> VecSet<Role> {
         let mut all_possible_fake_roles = Self::possible_enabled_roles(setup, chosen_outline);
         if all_possible_fake_roles.len() <= 1 {
-            return None;
+            return all_possible_fake_roles.into_iter().collect();
         }
         all_possible_fake_roles.shuffle(&mut game.rng);
 
@@ -133,6 +132,6 @@ impl Auditor{
         }
         out.shuffle(&mut game.rng);
 
-        Some(out)
+        out
     }
 }

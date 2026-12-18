@@ -96,7 +96,7 @@ impl RoleStateTrait for Steward {
         ControllerParametersMap::builder(game)
             .id(ControllerID::role(actor_ref, Role::Steward, 0))
             .available_selection(AvailableRoleListSelection{
-                available_roles: game.settings.enabled_roles.clone()
+                available_roles: game.settings.roles_enabled_in_any_setup()
                     .into_iter()
                     .filter(|role|self.self_heals_remaining > 0 || role != &Role::Steward)
                     .filter(|role|!self.previous_input.0.contains(role))

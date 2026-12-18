@@ -58,7 +58,7 @@ impl PlayerReference{
             ToClientPacket::GamePlayers{ 
                 players: PlayerReference::all_players(game).map(|p|p.name(game).clone()).collect()
             },
-            ToClientPacket::Setups { setups: game.setups.clone() },
+            ToClientPacket::Setups { setups: game.settings.setups.clone() },
             ToClientPacket::PlayerAlive{
                 alive: PlayerReference::all_players(game).map(|p|p.alive(game)).collect()
             }

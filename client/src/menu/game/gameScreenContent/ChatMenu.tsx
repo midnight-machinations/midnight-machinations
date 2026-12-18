@@ -1,4 +1,4 @@
-import { roleLists as roleListsOf } from "../../../game/setups";
+import { roleListsInSetup } from "../../../game/setups";
 import React, { ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
@@ -100,7 +100,7 @@ export function ChatMessageSection(props: Readonly<{
         ["addChatMessages"]
     )!;
     const roleLists = useLobbyOrGameState(
-        gameState => roleListsOf(gameState.setups),
+        gameState => roleListsInSetup(gameState.setups),
         ["setups"]
     ) ?? [];
 

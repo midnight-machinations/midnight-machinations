@@ -1,5 +1,5 @@
-import { roleLists as roleListsOf, setupLetter, translateOutlineSlot } from "../game/setups";
-import { modifierInEverySetup } from "../game/setups";
+import { roleListsInSetup, setupLetter, translateOutlineIndex } from "../game/setups";
+import { isModifierEnabledInEverySetup } from "../game/setups";
 import translate, { translateChecked } from "../game/lang";
 import React, { ReactElement } from "react";
 import GAME_MANAGER, { find, replaceMentions } from "..";
@@ -67,7 +67,7 @@ const ChatElement = React.memo((
     );
     
     const realRoleLists = useLobbyOrGameState(
-        state => roleListsOf(state.setups),
+        state => roleListsInSetup(state.setups),
         ["setups"]
     );
 
@@ -624,7 +624,7 @@ export function translateChatMessage(
         case "trialVerdict":{
             let hang;
             // Damn
-            if (GAME_MANAGER.state.stateType === "game" && modifierInEverySetup(GAME_MANAGER.state.setups, "twoThirdsMajority")) {
+            if (GAME_MANAGER.state.stateType === "game" && isModifierEnabledInEverySetup(GAME_MANAGER.state.setups, "twoThirdsMajority")) {
                 hang = message.innocent <= 2 * message.guilty
             } else {
                 hang = message.innocent < message.guilty
@@ -694,11 +694,11 @@ export function translateChatMessage(
                 case "twoRoleOutlineOption":                    
                     let first = message.selection.selection[0] === null ? 
                         translate("none") :
-                        translateOutlineSlot(roleLists, message.selection.selection[0], playerNames);
+                        translateOutlineIndex(roleLists, message.selection.selection[0], playerNames);
 
                     let second = message.selection.selection[1] === null ? 
                         translate("none") :
-                        translateOutlineSlot(roleLists, message.selection.selection[1], playerNames);
+                        translateOutlineIndex(roleLists, message.selection.selection[1], playerNames);
 
                     
 
@@ -878,7 +878,7 @@ export function translateChatMessage(
                 + message.synopsis.playerSynopses
                     .map((synopsis, index) => 
                         translate(`chatMessage.gameOver.player.won.${synopsis.won}`, encodeString(playerNames![index]))
-                            + ` (${translateOutlineSlot(roleLists, synopsis.outlineAssignment.roleOutlineIndex, playerNames)}`
+                            + ` (${translateOutlineIndex(roleLists, synopsis.outlineAssignment.roleOutlineIndex, playerNames)}`
                             + `: ${getPlayerSynopsisStates(synopsis)
                                 .map(crumb => 
                                     translate("chatMessage.gameOver.player.crumb",
@@ -1346,19 +1346,13 @@ export function translateAuditorResult(outlineIndex: number, result: AuditorResu
     const translateRoles = (roles: Role[]) => roles.map(role => translate("role."+role+".name")).join(", ");
 
     if (setupCount <= 1 && result.length <= 1) {
-        const roles = result[0];
-        return roles === null || roles === undefined
-            ? translate("chatMessage.auditorResult.onlyOneRole", outlineIndex + 1)
-            : translate("chatMessage.auditorResult", outlineIndex + 1, translateRoles(roles));
+        return translate("chatMessage.auditorResult", outlineIndex + 1, translateRoles(result[0] ?? []));
     }
 
     return [
         translate("chatMessage.auditorResult.setups", outlineIndex + 1),
-        ...result.map((roles, setupIndex) => {
-            const outline = setupLetter(setupIndex) + (outlineIndex + 1);
-            return roles === null
-                ? translate("chatMessage.auditorResult.setup.onlyOneRole", outline)
-                : translate("chatMessage.auditorResult.setup", outline, translateRoles(roles));
-        })
+        ...result.map((roles, setupIndex) =>
+            translate("chatMessage.auditorResult.setup", setupLetter(setupIndex) + (outlineIndex + 1), translateRoles(roles))
+        )
     ].join("\n");
 }

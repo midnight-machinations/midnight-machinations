@@ -37,7 +37,7 @@ impl AbilityTrait for PawnConvert {
                         .id(pawn_convert_controller(player))
                         .single_role_selection_typical(game, |role|
                             RoleSet::Minions.get_roles().contains(role) &&
-                            game.settings.enabled_roles.contains(role) &&
+                            game.settings.role_enabled_in_any_setup(role) &&
                             *role != Role::Pawn
                         )
                         .night_typical(player)

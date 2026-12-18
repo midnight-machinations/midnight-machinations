@@ -9,7 +9,7 @@ import { PhaseType, PhaseTimes, Verdict, PlayerIndex, FastForwardSetting } from 
 import { GameManager, Server, StateListener } from "./gameManager.d";
 import { LobbyPreviewData, ToClientPacket, ToServerPacket } from "./packet";
 import { RoleOutline } from "./roleListState.d";
-import { Setup, setupToPacket } from "./setups";
+import { Setup } from "./setups";
 import translate from "./lang";
 import PlayMenu from "../menu/main/PlayMenu";
 import { createGameState, createLobbyState } from "./gameState";
@@ -364,7 +364,7 @@ export function createGameManager(): GameManager {
         sendSetSetupsPacket(setups: Setup[]) {
             this.server.sendPacket({
                 type: "setSetups",
-                setups: setups.map(setupToPacket)
+                setups: setups
             });
         },
         sendAddSetupPacket() {
@@ -563,9 +563,7 @@ export function createGameManager(): GameManager {
             this.server.sendPacket({
                 type: "setModifierSettings",
                 setup,
-                modifierSettings: {
-                    modifiers
-                }
+                modifierSettings: modifiers
             });
         },
 

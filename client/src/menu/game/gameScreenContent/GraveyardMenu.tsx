@@ -41,7 +41,7 @@ export default function GraveyardMenu(): ReactElement {
         <SetupTabs
             setups={setups}
             maxOpen={maxSetupsOpen}
-            hideTabBarIfOnlyOneSetupAndNoAddButton={true}
+            hideTabsForSingleSetup={true}
             disabled={true}
             renderSetup={(setup, index) => <div className="graveyard-menu-setup">
                 <DetailsSummary
@@ -85,13 +85,13 @@ function RoleListDisplay(props: Readonly<{ setupIndex: number }>): ReactElement 
                 onClick={()=>{
                     if (spectator) return;
 
-                    let newCrossedOutSlotsInEverySetup;
+                    let newCrossedOutOutlineIndexes;
                     if(crossedOutOutlines.includes(index))
-                        newCrossedOutSlotsInEverySetup = crossedOutOutlines.filter(x=>x!==index);
+                        newCrossedOutOutlineIndexes = crossedOutOutlines.filter(x=>x!==index);
                     else
-                        newCrossedOutSlotsInEverySetup = crossedOutOutlines.concat(index);
+                        newCrossedOutOutlineIndexes = crossedOutOutlines.concat(index);
 
-                    GAME_MANAGER.sendSaveCrossedOutOutlinesPacket(newCrossedOutSlotsInEverySetup);
+                    GAME_MANAGER.sendSaveCrossedOutOutlinesPacket(newCrossedOutOutlineIndexes);
                 }}
             >
                 {

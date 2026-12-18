@@ -5,46 +5,30 @@ import translate from "../../game/lang";
 import { Setup, setupChance, setupLetter } from "../../game/setups";
 import "./setupTabs.css";
 
-function openTabsForExistingSetupsWithinMax(openTabs: number[], setupCount: number, maxOpen: number): number[] {
-    let tabs = openTabs.filter(index => index < setupCount);
-    if (tabs.length > maxOpen) tabs = tabs.slice(tabs.length - maxOpen);
-    if (tabs.length === 0 && setupCount > 0) tabs = [0];
-    return tabs;
-}
+function useOpenSetupTabs(setupCount: number, maxOpen: number): [number[], (index: number) => void, (index: number) => void] {
+    const [chosenTabs, setChosenTabs] = useState<number[]>([0]);
 
-function openTabClosingOldestPastMax(openTabs: number[], index: number, maxOpen: number): number[] {
-    const tabs = [...openTabs, index];
-    return tabs.length > Math.max(1, maxOpen) ? tabs.slice(tabs.length - maxOpen) : tabs;
-}
+    const max = Math.max(1, maxOpen);
+    let openTabs = chosenTabs.filter(index => index < setupCount).slice(-max);
+    if (openTabs.length === 0 && setupCount > 0) openTabs = [0];
 
-export function useOpenSetupTabs(setupCount: number, maxOpen: number): [number[], (index: number) => void, (index: number) => void] {
-    const [openTabs, setOpenTabs] = useState<number[]>([0]);
+    // Closes oldest tab
+    const openTab = (index: number) => {
+        if (!openTabs.includes(index)) setChosenTabs([...openTabs, index].slice(-max));
+    };
+    const toggleTab = (index: number) => {
+        if (!openTabs.includes(index)) openTab(index);
+        else if (openTabs.length > 1) setChosenTabs(openTabs.filter(tab => tab !== index));
+    };
 
-    useEffect(() => {
-        setOpenTabs(openTabs => {
-            const tabs = openTabsForExistingSetupsWithinMax(openTabs, setupCount, maxOpen);
-            return tabs.length === openTabs.length && tabs.every((tab, i) => tab === openTabs[i]) ? openTabs : tabs;
-        });
-    }, [setupCount, maxOpen]);
-
-    const toggleTabKeepingOneOpen = (index: number) => setOpenTabs(openTabs => {
-        if (openTabs.includes(index)) {
-            return openTabs.length > 1 ? openTabs.filter(tab => tab !== index) : openTabs;
-        }
-        return openTabClosingOldestPastMax(openTabs, index, maxOpen);
-    });
-    const openTab = (index: number) => setOpenTabs(openTabs =>
-        openTabs.includes(index) ? openTabs : openTabClosingOldestPastMax(openTabs, index, maxOpen)
-    );
-
-    return [openTabs, toggleTabKeepingOneOpen, openTab];
+    return [openTabs, toggleTab, openTab];
 }
 
 export default function SetupTabs(props: Readonly<{
     setups: Setup[],
     maxOpen: number,
     renderSetup: (setup: Setup, index: number) => ReactNode,
-    hideTabBarIfOnlyOneSetupAndNoAddButton?: boolean,
+    hideTabsForSingleSetup?: boolean,
     disabled?: boolean,
     onAddSetup?: () => void,
     onRemoveSetup?: (index: number) => void,
@@ -52,9 +36,9 @@ export default function SetupTabs(props: Readonly<{
 }>): ReactElement {
     const [openTabs, toggleTab, openTab] = useOpenSetupTabs(props.setups.length, props.maxOpen);
     const canEdit = props.disabled !== true;
-    const showTabBar = !(props.hideTabBarIfOnlyOneSetupAndNoAddButton && props.setups.length <= 1 && !(canEdit && props.onAddSetup));
+    const showTabBar = !(props.hideTabsForSingleSetup && props.setups.length <= 1 && !(canEdit && props.onAddSetup));
 
-    const openTabsInSetupOrder = [...openTabs].sort((a, b) => a - b).filter(index => index < props.setups.length);
+    const openTabsInSetupOrder = [...openTabs].sort((a, b) => a - b);
 
     return <div className="setup-tabs">
         {showTabBar && <div className="setup-tabs-bar">
@@ -121,20 +105,16 @@ function WeightInput(props: Readonly<{ weight: number, onChange: (weight: number
     const [value, setValue] = useState(props.weight.toString());
     useEffect(() => setValue(props.weight.toString()), [props.weight]);
 
-    const confirm = () => {
-        const weight = Number.parseInt(value);
-        if (Number.isNaN(weight) || weight < 0 || weight > MAX_SETUP_WEIGHT) {
-            setValue(props.weight.toString());
-        } else if (weight !== props.weight) {
-            props.onChange(weight);
-        }
-    };
-
     return <input
         type="number" min={0} max={MAX_SETUP_WEIGHT} step={1}
         value={value}
-        onChange={e => setValue(e.target.value)}
-        onBlur={confirm}
-        onKeyDown={e => { if (e.key === "Enter") confirm(); }}
+        onChange={e => {
+            setValue(e.target.value);
+            const weight = Number(e.target.value);
+            if (e.target.value !== "" && Number.isInteger(weight) && weight >= 0 && weight <= MAX_SETUP_WEIGHT && weight !== props.weight) {
+                props.onChange(weight);
+            }
+        }}
+        onBlur={() => setValue(props.weight.toString())}
     />
 }

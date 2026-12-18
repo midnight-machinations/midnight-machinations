@@ -17,17 +17,15 @@ use super::{
     settings::{Settings, Setup}, Assignments, Game, RejectStartReason
 };
 
-pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignments), RejectStartReason> {
+pub fn mock_game(setup: Setup, num_players: u8) -> Result<(Game, Assignments), RejectStartReason> {
 
     //check settings are not completly off the rails
-    if settings.phase_times.game_ends_instantly() {
+    if setup.phase_times.game_ends_instantly() {
         return Err(RejectStartReason::ZeroTimeGame);
     }
-    let mut rng = SmallRng::seed_from_u64(settings.random_seed.unwrap_or_else(rand::random));
+    let mut rng = SmallRng::seed_from_u64(rand::random());
 
-    let settings = settings.clone();
-
-    let mut role_list_generator = RoleListGenerator::new(settings.clone(), &mut rng);
+    let mut role_list_generator = RoleListGenerator::new(setup.clone(), &mut rng);
 
     let random_outline_assignments = match role_list_generator.generate_role_list() {
         Some(roles) => {roles},
@@ -48,8 +46,7 @@ pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignmen
         clients: VecMap::new(),
         room_name: "Test".to_string(),
         
-        setups: vec![Setup::from(&settings)],
-        hidden_chosen_setup: 0,
+        chosen_setup: 0,
         assignments: assignments.clone(),
         ticking: true,
         game_over_reason: None,
@@ -59,9 +56,9 @@ pub fn mock_game(settings: Settings, num_players: u8) -> Result<(Game, Assignmen
         spectators: Vec::new(),
         spectator_chat_messages: Vec::new(),
         players: players.into_boxed_slice(),
-        phase_machine: PhaseStateMachine::new(settings.phase_times.clone()),
-        abilities: Abilities::new(&assignments, &settings.enabled_roles),
-        settings,
+        phase_machine: PhaseStateMachine::new(setup.phase_times.clone()),
+        abilities: Abilities::new(&assignments, &setup.enabled_roles),
+        settings: Settings { setups: vec1::vec1![setup], ..Settings::default() },
 
         player_chat_groups: PlayerChatGroups::new(),
         hide_votes_message: HideVotesMessage::default(),

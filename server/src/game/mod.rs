@@ -96,8 +96,8 @@ pub struct Game {
     room_name: String,
     pub(crate) clients: VecMap<RoomClientID, GameClient>,
     pub settings : Settings,
-    pub setups: Vec<Setup>,
-    pub hidden_chosen_setup: SetupIndex,
+    /// Clients are never told which setup this is.
+    pub chosen_setup: SetupIndex,
 
     pub spectators: Vec<Spectator>,
     pub spectator_chat_messages: Vec<ChatMessage>,
@@ -284,15 +284,11 @@ impl Game {
         }
     }
 
-    pub fn lobby_settings(&self) -> settings::LobbySettings {
-        settings::LobbySettings {
-            voice_enabled: self.settings.voice_enabled,
-            random_seed: self.settings.random_seed,
-            setups: self.setups.clone(),
-        }
+    pub fn setup(&self) -> &Setup {
+        self.settings.setup(self.chosen_setup).unwrap_or(self.settings.setups.first())
     }
     pub fn modifier_settings(&self) -> &modifiers::ModifierSettings {
-        &self.settings.modifiers
+        &self.setup().modifiers
     }
 
     pub fn game_is_over(&self) -> bool {

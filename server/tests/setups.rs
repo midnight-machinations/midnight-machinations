@@ -7,7 +7,7 @@ use mafia_server::{
         role::auditor::AuditorResult,
         role_list::{RoleList, RoleOutline},
         role_outline_reference::RoleOutlineReference,
-        settings::{LobbySettings, Setup},
+        settings::{Settings, Setup},
     },
     lobby::{on_client_message::LobbyClientMessageResult, Lobby},
     packet::{ToClientPacket, ToServerPacket},
@@ -17,6 +17,7 @@ use mafia_server::{
 };
 use rand::{rngs::SmallRng, SeedableRng};
 use serde_json::json;
+use vec1::{vec1, Vec1};
 use tokio::sync::mpsc::UnboundedReceiver;
 pub use mafia_server::game::phase::PhaseType::{self, *};
 
@@ -39,8 +40,8 @@ fn setup(weight: u32, roles: &[&str]) -> Setup {
 
 #[test]
 fn choose_setup_never_picks_a_zero_weight_setup() {
-    let settings = LobbySettings {
-        setups: vec![setup(0, &[]), setup(3, &[]), setup(0, &[])],
+    let settings = Settings {
+        setups: vec1![setup(0, &[]), setup(3, &[]), setup(0, &[])],
         ..Default::default()
     };
     let mut rng = SmallRng::seed_from_u64(0);
@@ -51,8 +52,8 @@ fn choose_setup_never_picks_a_zero_weight_setup() {
 
 #[test]
 fn choose_setup_picks_by_weight() {
-    let settings = LobbySettings {
-        setups: vec![setup(1, &[]), setup(3, &[])],
+    let settings = Settings {
+        setups: vec1![setup(1, &[]), setup(3, &[])],
         ..Default::default()
     };
     let mut rng = SmallRng::seed_from_u64(0);
@@ -68,8 +69,8 @@ fn choose_setup_picks_by_weight() {
 
 #[test]
 fn choose_setup_with_all_zero_weights_picks_any() {
-    let settings = LobbySettings {
-        setups: vec![setup(0, &[]), setup(0, &[])],
+    let settings = Settings {
+        setups: vec1![setup(0, &[]), setup(0, &[])],
         ..Default::default()
     };
     let mut rng = SmallRng::seed_from_u64(0);
@@ -120,11 +121,11 @@ fn lobby_starts_with_one_setup_of_the_right_length() {
 fn every_setup_keeps_one_outline_per_player() {
     let mut lobby = TestLobby::new(3);
     let host = lobby.host();
-    lobby.send(host, ToServerPacket::SetSetups { setups: vec![
+    lobby.send(host, ToServerPacket::SetSetups { setups: vec1![
         setup(1, &["detective"]),
         setup(1, &["doctor", "villager", "mafioso", "godfather", "jester"]),
     ] });
-    for setup in &lobby.lobby.settings.setups {
+    for setup in lobby.lobby.settings.setups.iter() {
         assert_eq!(setup.role_list.0.len(), 3);
     }
 
@@ -134,7 +135,7 @@ fn every_setup_keeps_one_outline_per_player() {
 
     let (sender, _rx) = connection();
     let _joined = lobby.lobby.join_client(&sender).unwrap();
-    for setup in &lobby.lobby.settings.setups {
+    for setup in lobby.lobby.settings.setups.iter() {
         assert_eq!(setup.role_list.0.len(), 4);
     }
 }
@@ -166,8 +167,12 @@ fn the_last_setup_cant_be_removed() {
     assert_eq!(lobby.lobby.settings.setups.len(), 1);
     lobby.send(host, ToServerPacket::RemoveSetup { setup: 0 });
     assert_eq!(lobby.lobby.settings.setups.len(), 1);
-    lobby.send(host, ToServerPacket::SetSetups { setups: vec![] });
-    assert_eq!(lobby.lobby.settings.setups.len(), 1);
+}
+
+#[test]
+fn a_game_mode_with_no_setups_is_rejected() {
+    let packet = serde_json::from_value::<ToServerPacket>(json!({ "type": "setSetups", "setups": [] }));
+    assert!(packet.is_err());
 }
 
 #[test]
@@ -185,7 +190,7 @@ fn only_the_host_can_change_setups() {
 fn a_game_is_played_with_the_setup_it_picks_and_knows_every_setup() {
     let mut lobby = TestLobby::new(3);
     let host = lobby.host();
-    let setups = vec![
+    let setups = vec1![
         setup(0, &["doctor", "villager", "mafioso"]),
         setup(1, &["detective", "villager", "godfather"]),
     ];
@@ -195,9 +200,9 @@ fn a_game_is_played_with_the_setup_it_picks_and_knows_every_setup() {
         panic!("the game didn't start");
     };
 
-    assert_eq!(game.hidden_chosen_setup, 1);
-    assert_eq!(game.setups.len(), 2);
-    assert_eq!(game.settings.role_list, setups[1].role_list);
+    assert_eq!(game.chosen_setup, 1);
+    assert_eq!(game.settings.setups.len(), 2);
+    assert_eq!(game.setup().role_list, setups[1].role_list);
     let mut roles: Vec<Role> = PlayerReference::all_players(&game).map(|p| p.role(&game)).collect();
     roles.sort();
     let mut expected = vec![Role::Detective, Role::Villager, Role::Godfather];
@@ -206,14 +211,14 @@ fn a_game_is_played_with_the_setup_it_picks_and_knows_every_setup() {
 }
 
 fn set_setups_after_the_games_own(game: &mut Game, other_setups: Vec<Setup>) {
-    let mut setups = vec![Setup::from(&game.settings)];
+    let mut setups = Vec1::new(game.setup().clone());
     setups.extend(other_setups);
-    game.setups = setups;
-    game.hidden_chosen_setup = 0;
+    game.settings.setups = setups;
+    game.chosen_setup = 0;
 }
 
-fn audit(game: &kit::game::TestGame, auditor: kit::player::TestPlayer, slot: u8) {
-    let outline = RoleOutlineReference::new(game, slot).unwrap();
+fn audit(game: &kit::game::TestGame, auditor: kit::player::TestPlayer, outline_index: u8) {
+    let outline = RoleOutlineReference::new(game, outline_index).unwrap();
     auditor.send_ability_input(ControllerInput::new(
         ControllerID::role(auditor.player_ref(), Role::Auditor, 0),
         TwoRoleOutlineOptionSelection(Some(outline), None)
@@ -228,14 +233,14 @@ fn auditor_results(auditor: kit::player::TestPlayer) -> Vec<AuditorResult> {
 }
 
 #[test]
-fn auditor_learns_about_every_setup_and_nothing_about_single_role_outlines() {
+fn auditor_learns_about_every_setup() {
     kit::scenario!(game in Night 1 where
         auditor: Auditor,
         _detective: Detective,
         _villager: Villager,
         _godfather: Godfather
     );
-    let base = Setup::from(&game.settings);
+    let base = game.setup().clone();
     set_setups_after_the_games_own(&mut game, vec![Setup {
         role_list: RoleList(vec![
             outline(json!([{ "role": "auditor" }])),
@@ -246,32 +251,32 @@ fn auditor_learns_about_every_setup_and_nothing_about_single_role_outlines() {
         ..base
     }]);
 
-    let detective_slot = 1;
-    audit(&game, auditor, detective_slot);
+    let detective_outline = 1;
+    audit(&game, auditor, detective_outline);
     game.skip_to(Obituary, 2);
 
     let results = auditor_results(auditor);
     assert_eq!(results.len(), 1);
     let AuditorResult(per_setup) = &results[0];
     assert_eq!(per_setup.len(), 2);
-    let games_own_setup_where_slot_is_only_detective = &per_setup[0];
-    assert_eq!(*games_own_setup_where_slot_is_only_detective, None);
-    let other_setup_where_slot_is_town_investigative = per_setup[1].as_ref().expect("the other setup's outline has many roles");
-    assert!(!other_setup_where_slot_is_town_investigative.is_empty());
-    for role in other_setup_where_slot_is_town_investigative.iter() {
+    let games_own_setup_where_outline_is_only_detective = &per_setup[0];
+    assert_eq!(games_own_setup_where_outline_is_only_detective.iter().copied().collect::<Vec<_>>(), vec![Role::Detective]);
+    let other_setup_where_outline_is_town_investigative = &per_setup[1];
+    assert!(!other_setup_where_outline_is_town_investigative.is_empty());
+    for role in other_setup_where_outline_is_town_investigative.iter() {
         assert!(RoleSet::TownInvestigative.get_roles().contains(role));
     }
 }
 
 #[test]
-fn auditor_cant_audit_a_slot_that_is_one_role_in_every_setup() {
+fn auditor_cant_audit_an_outline_that_is_one_role_in_every_setup() {
     kit::scenario!(game in Night 1 where
         auditor: Auditor,
         _detective: Detective,
         _villager: Villager,
         _godfather: Godfather
     );
-    let base = Setup::from(&game.settings);
+    let base = game.setup().clone();
     set_setups_after_the_games_own(&mut game, vec![Setup {
         role_list: RoleList(vec![
             outline(json!([{ "role": "auditor" }])),
@@ -282,9 +287,40 @@ fn auditor_cant_audit_a_slot_that_is_one_role_in_every_setup() {
         ..base
     }]);
 
-    let villager_slot_in_both_setups = 2;
-    audit(&game, auditor, villager_slot_in_both_setups);
+    let villager_in_both_setups = 2;
+    audit(&game, auditor, villager_in_both_setups);
     game.skip_to(Obituary, 2);
 
     assert!(auditor_results(auditor).is_empty());
+}
+
+#[test]
+fn steward_can_pick_a_role_enabled_only_in_another_setup() {
+    kit::scenario!(game in Night 1 where
+        steward: Steward,
+        _villager: Villager,
+        _godfather: Godfather
+    );
+    let mut own_setup = game.setup().clone();
+    own_setup.enabled_roles = VecSet::from_iter([Role::Steward, Role::Villager, Role::Godfather]);
+    let mut other_setup = own_setup.clone();
+    other_setup.enabled_roles.insert(Role::Jester);
+    game.settings.setups = vec1![own_setup, other_setup];
+    game.chosen_setup = 0;
+
+    steward.send_ability_input_role_typical(vec![Role::Jester]);
+
+    let selection = ControllerID::role(steward.player_ref(), Role::Steward, 0).get_role_list_selection(&game);
+    assert_eq!(selection.map(|selection| selection.0.clone()), Some(vec![Role::Jester]));
+}
+
+#[test]
+fn setups_have_the_same_shape_as_the_clients_game_modes() {
+    let mut setup = Setup::default();
+    setup.modifiers.set_modifier(ModifierID::Confessionals.default_state());
+    let json = serde_json::to_value(&setup).unwrap();
+    assert!(json["modifierSettings"].is_array(), "{json}");
+
+    let back: Setup = serde_json::from_value(json).unwrap();
+    assert!(back.modifiers.is_enabled(ModifierID::Confessionals));
 }

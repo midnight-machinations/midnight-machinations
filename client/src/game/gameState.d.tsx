@@ -83,7 +83,6 @@ type GameState = {
     
     phaseState: PhaseState,
     timeLeftMs: number | null,
-    longestTimeLeftMsThisPhase: number | null,
     dayNumber: number,
 
 

@@ -4,7 +4,7 @@ use crate::{
     game::{
         chat::{ChatMessage, ChatMessageVariant},
         game_client::{GameClient, GameClientLocation},
-        phase::PhaseType, settings::MAX_SETUPS_PER_GAME_MODE, player::{PlayerIndex, PlayerInitializeParameters, PlayerReference},
+        phase::PhaseType, settings::MAX_SETUPS, player::{PlayerIndex, PlayerInitializeParameters, PlayerReference},
         spectator::{spectator_pointer::{SpectatorIndex, SpectatorPointer},
         SpectatorInitializeParameters}, Game, RejectStartReason
     }, 
@@ -191,7 +191,7 @@ impl Lobby {
             }
             ToServerPacket::SetSetups { setups } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
-                if setups.is_empty() || setups.len() > MAX_SETUPS_PER_GAME_MODE {break 'packet_match}
+                if setups.len() > MAX_SETUPS {break 'packet_match}
 
                 self.settings.setups = setups;
                 self.set_rolelist_length();
@@ -200,9 +200,9 @@ impl Lobby {
             }
             ToServerPacket::AddSetup => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
-                if self.settings.setups.len() >= MAX_SETUPS_PER_GAME_MODE {break 'packet_match}
+                if self.settings.setups.len() >= MAX_SETUPS {break 'packet_match}
 
-                let mut new_setup = self.settings.setups.last().cloned().unwrap_or_default();
+                let mut new_setup = self.settings.setups.last().clone();
                 new_setup.weight = 1;
                 self.settings.setups.push(new_setup);
                 self.set_rolelist_length();
@@ -211,9 +211,8 @@ impl Lobby {
             }
             ToServerPacket::RemoveSetup { setup } => {
                 if let Some(player) = self.clients.get(&room_client_id) && !player.is_host() {break 'packet_match}
-                if self.settings.setups.len() <= 1 || setup as usize >= self.settings.setups.len() {break 'packet_match}
-
-                self.settings.setups.remove(setup as usize);
+                if setup as usize >= self.settings.setups.len() {break 'packet_match}
+                if self.settings.setups.remove(setup as usize).is_err() {break 'packet_match}
 
                 self.send_setups_to_all();
             }

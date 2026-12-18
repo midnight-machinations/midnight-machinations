@@ -1,5 +1,5 @@
-import { roleLists as roleListsOf } from "../../../game/setups";
-import { modifierInEverySetup } from "../../../game/setups";
+import { roleListsInSetup } from "../../../game/setups";
+import { isModifierEnabledInEverySetup } from "../../../game/setups";
 import { useVoicePlayer } from "../../../voice/playerList";
 import React, { ReactElement, useCallback, useMemo } from "react";
 import translate from "../../../game/lang";
@@ -86,7 +86,7 @@ function PlayerCard(props: Readonly<{
     )!;
     const playerNames = usePlayerNames();
     const roleLists = useLobbyOrGameState(
-        gameState => roleListsOf(gameState.setups),
+        gameState => roleListsInSetup(gameState.setups),
         ["setups"]
     )!;
 
@@ -141,7 +141,7 @@ function PlayerCard(props: Readonly<{
     const [graveOpen, setGraveOpen] = React.useState(false);
     const [whisperChatOpen, setWhisperChatOpen] = React.useState(false);
     const whispersDisabled = useGameState(
-        gameState => modifierInEverySetup(gameState.setups, "noWhispers"),
+        gameState => isModifierEnabledInEverySetup(gameState.setups, "noWhispers"),
         ["setups"]
     )!;
 

@@ -1,25 +1,31 @@
 import { Setup } from "../components/gameModeSettings/gameMode";
-import { ListMapData } from "../ListMap";
 import { defaultPhaseTimes } from "./gameState";
-import { ModifierID, ModifierState } from "./modifiers";
+import { ModifierID } from "./modifiers";
 import { RoleList, RoleOutline, translateRoleOutline } from "./roleListState.d";
 import { UnsafeString } from "./gameState.d";
 import { Role } from "./roleState.d";
 
 export type { Setup };
-export { outlineLabel, setupChance, setupLetter } from "./setupLabels";
-import { outlineLabel } from "./setupLabels";
 
-export type SetupPacketData = Omit<Setup, "modifierSettings"> & {
-    modifierSettings: { modifiers: ListMapData<ModifierID, ModifierState> }
-};
-
-export function setupFromPacket(setup: SetupPacketData): Setup {
-    return { ...setup, modifierSettings: setup.modifierSettings.modifiers };
+export function setupLetter(setupIndex: number): string {
+    let letters = "";
+    let n = setupIndex + 1;
+    while (n > 0) {
+        const remainder = (n - 1) % 26;
+        letters = String.fromCharCode(65 + remainder) + letters;
+        n = Math.floor((n - 1) / 26);
+    }
+    return letters;
 }
 
-export function setupToPacket(setup: Setup): SetupPacketData {
-    return { ...setup, modifierSettings: { modifiers: setup.modifierSettings } };
+export function outlineLabel(setupCount: number, setupIndex: number, outlineIndex: number): string {
+    return (setupCount > 1 ? setupLetter(setupIndex) : "") + (outlineIndex + 1);
+}
+
+export function setupChance(setups: readonly { weight: number }[], index: number): number {
+    const total = setups.reduce((sum, setup) => sum + Math.max(0, setup.weight), 0);
+    if (total === 0) return 1 / setups.length;
+    return Math.max(0, setups[index].weight) / total;
 }
 
 export function defaultSetup(): Setup {
@@ -37,11 +43,11 @@ export function newSetupCopyingLast(setups: Setup[]): Setup {
     return last === undefined ? defaultSetup() : { ...structuredClone(last), weight: 1 };
 }
 
-export function roleLists(setups: Setup[]): RoleList[] {
+export function roleListsInSetup(setups: Setup[]): RoleList[] {
     return setups.map(setup => setup.roleList);
 }
 
-export function outlineCount(setups: Setup[]): number {
+export function setupOutlineCount(setups: Setup[]): number {
     return setups[0]?.roleList.length ?? 0;
 }
 
@@ -61,7 +67,7 @@ export function modifiersEnabledInAnySetup(setups: Setup[]): ModifierID[] {
     return [...modifiers];
 }
 
-export function withRoleListLength(setups: Setup[], outlineCount: number): Setup[] {
+export function resizedByRoleListSetups(setups: Setup[], outlineCount: number): Setup[] {
     return setups.map(setup => {
         const roleList: RoleOutline[] = setup.roleList.slice(0, outlineCount);
         while (roleList.length < outlineCount) roleList.push([{ roleSet: "any" }]);
@@ -69,11 +75,11 @@ export function withRoleListLength(setups: Setup[], outlineCount: number): Setup
     });
 }
 
-export function modifierInEverySetup(setups: Setup[], modifier: ModifierID): boolean {
+export function isModifierEnabledInEverySetup(setups: Setup[], modifier: ModifierID): boolean {
     return setups.length > 0 && setups.every(setup => setup.modifierSettings.some(([id]) => id === modifier));
 }
 
-export function translateOutlineSlot(roleLists: RoleList[], outlineIndex: number, playerNames: UnsafeString[]): string {
+export function translateOutlineIndex(roleLists: RoleList[], outlineIndex: number, playerNames: UnsafeString[], separator: string = " "): string {
     return roleLists
         .map((roleList, setupIndex) => {
             const outline = roleList[outlineIndex];
@@ -81,5 +87,5 @@ export function translateOutlineSlot(roleLists: RoleList[], outlineIndex: number
             return `${outlineLabel(roleLists.length, setupIndex, outlineIndex)}: ${translateRoleOutline(outline, playerNames)}`;
         })
         .filter(text => text !== null)
-        .join(" ");
+        .join(separator);
 }

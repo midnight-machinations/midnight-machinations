@@ -4,7 +4,7 @@ use crate::{
     client_connection::ClientConnection, game::{
         Assignments, Game, RejectStartReason, abilities_component::Abilities, chat::{ChatComponent, PlayerChatGroups}, components::{
             blocked::BlockedComponent, confused::Confused, role_changes::RoleChanges, detained::Detained, enfranchise::EnfranchiseComponent, fast_forward::FastForwardComponent, fragile_vest::FragileVestsComponent, graves::Graves, hide_votes_message::HideVotesMessage, insider_group::{InsiderGroupID, InsiderGroups}, mafia::Mafia, mafia_recruits::MafiaRecruits, pitchfork_item::PitchforkItemComponent, poison::Poison, puppeteer_marionette::PuppeteerMarionette, role::RoleComponent, role_reveal::RevealedPlayersComponent, silenced::Silenced, synopsis::SynopsisTracker, tags::Tags, verdicts_today::VerdictsToday, win_condition::WinConditionComponent
-        }, controllers::Controllers, event::{AsInvokable as _, Invokable as _, on_game_start::OnGameStart}, game_client::GameClient, modifiers::ModifierID, phase::PhaseStateMachine, player::{Player, PlayerInitializeParameters, PlayerReference}, role_list_generation::{OutlineListAssignment, RoleListGenerator}, settings::LobbySettings, spectator::{Spectator, SpectatorInitializeParameters, spectator_pointer::SpectatorPointer}
+        }, controllers::Controllers, event::{AsInvokable as _, Invokable as _, on_game_start::OnGameStart}, game_client::GameClient, modifiers::ModifierID, phase::PhaseStateMachine, player::{Player, PlayerInitializeParameters, PlayerReference}, role_list_generation::{OutlineListAssignment, RoleListGenerator}, settings::Settings, spectator::{Spectator, SpectatorInitializeParameters, spectator_pointer::SpectatorPointer}
     }, packet::ToClientPacket, room::{RoomClientID, name_validation::generate_random_name}, vec_map::VecMap
 };
 
@@ -12,19 +12,16 @@ impl Game{
     /// `players` must have length 255 or lower.
     pub fn new(
         room_name: String,
-        lobby_settings: LobbySettings,
+        settings: Settings,
         clients: VecMap<RoomClientID, GameClient>,
         players: Vec<PlayerInitializeParameters>,
         spectators: Vec<SpectatorInitializeParameters>
     ) -> Result<Self, RejectStartReason>{
         //check settings are not completly off the rails
-        if lobby_settings.setups.is_empty() {
-            return Err(RejectStartReason::RoleListCannotCreateRoles);
-        }
-        if lobby_settings.setups.iter().any(|setup| setup.phase_times.game_ends_instantly()) {
+        if settings.setups.iter().any(|setup| setup.phase_times.game_ends_instantly()) {
             return Err(RejectStartReason::ZeroTimeGame);
         }
-        let mut rng = SmallRng::seed_from_u64(lobby_settings.random_seed.unwrap_or_else(rand::random));
+        let mut rng = SmallRng::seed_from_u64(settings.random_seed.unwrap_or_else(rand::random));
 
         let mut role_generation_tries = 0u8;
         const MAX_ROLE_GENERATION_TRIES: u8 = 250;
@@ -34,12 +31,10 @@ impl Game{
                 return Err(RejectStartReason::RoleListCannotCreateRoles);
             }
 
-            let setup_chosen_again_each_try = lobby_settings.choose_setup_by_weight(&mut rng);
-            let Some(settings) = lobby_settings.settings_for_setup(setup_chosen_again_each_try) else {
-                return Err(RejectStartReason::RoleListCannotCreateRoles);
-            };
+            let chosen_setup = settings.choose_setup_by_weight(&mut rng);
+            let setup = settings.setup(chosen_setup).unwrap_or(settings.setups.first()).clone();
 
-            let mut role_list_generator = RoleListGenerator::new(settings.clone(), &mut rng);
+            let mut role_list_generator = RoleListGenerator::new(setup.clone(), &mut rng);
 
             let outline_list_assignment = match role_list_generator.generate_role_list() {
                 Some(assignment) => {assignment},
@@ -63,7 +58,7 @@ impl Game{
                     return Err(RejectStartReason::PlayerDisconnected)
                 };
                 
-                let name = if settings.modifiers.is_enabled(ModifierID::RandomPlayerNames) {
+                let name = if setup.modifiers.is_enabled(ModifierID::RandomPlayerNames) {
                     generate_random_name(
                         &new_players_names
                             .iter()
@@ -100,11 +95,10 @@ impl Game{
                 spectators: spectators.clone().into_iter().map(Spectator::new).collect(),
                 spectator_chat_messages: Vec::new(),
                 players: new_players.into_boxed_slice(),
-                phase_machine: PhaseStateMachine::new(settings.phase_times.clone()),
-                abilities: Abilities::new(&assignments, &settings.enabled_roles),
-                settings,
-                setups: lobby_settings.setups.clone(),
-                hidden_chosen_setup: setup_chosen_again_each_try,
+                phase_machine: PhaseStateMachine::new(setup.phase_times.clone()),
+                abilities: Abilities::new(&assignments, &settings.roles_enabled_in_any_setup()),
+                settings: settings.clone(),
+                chosen_setup,
 
                 player_chat_groups: PlayerChatGroups::new(),
                 hide_votes_message: HideVotesMessage::default(),

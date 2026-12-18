@@ -21,7 +21,7 @@ use mafia_server::{
 use kit::game::TestGame;
 
 fn enable_confessionals(game: &mut Game) {
-    game.settings.modifiers.set_modifier(ModifierID::Confessionals.default_state());
+    game.settings.setups.first_mut().modifiers.set_modifier(ModifierID::Confessionals.default_state());
 }
 
 fn send_input(game: &mut Game, player: PlayerReference, input: ControllerInput) {

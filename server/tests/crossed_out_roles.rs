@@ -48,7 +48,7 @@ fn roles_that_arent_enabled_cant_be_crossed_out() {
     let mut scenario = kit::_init::create_basic_scenario(vec![Role::Detective, Role::Mafioso]);
     let game = &mut scenario.game;
     let player = scenario.players[0];
-    game.settings.enabled_roles.remove(&Role::Jester);
+    game.settings.setups.first_mut().enabled_roles.remove(&Role::Jester);
 
     player.set_crossed_out_role(game, Role::Jester, Some("x".to_owned()));
     assert!(!player.crossed_out_roles(game).contains(&Role::Jester));

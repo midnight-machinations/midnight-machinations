@@ -14,7 +14,7 @@ import { ModifiersSelector } from "./ModifiersSelector";
 import { ListMapData } from "../../ListMap";
 import { ModifierID, ModifierState } from "../../game/modifiers";
 import SetupTabs from "./SetupTabs";
-import { defaultSetup, newSetupCopyingLast, outlineCount, withRoleListLength } from "../../game/setups";
+import { defaultSetup, newSetupCopyingLast, setupOutlineCount, resizedByRoleListSetups } from "../../game/setups";
 
 const SetupContext = createContext({
     roleList: [] as RoleList,
@@ -47,14 +47,14 @@ export default function GameModesEditor(props: Readonly<{
     };
 
     const setRoleList = (index: number, roleList: RoleList) => {
-        setSetups(setups => withRoleListLength(
+        setSetups(setups => resizedByRoleListSetups(
             setups.map((setup, i) => i === index ? { ...setup, roleList } : setup),
             roleList.length
         ));
     };
 
     const addOutlineToEverySetup = () => {
-        setSetups(setups => withRoleListLength(setups, outlineCount(setups) + 1));
+        setSetups(setups => resizedByRoleListSetups(setups, setupOutlineCount(setups) + 1));
     };
     const removeOutlineFromEverySetup = (index: number) => {
         setSetups(setups => setups.map(setup => {
@@ -133,6 +133,12 @@ function EditorSetup(props: Readonly<{
         />
         <main>
             <div>
+                <OutlineListSelector
+                    onChangeRolePicker={onChangeRolePicker}
+                    onAddNewOutline={props.addOutline}
+                    onRemoveOutline={props.removeOutline}
+                    setRoleList={props.setRoleList}
+                />
                 <EnabledRoleSelector
                     onDisableRoles={onDisableRoles}
                     onEnableRoles={onEnableRoles}
@@ -143,14 +149,6 @@ function EditorSetup(props: Readonly<{
                     disabled={false}
                     hideDisabledByDefault={props.hideDisabledByDefault}
                     setModifiers={modifierSettings => updateSetup(setup => ({ ...setup, modifierSettings }))}
-                />
-            </div>
-            <div>
-                <OutlineListSelector
-                    onChangeRolePicker={onChangeRolePicker}
-                    onAddNewOutline={props.addOutline}
-                    onRemoveOutline={props.removeOutline}
-                    setRoleList={props.setRoleList}
                 />
             </div>
         </main>

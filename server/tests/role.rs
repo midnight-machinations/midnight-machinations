@@ -8,7 +8,7 @@ pub use mafia_server::{
     room::RoomState,
     game::{
         abilities::syndicate_gun::SyndicateGun,
-        settings::{PhaseTimeSettings, Settings},
+        settings::{PhaseTimeSettings, Setup},
         test::mock_game,
         verdict::Verdict,
         phase::{
@@ -2957,9 +2957,8 @@ fn enraged_werewolf_kills() {
 #[test]
 fn recruiter_role_list_is_correct() {
     let (game, _assignments) = mock_game(
-        Settings {
-            random_seed: None,
-            voice_enabled: true,
+        Setup {
+            weight: 1,
             role_list: RoleList(vec![
                 RoleOutline {options: vec1::vec1![RoleOutlineOption {
                     roles: RoleOutlineOptionRoles::Role { role: Role::Recruiter },
@@ -3004,9 +3003,8 @@ fn recruiter_role_list_is_correct() {
 #[test]
 fn juggernaut_wardblock() {
     let (mut game, mut _assignments) = mock_game(
-        Settings {
-            random_seed: None,
-            voice_enabled: true,
+        Setup {
+            weight: 1,
             role_list: RoleList(vec![
                 RoleOutline {options: vec1::vec1![RoleOutlineOption {
                     roles: RoleOutlineOptionRoles::Role { role: Role::Juggernaut },

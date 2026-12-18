@@ -113,7 +113,7 @@ impl<'a, I: BuilderIDState> ControllerParametersBuilder<'a, NoControllerSelectio
         self, game: &Game, filter: impl FnMut(&Role) -> bool
     ) -> ControllerParametersBuilder<'a, AvailableRoleListSelection, I> {
         self.available_selection(AvailableRoleListSelection{
-            available_roles: game.settings.enabled_roles.clone().into_iter().filter(filter).collect(),
+            available_roles: game.settings.roles_enabled_in_any_setup().into_iter().filter(filter).collect(),
             can_choose_duplicates: false,
             max_roles: Some(1)
         })

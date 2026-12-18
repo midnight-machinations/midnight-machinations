@@ -5,11 +5,11 @@ use std::{collections::VecDeque, time::{Duration, Instant}};
 
 use lobby_client::{LobbyClient, LobbyClientType, Ready};
 
-use crate::{client_connection::ClientConnection, game::settings::LobbySettings, packet::{RejectJoinReason, RoomPreviewData, ToClientPacket}, room::{name_validation, JoinRoomClientResult, RemoveRoomClientResult, RoomClientID, RoomState, RoomTickResult}, vec_map::VecMap, websocket_connections::connection::ClientSender};
+use crate::{client_connection::ClientConnection, game::settings::Settings, packet::{RejectJoinReason, RoomPreviewData, ToClientPacket}, room::{name_validation, JoinRoomClientResult, RemoveRoomClientResult, RoomClientID, RoomState, RoomTickResult}, vec_map::VecMap, websocket_connections::connection::ClientSender};
 
 pub struct Lobby {
     pub name: String,
-    pub settings: LobbySettings,
+    pub settings: Settings,
     pub clients: VecMap<RoomClientID, LobbyClient>,
 
     pub chat_message_index: usize
@@ -21,7 +21,7 @@ impl Lobby {
     pub fn new() -> Self {
         Self {
             name: name_validation::DEFAULT_SERVER_NAME.to_string(),
-            settings: LobbySettings::default(),
+            settings: Settings::default(),
             clients: VecMap::new(),
             chat_message_index: 0,
         }
@@ -118,7 +118,7 @@ impl Lobby {
         }
     }
     
-    pub fn new_from_game(name: String, settings: LobbySettings, clients: VecMap<RoomClientID, LobbyClient>) -> Self {
+    pub fn new_from_game(name: String, settings: Settings, clients: VecMap<RoomClientID, LobbyClient>) -> Self {
         let new = Self { name, settings, clients, chat_message_index: 0 };
 
         for (id, client) in new.clients.iter() {

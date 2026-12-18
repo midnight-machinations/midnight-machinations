@@ -87,8 +87,8 @@ export function replaceMentions(rawText: UnsafeString, playerNames: UnsafeString
     };
     const outlineCount = Math.max(0, ...roleLists.map(roleList => roleList.length));
 
-    const outlineIndicesSoO12IsReplacedBeforeO1 = [...Array(outlineCount).keys()].reverse();
-    for (const outlineIndex of outlineIndicesSoO12IsReplacedBeforeO1) {
+    // Reversed so @o12 is replaced before @o1
+    for (const outlineIndex of [...Array(outlineCount).keys()].reverse()) {
         for (let setupIndex = 0; setupIndex < setupCount; setupIndex++) {
             const replacement = outlineText(setupIndex, outlineIndex);
             if (replacement === null) continue;

@@ -3,13 +3,16 @@ use std::time::Duration;
 use rand::Rng;
 use serde::{Serialize, Deserialize};
 
+use vec1::{Vec1, vec1};
+
 use crate::{game::modifiers::{ModifierSettings}, vec_set::VecSet};
 
 use super::{phase::PhaseType, role::Role, role_list::{RoleList, RoleOutline}};
 
 pub type SetupIndex = u8;
 
-pub const MAX_SETUPS_PER_GAME_MODE: usize = 64;
+/// Every setup needs a `SetupIndex`.
+pub const MAX_SETUPS: usize = SetupIndex::MAX as usize + 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,39 +37,27 @@ impl Default for Setup {
         }
     }
 }
-impl From<&Settings> for Setup {
-    fn from(settings: &Settings) -> Self {
-        Self {
-            weight: default_weight(),
-            role_list: settings.role_list.clone(),
-            phase_times: settings.phase_times.clone(),
-            enabled_roles: settings.enabled_roles.clone(),
-            modifiers: settings.modifiers.clone(),
-        }
-    }
-}
 
 #[derive(Debug, Clone)]
-pub struct LobbySettings {
+pub struct Settings{
     pub voice_enabled: bool,
     pub random_seed: Option<u64>,
-    /// Never empty.
-    pub setups: Vec<Setup>,
+    pub setups: Vec1<Setup>,
 }
-impl Default for LobbySettings {
+impl Default for Settings {
     fn default() -> Self {
         Self {
             voice_enabled: true,
             random_seed: None,
-            setups: vec![Setup::default()],
+            setups: vec1![Setup::default()],
         }
     }
 }
-impl LobbySettings {
+impl Settings {
     pub fn choose_setup_by_weight(&self, rng: &mut impl Rng) -> SetupIndex {
         let total: u64 = self.setups.iter().map(|s| u64::from(s.weight)).sum();
         let index = if total == 0 {
-            rng.random_range(0..self.setups.len().max(1))
+            rng.random_range(0..self.setups.len())
         } else {
             let mut roll = rng.random_range(0..total);
             self.setups.iter().position(|setup| {
@@ -76,51 +67,27 @@ impl LobbySettings {
         };
         SetupIndex::try_from(index).unwrap_or(0)
     }
-    pub fn settings_for_setup(&self, index: SetupIndex) -> Option<Settings> {
-        let setup = self.setups.get(index as usize)?;
-        Some(Settings {
-            voice_enabled: self.voice_enabled,
-            random_seed: self.random_seed,
-            role_list: setup.role_list.clone(),
-            phase_times: setup.phase_times.clone(),
-            enabled_roles: setup.enabled_roles.clone(),
-            modifiers: setup.modifiers.clone(),
-        })
+    pub fn setup(&self, index: SetupIndex) -> Option<&Setup> {
+        self.setups.get(index as usize)
     }
     pub fn setup_mut(&mut self, index: SetupIndex) -> Option<&mut Setup> {
         self.setups.get_mut(index as usize)
     }
     pub fn set_every_role_list_length(&mut self, outline_count: usize) {
-        for setup in &mut self.setups {
+        for setup in self.setups.iter_mut() {
             setup.role_list.0.resize(outline_count, RoleOutline::default());
         }
     }
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Settings{
-    #[serde(default = "default_voice_enabled")]
-    pub voice_enabled: bool,
-    pub random_seed: Option<u64>,
-    pub role_list: RoleList,
-    pub phase_times: PhaseTimeSettings,
-    pub enabled_roles: VecSet<Role>,
-    pub modifiers: ModifierSettings,
-}
-fn default_voice_enabled() -> bool { true }
-impl Default for Settings {
-    fn default() -> Self {
-        Self {
-            voice_enabled: true,
-            random_seed: None,
-            role_list: RoleList::default(),
-            phase_times: PhaseTimeSettings::default(),
-            enabled_roles: VecSet::default(),
-            modifiers: ModifierSettings::default(),
-        }
+    /// Players don't know which setup the game got, so anything they can see should use this, not the chosen setup's enabled roles.
+    pub fn role_enabled_in_any_setup(&self, role: &Role) -> bool {
+        self.setups.iter().any(|setup| setup.enabled_roles.contains(role))
+    }
+    /// Players don't know which setup the game got, so anything they can see should use this, not the chosen setup's enabled roles.
+    pub fn roles_enabled_in_any_setup(&self) -> VecSet<Role> {
+        self.setups.iter().flat_map(|setup| setup.enabled_roles.iter().copied()).collect()
     }
 }
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PhaseTimeSettings{

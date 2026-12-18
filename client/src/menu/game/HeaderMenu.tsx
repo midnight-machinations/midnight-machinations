@@ -1,4 +1,4 @@
-import React, { ReactElement, useContext, useMemo } from "react";
+import React, { ReactElement, useContext, useMemo, useState } from "react";
 import translate from "../../game/lang";
 import GAME_MANAGER from "../../index";
 import { PhaseState, Player, Verdict } from "../../game/gameState.d";
@@ -51,23 +51,23 @@ function Timer(): ReactElement {
         gameState => gameState.timeLeftMs,
         ["phaseTimeLeft", "tick"]
     )!
-    const phaseLength = useGameState(
-        gameState => {
-            const phase = gameState.phaseState.type;
-            if (phase === "recess") return 0;
-            const distinctPhaseTimesAcrossSetups = new Set(gameState.setups.map(setup => setup.phaseTimes[phase]));
-            if (distinctPhaseTimesAcrossSetups.size === 1) return [...distinctPhaseTimesAcrossSetups][0];
-            return (gameState.longestTimeLeftMsThisPhase ?? 0) / 1000;
-        },
-        ["phase", "phaseTimeLeft", "setups"]
+    const phaseState = useGameState(
+        gameState => gameState.phaseState,
+        ["phase"]
     )!
     const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
+
+    // The server sends the time left when a phase starts, so the most time left seen this phase is its length.
+    const [phaseLength, setPhaseLength] = useState({ phaseState, ms: timeLeftMs ?? 0 });
+    if (phaseLength.phaseState !== phaseState || phaseLength.ms < (timeLeftMs ?? 0)) {
+        setPhaseLength({ phaseState, ms: timeLeftMs ?? 0 });
+    }
 
     const timerStyle = {
         height: "100%",
         // A grey bar shows the timer is frozen while the host has paused the game.
         backgroundColor: paused ? 'gray' : 'red',
-        width: `${timeLeftMs / (phaseLength * 10)}%`,
+        width: `${phaseLength.ms > 0 ? (timeLeftMs ?? 0) / phaseLength.ms * 100 : 0}%`,
         margin: '0 auto', // Center the timer horizontally
     };
 

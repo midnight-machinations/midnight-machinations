@@ -1,7 +1,24 @@
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { outlineLabel, setupChance, setupLetter } from '../src/game/setupLabels.ts';
-import { gameModeSettingsBeforeSetupsToOnlySetup } from '../src/components/gameModeSettings/gameMode/migrations/multipleSetups.ts';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const ts = require('typescript');
+
+function load(file, requireMock) {
+    const exports = {};
+    vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '../src', file), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS },
+    }).outputText, { exports, require: requireMock });
+    return exports;
+}
+
+const { outlineLabel, setupChance, setupLetter, translateOutlineIndex } = load('game/setups.ts', name => {
+    if (name === './gameState') return { defaultPhaseTimes: () => ({}) };
+    if (name === './roleListState.d') return { translateRoleOutline: outline => outline[0].role };
+    throw new Error(name);
+});
+const { gameModeSettingsBeforeSetupsToOnlySetup } = load('components/gameModeSettings/gameMode/migrations/multipleSetups.ts', name => { throw new Error(name); });
 
 test('setups are lettered A to Z, then AA onwards', () => {
     assert.equal(setupLetter(0), 'A');
@@ -20,6 +37,12 @@ test('outlines are labeled by setup letter, unless there is only one setup', () 
     assert.equal(outlineLabel(1, 0, 11), '12');
     assert.equal(outlineLabel(2, 0, 0), 'A1');
     assert.equal(outlineLabel(2, 1, 11), 'B12');
+});
+
+test('an outline index is translated in every setup', () => {
+    const roleLists = [[[{ role: 'detective' }]], [[{ role: 'doctor' }]]];
+    assert.equal(translateOutlineIndex(roleLists, 0, []), 'A1: detective B1: doctor');
+    assert.equal(translateOutlineIndex([roleLists[0]], 0, []), '1: detective');
 });
 
 test('a setup is picked in proportion to its weight', () => {
@@ -42,5 +65,5 @@ test('old game mode data becomes a setup with weight 1', () => {
         enabledRoles: ['detective'],
         modifierSettings: [['deadCanChat', { type: 'deadCanChat' }]],
     };
-    assert.deepEqual(gameModeSettingsBeforeSetupsToOnlySetup(data), { weight: 1, ...data });
+    assert.deepEqual(JSON.parse(JSON.stringify(gameModeSettingsBeforeSetupsToOnlySetup(data))), { weight: 1, ...data });
 });

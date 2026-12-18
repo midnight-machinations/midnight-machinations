@@ -12,7 +12,7 @@ pub use criteria::{
 
 pub struct RoleListGenerator {
     rng: SmallRng,
-    settings: Settings,
+    setup: Setup,
     new_to_original_role_outline_indices_map: Vec<usize>,
     nodes: Vec<PartialOutlineListAssignmentNode>,
     criteria: Vec<GenerationCriterion>,
@@ -21,14 +21,14 @@ pub struct RoleListGenerator {
 impl RoleListGenerator {
 
     #[expect(clippy::indexing_slicing, reason = "Indices are guaranteed to be in-bounds")]
-    pub fn new(mut settings: Settings, rng: &mut SmallRng) -> RoleListGenerator {
-        let mut new_to_original_role_outline_indices_map: Vec<usize> = (0..settings.role_list.0.len()).collect();
+    pub fn new(mut setup: Setup, rng: &mut SmallRng) -> RoleListGenerator {
+        let mut new_to_original_role_outline_indices_map: Vec<usize> = (0..setup.role_list.0.len()).collect();
         new_to_original_role_outline_indices_map.shuffle(rng);
         // Reorder according to the shuffled indices.
-        settings.role_list.0 = new_to_original_role_outline_indices_map.iter().map(|&i| settings.role_list.0[i].clone()).collect();
+        setup.role_list.0 = new_to_original_role_outline_indices_map.iter().map(|&i| setup.role_list.0[i].clone()).collect();
 
         RoleListGenerator {
-            settings,
+            setup,
             rng: rng.clone(),
             new_to_original_role_outline_indices_map,
             nodes: Vec::new(),
@@ -57,7 +57,7 @@ impl RoleListGenerator {
         // This is a list of indices of the nodes in self.nodes that we still need to visit.
         let mut nodes_to_visit = VecDeque::new();
         nodes_to_visit.push_back(0);
-        self.nodes.push(PartialOutlineListAssignmentNode::new(self.settings.role_list.0.len()));
+        self.nodes.push(PartialOutlineListAssignmentNode::new(self.setup.role_list.0.len()));
         let mut seen = VecSet::new();
         let mut depth = 0;
 
@@ -121,7 +121,7 @@ impl RoleListGenerator {
                     .flat_map(|role| role.role_list_generation_criteria())
             )
             .find_map(|criterion| {
-                let result = (criterion.evaluate)(node, &self.settings);
+                let result = (criterion.evaluate)(node, &self.setup);
                 if let GenerationCriterionResult::Unmet(neighbors) = result {
                     Some(neighbors)
                 } else {

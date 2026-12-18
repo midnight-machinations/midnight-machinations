@@ -163,7 +163,7 @@ test('chat list hides empty phases during search and restores them when cleared'
         filterChatMessages: exportsFilter.filterChatMessages,
         ChatElement: function ChatElement() {}, Virtuoso: function Virtuoso() {},
         ROLE_LIST_KEYWORD_DATA: {},
-        roleListsOf: setups => setups.map(setup => setup.roleList),
+        roleListsInSetup: setups => setups.map(setup => setup.roleList),
     };
     vm.createContext(context);
     vm.runInContext(ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.React } }).outputText, context);

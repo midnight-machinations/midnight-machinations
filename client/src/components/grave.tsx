@@ -1,4 +1,4 @@
-import { roleLists } from "../game/setups";
+import { roleListsInSetup } from "../game/setups";
 
 import { replaceMentions } from "..";
 import { Grave, GraveInformation, translateGraveDeathCauses } from "../game/graveState";
@@ -34,7 +34,7 @@ export default function GraveComponent(props: Readonly<{
     const playerNames = props.playerNames ?? gamePlayerNames;
 
     const gameRoleLists = useLobbyOrGameState(
-        gameState => roleLists(gameState.setups),
+        gameState => roleListsInSetup(gameState.setups),
         ["setups"]
     )!
 

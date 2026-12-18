@@ -101,8 +101,8 @@ impl RoleStateTrait for Reeducator {
 }
 
 pub const ENSURE_ONE_FEWER_SYNDICATE_PER_REEDUCATOR: GenerationCriterion = GenerationCriterion {
-    evaluate: |node: &PartialOutlineListAssignmentNode, settings: &Settings| {
-        let enabled_roles = &settings.enabled_roles;
+    evaluate: |node: &PartialOutlineListAssignmentNode, setup: &Setup| {
+        let enabled_roles = &setup.enabled_roles;
         let syndicate_roles = RoleSet::Mafia.get_roles().intersection(enabled_roles);
         let town_common_roles = RoleSet::TownCommon.get_roles().intersection(enabled_roles);
 

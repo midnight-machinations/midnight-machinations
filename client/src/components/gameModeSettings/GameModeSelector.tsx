@@ -5,7 +5,7 @@ import { CopyButton, PasteButton } from "../../components/ClipboardButtons";
 import Icon from "../Icon";
 import { Button } from "../Button";
 import { GameModeSetupsContext } from "./GameModesEditor";
-import { outlineCount } from "../../game/setups";
+import { setupOutlineCount } from "../../game/setups";
 import translate from "../../game/lang";
 import "./gameModeSelector.css"
 import parseFromJson, { getLatestFormat } from "./gameMode/migrations";
@@ -62,7 +62,7 @@ function GameModeSelectorPanel(props: Readonly<{
     const [gameModeNameField, setGameModeNameField] = useState<string>("");
     const [gameModeLocation, setGameModeLocation] = useState<GameModeLocation | null>(null);
     const {setups} = useContext(GameModeSetupsContext);
-    const players = outlineCount(setups);
+    const players = setupOutlineCount(setups);
     const anchorController = useContext(AnchorControllerContext)!;
 
     const validateName = (name: string) => {

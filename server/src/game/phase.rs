@@ -111,7 +111,7 @@ impl PhaseStateMachine {
     }
 
     pub fn get_phase_time_length(game: &Game, phase: PhaseType) -> Option<Duration> {
-        let mut time = game.settings.phase_times.get_time_for(phase);
+        let mut time = game.setup().phase_times.get_time_for(phase);
         //if there are less than 3 players alive then the game is sped up by 2x
         if PlayerReference::all_players(game).filter(|p|p.alive(game)).count() <= 3{
             time = time.map(|o|o.div(2));

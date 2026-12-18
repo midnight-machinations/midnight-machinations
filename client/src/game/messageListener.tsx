@@ -8,7 +8,7 @@ import { ToClientPacket } from "./packet";
 import { GameClient, PlayerIndex, Tag } from "./gameState.d";
 import { Role } from "./roleState.d";
 import translate from "./lang";
-import { roleLists, setupFromPacket } from "./setups";
+import { roleListsInSetup } from "./setups";
 import { computePlayerKeywordData, computePlayerKeywordDataForLobby, computeRoleListKeywordData } from "../components/StyledText";
 import { deleteReconnectData, loadSettingsParsed, saveReconnectData } from "./localStorage";
 import { WikiArticleLink } from "../components/WikiArticleLink";
@@ -235,7 +235,7 @@ export default function messageListener(packet: ToClientPacket){
                 );
                 // Recompute keyword data, since role list entries are keywords.
                 const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)
-                computeRoleListKeywordData(names, roleLists(GAME_MANAGER.state.setups));
+                computeRoleListKeywordData(names, roleListsInSetup(GAME_MANAGER.state.setups));
             }
         break;
         case "hostData":
@@ -307,19 +307,19 @@ export default function messageListener(packet: ToClientPacket){
                 // Recompute keyword data, since player names are keywords.
                 computePlayerKeywordData(GAME_MANAGER.state.players);
                 // Recompute keyword data, since role list entries are keywords.
-                computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), roleLists(GAME_MANAGER.state.setups));
+                computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), roleListsInSetup(GAME_MANAGER.state.setups));
             }
         break;
         case "setups":
             if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game") {
-                GAME_MANAGER.state.setups = packet.setups.map(setupFromPacket);
+                GAME_MANAGER.state.setups = packet.setups;
 
                 // Recompute keyword data, since role list entries are keywords.
                 if(GAME_MANAGER.state.stateType === "game") {
-                    computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), roleLists(GAME_MANAGER.state.setups));
+                    computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), roleListsInSetup(GAME_MANAGER.state.setups));
                 } else {
                     const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)
-                    computeRoleListKeywordData(names, roleLists(GAME_MANAGER.state.setups));
+                    computeRoleListKeywordData(names, roleListsInSetup(GAME_MANAGER.state.setups));
                 }
             }
         break;
@@ -332,7 +332,6 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.phaseState = packet.phase;
                 GAME_MANAGER.state.dayNumber = packet.dayNumber;
-                GAME_MANAGER.state.longestTimeLeftMsThisPhase = null;
         
                 if(packet.phase.type === "briefing" && GAME_MANAGER.state.clientState.type === "player"){
                     const role = GAME_MANAGER.state.clientState.myRole;
@@ -344,13 +343,7 @@ export default function messageListener(packet: ToClientPacket){
         break;
         case "phaseTimeLeft":
             if(GAME_MANAGER.state.stateType === "game")
-            {
                 GAME_MANAGER.state.timeLeftMs = packet.secondsLeft!==null?(packet.secondsLeft * 1000):null;
-                const timeLeftMs = GAME_MANAGER.state.timeLeftMs;
-                if (timeLeftMs !== null && (GAME_MANAGER.state.longestTimeLeftMsThisPhase === null || GAME_MANAGER.state.longestTimeLeftMsThisPhase < timeLeftMs)) {
-                    GAME_MANAGER.state.longestTimeLeftMsThisPhase = timeLeftMs;
-                }
-            }
         break;
         case "gamePaused":
             if(GAME_MANAGER.state.stateType === "game"){
