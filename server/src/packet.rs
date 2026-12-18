@@ -104,7 +104,7 @@ pub enum ToClientPacket{
     #[serde(rename_all = "camelCase")]
     Phase{phase: PhaseState, day_number: u8},
     #[serde(rename_all = "camelCase")]
-    PhaseTimeLeft{seconds_left: Option<u16>},
+    PhaseTimeLeft{seconds_left: Option<u16>, phase_length_seconds: Option<u16>},
     /// Whether the host has paused the game. While paused the phase timer is frozen.
     #[serde(rename_all = "camelCase")]
     GamePaused{paused: bool, allow_speech: bool},

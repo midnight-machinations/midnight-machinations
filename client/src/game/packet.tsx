@@ -104,7 +104,8 @@ export type ToClientPacket = {
     dayNumber: number, 
 } | {
     type: "phaseTimeLeft",
-    secondsLeft: number | null
+    secondsLeft: number | null,
+    phaseLengthSeconds: number | null
 } | {
     type: "gamePaused",
     paused: boolean,

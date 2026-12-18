@@ -52,23 +52,17 @@ function Timer(): ReactElement {
         gameState => gameState.timeLeftMs,
         ["phaseTimeLeft", "tick"]
     )!
-    const phaseState = useGameState(
-        gameState => gameState.phaseState,
-        ["phase"]
-    )!
+    const phaseLengthMs = useGameState(
+        gameState => gameState.phaseLengthMs,
+        ["phaseTimeLeft"]
+    ) ?? null;
     const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
-
-    // The server sends the time left when a phase starts, so the most time left seen this phase is its length.
-    const [phaseLength, setPhaseLength] = useState({ phaseState, ms: timeLeftMs ?? 0 });
-    if (phaseLength.phaseState !== phaseState || phaseLength.ms < (timeLeftMs ?? 0)) {
-        setPhaseLength({ phaseState, ms: timeLeftMs ?? 0 });
-    }
 
     const timerStyle = {
         height: "100%",
         // A grey bar shows the timer is frozen while the host has paused the game.
         backgroundColor: paused ? 'gray' : 'red',
-        width: `${phaseLength.ms > 0 ? (timeLeftMs ?? 0) / phaseLength.ms * 100 : 0}%`,
+        width: `${phaseLengthMs ? Math.min(100, (timeLeftMs ?? 0) / phaseLengthMs * 100) : 0}%`,
         margin: '0 auto', // Center the timer horizontally
     };
 

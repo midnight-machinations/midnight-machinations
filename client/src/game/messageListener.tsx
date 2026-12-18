@@ -342,8 +342,10 @@ export default function messageListener(packet: ToClientPacket){
             }
         break;
         case "phaseTimeLeft":
-            if(GAME_MANAGER.state.stateType === "game")
+            if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.timeLeftMs = packet.secondsLeft!==null?(packet.secondsLeft * 1000):null;
+                GAME_MANAGER.state.phaseLengthMs = packet.phaseLengthSeconds!==null?(packet.phaseLengthSeconds * 1000):null;
+            }
         break;
         case "gamePaused":
             if(GAME_MANAGER.state.stateType === "game"){

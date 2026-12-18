@@ -315,9 +315,10 @@ impl Game {
 
     /// The packet that tells clients how much time is left in the current phase.
     pub fn phase_time_left_packet(&self) -> ToClientPacket {
+        let as_seconds = |duration: std::time::Duration| duration.as_secs().try_into().expect("Phase time should be below 18 hours");
         ToClientPacket::PhaseTimeLeft {
-            seconds_left: self.phase_time_remaining()
-                .map(|o|o.as_secs().try_into().expect("Phase time should be below 18 hours"))
+            seconds_left: self.phase_time_remaining().map(as_seconds),
+            phase_length_seconds: self.phase_machine.phase_length.map(as_seconds),
         }
     }
 

@@ -50,6 +50,7 @@ export function createGameState(): GameState {
         
         phaseState: {type:"briefing"},
         timeLeftMs: 0,
+        phaseLengthMs: null,
         dayNumber: 1,
 
 

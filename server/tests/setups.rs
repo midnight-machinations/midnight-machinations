@@ -20,6 +20,7 @@ use serde_json::json;
 use vec1::{vec1, Vec1};
 use tokio::sync::mpsc::UnboundedReceiver;
 pub use mafia_server::game::phase::PhaseType::{self, *};
+use mafia_server::game::phase::PhaseStateMachine;
 
 fn outline(json: serde_json::Value) -> RoleOutline {
     serde_json::from_value(json).unwrap()
@@ -397,4 +398,34 @@ fn intern_is_only_offered_roles_enabled_in_the_games_setup() {
     assert_ne!(intern_selection(&game), Some(vec![Role::Lookout]));
     intern.send_ability_input_role_typical(vec![Role::Detective]);
     assert_eq!(intern_selection(&game), Some(vec![Role::Detective]));
+}
+
+fn phase_time_left(game: &Game) -> (Option<u16>, Option<u16>) {
+    match game.phase_time_left_packet() {
+        ToClientPacket::PhaseTimeLeft { seconds_left, phase_length_seconds } => (seconds_left, phase_length_seconds),
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn phase_time_left_carries_the_chosen_setups_phase_length() {
+    let mut lobby = TestLobby::new(5);
+    let host = lobby.host();
+    let roles = ["doctor", "villager", "villager", "villager", "mafioso"];
+    let mut chosen = setup(1, &roles);
+    chosen.phase_times.briefing = 40;
+    chosen.phase_times.obituary = 30;
+    lobby.send(host, ToServerPacket::SetSetups { setups: vec1![setup(0, &roles), chosen] });
+
+    let LobbyClientMessageResult::StartGame(mut game) = lobby.send(host, ToServerPacket::StartGame) else {
+        panic!("the game didn't start");
+    };
+    assert_eq!(phase_time_left(&game), (Some(40), Some(40)));
+
+    // Mid-phase, as a rejoining player gets it: the length stays the whole phase
+    let _ = game.tick(std::time::Duration::from_secs(15));
+    assert_eq!(phase_time_left(&game), (Some(25), Some(40)));
+
+    PhaseStateMachine::next_phase(&mut game, None);
+    assert_eq!(phase_time_left(&game), (Some(30), Some(30)));
 }

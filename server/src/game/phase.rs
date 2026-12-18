@@ -72,6 +72,7 @@ impl Ord for PhaseState{
 
 pub struct PhaseStateMachine {
     pub time_remaining: Option<Duration>,
+    pub phase_length: Option<Duration>,
     pub current_state: PhaseState,
     pub day_number: u8, // Hopefully nobody is having more than 256 days anyway
 }
@@ -80,8 +81,10 @@ impl PhaseStateMachine {
     pub fn new(times: PhaseTimeSettings) -> Self {
         let current_state = PhaseState::Briefing;
 
+        let phase_length = times.get_time_for(current_state.phase());
         Self {
-            time_remaining: times.get_time_for(current_state.phase()),
+            time_remaining: phase_length,
+            phase_length,
             day_number: 1,
             current_state,
         }
@@ -104,7 +107,8 @@ impl PhaseStateMachine {
         }
 
         game.phase_machine.current_state = new_phase;
-        game.phase_machine.time_remaining = PhaseStateMachine::get_phase_time_length(game, game.current_phase().phase());
+        game.phase_machine.phase_length = PhaseStateMachine::get_phase_time_length(game, game.current_phase().phase());
+        game.phase_machine.time_remaining = game.phase_machine.phase_length;
 
         PhaseState::start(game);
         OnPhaseStart::new(game.current_phase().clone()).as_invokable().invoke(game);
