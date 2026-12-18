@@ -324,3 +324,77 @@ fn setups_have_the_same_shape_as_the_clients_game_modes() {
     let back: Setup = serde_json::from_value(json).unwrap();
     assert!(back.modifiers.is_enabled(ModifierID::Confessionals));
 }
+
+/// The game keeps its own setup, minus `roles`, and gets a second setup that enables them.
+fn enable_only_in_another_setup(game: &mut Game, roles: &[Role]) {
+    let mut own_setup = game.setup().clone();
+    for role in roles {
+        own_setup.enabled_roles.remove(role);
+    }
+    let mut other_setup = own_setup.clone();
+    for role in roles {
+        other_setup.enabled_roles.insert(*role);
+    }
+    game.settings.setups = vec1![own_setup, other_setup];
+    game.chosen_setup = 0;
+}
+
+#[test]
+fn wildcard_can_pick_but_not_become_a_role_enabled_only_in_another_setup() {
+    kit::scenario!(game in Discussion 2 where
+        wildcard: Wildcard,
+        _godfather: Godfather,
+        _villager: Villager
+    );
+    enable_only_in_another_setup(&mut game, &[Role::Framer]);
+
+    wildcard.send_ability_input_role_typical(vec![Role::Framer]);
+
+    assert_eq!(wildcard.role(), Role::Wildcard);
+    assert!(wildcard.get_messages().contains(&ChatMessageVariant::WildcardConvertFailed { role: Role::Framer }));
+}
+
+#[test]
+fn tailor_can_pick_but_not_convert_to_a_role_enabled_only_in_another_setup() {
+    kit::scenario!(game in Night 1 where
+        tailor: Tailor,
+        townie: Detective,
+        _godfather: Godfather
+    );
+    enable_only_in_another_setup(&mut game, &[Role::Lookout]);
+
+    tailor.send_ability_input_player_list_typical(townie);
+    tailor.send_ability_input(ControllerInput::new(
+        ControllerID::role(tailor.player_ref(), Role::Tailor, 1),
+        RoleListSelection(vec![Role::Lookout]),
+    ));
+    let selection = ControllerID::role(tailor.player_ref(), Role::Tailor, 1).get_role_list_selection(&game);
+    assert_eq!(selection.map(|selection| selection.0.clone()), Some(vec![Role::Lookout]));
+
+    game.skip_to(Obituary, 2);
+
+    assert_eq!(townie.role(), Role::Detective);
+}
+
+#[test]
+fn intern_is_only_offered_roles_enabled_in_the_games_setup() {
+    kit::scenario!(game in Night 1 where
+        intern: Intern,
+        _detective: Detective,
+        _godfather: Godfather
+    );
+    let town_common_except_detective: Vec<Role> = RoleSet::TownCommon.get_roles().into_iter()
+        .filter(|role| *role != Role::Detective)
+        .collect();
+    enable_only_in_another_setup(&mut game, &town_common_except_detective);
+    game.skip_to(Night, 2);
+
+    let intern_selection = |game: &kit::game::TestGame| ControllerID::role(intern.player_ref(), Role::Intern, 0)
+        .get_role_list_selection(game)
+        .map(|selection| selection.0.clone());
+
+    intern.send_ability_input_role_typical(vec![Role::Lookout]);
+    assert_ne!(intern_selection(&game), Some(vec![Role::Lookout]));
+    intern.send_ability_input_role_typical(vec![Role::Detective]);
+    assert_eq!(intern_selection(&game), Some(vec![Role::Detective]));
+}

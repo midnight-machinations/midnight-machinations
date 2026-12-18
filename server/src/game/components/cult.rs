@@ -12,7 +12,7 @@ impl Cult {
     /// A random cult role, chosen from the enabled cult roles that the fewest players (living or dead) have.
     pub fn random_cult_role(game: &mut Game) -> Role {
         let enabled: Vec<Role> = RoleSet::Cult.get_roles().into_iter()
-            .filter(|r| game.settings.role_enabled_in_any_setup(r))
+            .filter(|r| game.role_enabled(r))
             .collect();
         let candidates: Vec<Role> = if enabled.is_empty() {
             RoleSet::Cult.get_roles().into_iter().collect()

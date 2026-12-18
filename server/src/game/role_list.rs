@@ -326,9 +326,8 @@ impl RoleSet{
 
 
 
-/// Enabled in any setup, so it can't reveal which setup the game got
 pub fn role_enabled_and_not_taken(role: Role, game: &Game, taken_roles: &[Role]) -> bool {
-    if !game.settings.role_enabled_in_any_setup(&role) {
+    if !game.role_enabled(&role) {
         return false;
     }
 

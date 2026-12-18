@@ -74,7 +74,7 @@ impl RoleStateTrait for Lich {
                 let Some(&role) = ControllerID::role(actor_ref, Role::Lich, Self::TAILOR_ID_ROLE.cast_unsigned()).get_role_list_selection_first(game) else {return};
             
                 let role_state = role.new_state(game);
-                if RoleSet::TownCommon.contains(target.role(game)) {
+                if RoleSet::TownCommon.contains(target.role(game)) && game.role_enabled(&role) {
                     target.set_night_convert_role_to(midnight_variables, Some(role_state));
                 }
             },

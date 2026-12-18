@@ -49,7 +49,7 @@ impl RoleStateTrait for Maverick {
 impl Maverick{
     fn get_available_roles(game: &Game) -> VecSet<Role> {
         RoleSet::MafiaSupport.get_roles().into_iter()
-            .filter(|role|game.settings.role_enabled_in_any_setup(role))
+            .filter(|role|game.role_enabled(role))
             .filter(|r|!matches!(r, Role::Reeducator))
             .collect::<VecSet<Role>>()
     }

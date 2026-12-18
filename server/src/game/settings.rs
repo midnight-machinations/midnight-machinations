@@ -78,11 +78,12 @@ impl Settings {
             setup.role_list.0.resize(outline_count, RoleOutline::default());
         }
     }
-    /// Players don't know which setup the game got, so anything they can see should use this, not the chosen setup's enabled roles.
+    /// Players don't know which setup the game got, so lists they pick from use this.
+    /// Becoming a role still needs it enabled in the chosen setup: see `Game::role_enabled`.
     pub fn role_enabled_in_any_setup(&self, role: &Role) -> bool {
         self.setups.iter().any(|setup| setup.enabled_roles.contains(role))
     }
-    /// Players don't know which setup the game got, so anything they can see should use this, not the chosen setup's enabled roles.
+    /// See [`Settings::role_enabled_in_any_setup`].
     pub fn roles_enabled_in_any_setup(&self) -> VecSet<Role> {
         self.setups.iter().flat_map(|setup| setup.enabled_roles.iter().copied()).collect()
     }
