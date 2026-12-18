@@ -13,7 +13,7 @@ function load(file, requireMock) {
     return exports;
 }
 
-const { outlineLabel, setupChance, setupLetter, translateOutlineIndex } = load('game/setups.ts', name => {
+const { openTabsAfterRemovingSetup, outlineLabel, setupChance, setupLetter, translateOutlineIndex } = load('game/setups.ts', name => {
     if (name === './gameState') return { defaultPhaseTimes: () => ({}) };
     if (name === './roleListState.d') return { translateRoleOutline: outline => outline[0].role };
     throw new Error(name);
@@ -66,4 +66,14 @@ test('old game mode data becomes a setup with weight 1', () => {
         modifierSettings: [['deadCanChat', { type: 'deadCanChat' }]],
     };
     assert.deepEqual(JSON.parse(JSON.stringify(gameModeSettingsBeforeSetupsToOnlySetup(data))), { weight: 1, ...data });
+});
+
+test('removing a setup keeps the other open tabs on the same setups', () => {
+    // A and C open, A removed: C is now at index 1
+    assert.deepEqual(openTabsAfterRemovingSetup([0, 2], 0), [1]);
+    // B and C open, B removed: C is now at index 1
+    assert.deepEqual(openTabsAfterRemovingSetup([1, 2], 1), [1]);
+    // A open, C removed: A stays
+    assert.deepEqual(openTabsAfterRemovingSetup([0], 2), [0]);
+    assert.deepEqual(openTabsAfterRemovingSetup([1], 1), []);
 });

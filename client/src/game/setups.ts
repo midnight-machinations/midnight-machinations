@@ -43,6 +43,12 @@ export function newSetupCopyingLast(setups: Setup[]): Setup {
     return last === undefined ? defaultSetup() : { ...structuredClone(last), weight: 1 };
 }
 
+export function openTabsAfterRemovingSetup(openTabs: number[], removedSetup: number): number[] {
+    return openTabs
+        .filter(index => index !== removedSetup)
+        .map(index => index > removedSetup ? index - 1 : index);
+}
+
 export function roleListsInSetup(setups: Setup[]): RoleList[] {
     return setups.map(setup => setup.roleList);
 }

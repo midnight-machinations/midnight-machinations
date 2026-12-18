@@ -2,10 +2,10 @@ import { ReactElement, ReactNode, useEffect, useState } from "react";
 import { Button } from "../Button";
 import Icon from "../Icon";
 import translate from "../../game/lang";
-import { Setup, setupChance, setupLetter } from "../../game/setups";
+import { Setup, openTabsAfterRemovingSetup, setupChance, setupLetter } from "../../game/setups";
 import "./setupTabs.css";
 
-function useOpenSetupTabs(setupCount: number, maxOpen: number): [number[], (index: number) => void, (index: number) => void] {
+function useOpenSetupTabs(setupCount: number, maxOpen: number): [number[], (index: number) => void, (index: number) => void, (index: number) => void] {
     const [chosenTabs, setChosenTabs] = useState<number[]>([0]);
 
     const max = Math.max(1, maxOpen);
@@ -21,7 +21,9 @@ function useOpenSetupTabs(setupCount: number, maxOpen: number): [number[], (inde
         else if (openTabs.length > 1) setChosenTabs(openTabs.filter(tab => tab !== index));
     };
 
-    return [openTabs, toggleTab, openTab];
+    const closeRemovedSetupTab = (index: number) => setChosenTabs(openTabsAfterRemovingSetup(openTabs, index));
+
+    return [openTabs, toggleTab, openTab, closeRemovedSetupTab];
 }
 
 export default function SetupTabs(props: Readonly<{
@@ -34,7 +36,7 @@ export default function SetupTabs(props: Readonly<{
     onRemoveSetup?: (index: number) => void,
     onSetWeight?: (index: number, weight: number) => void,
 }>): ReactElement {
-    const [openTabs, toggleTab, openTab] = useOpenSetupTabs(props.setups.length, props.maxOpen);
+    const [openTabs, toggleTab, openTab, closeRemovedSetupTab] = useOpenSetupTabs(props.setups.length, props.maxOpen);
     const canEdit = props.disabled !== true;
     const showTabBar = !(props.hideTabsForSingleSetup && props.setups.length <= 1 && !(canEdit && props.onAddSetup));
 
@@ -83,7 +85,10 @@ export default function SetupTabs(props: Readonly<{
                     </label>}
                     {canEdit && props.onRemoveSetup && props.setups.length > 1 && <Button
                         className="flush"
-                        onClick={() => props.onRemoveSetup!(index)}
+                        onClick={() => {
+                            props.onRemoveSetup!(index);
+                            closeRemovedSetupTab(index);
+                        }}
                         aria-label={translate("menu.gameMode.setup.remove")}
                     >
                         <Icon>delete</Icon>
