@@ -96,7 +96,6 @@ pub struct Game {
     room_name: String,
     pub(crate) clients: VecMap<RoomClientID, GameClient>,
     pub settings : Settings,
-    /// Clients are never told which setup this is.
     pub chosen_setup: SetupIndex,
 
     pub spectators: Vec<Spectator>,
@@ -287,8 +286,6 @@ impl Game {
     pub fn setup(&self) -> &Setup {
         self.settings.setup(self.chosen_setup).unwrap_or(self.settings.setups.first())
     }
-    /// Enabled in the chosen setup. A player can only become a role that's enabled here.
-    /// Lists players pick from use [`Settings::role_enabled_in_any_setup`] instead, so they don't give the setup away.
     pub fn role_enabled(&self, role: &role::Role) -> bool {
         self.setup().enabled_roles.contains(role)
     }

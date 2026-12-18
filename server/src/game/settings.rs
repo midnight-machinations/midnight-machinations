@@ -11,7 +11,6 @@ use super::{phase::PhaseType, role::Role, role_list::{RoleList, RoleOutline}};
 
 pub type SetupIndex = u8;
 
-/// Every setup needs a `SetupIndex`.
 pub const MAX_SETUPS: usize = SetupIndex::MAX as usize + 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -78,12 +77,9 @@ impl Settings {
             setup.role_list.0.resize(outline_count, RoleOutline::default());
         }
     }
-    /// Players don't know which setup the game got, so lists they pick from use this.
-    /// Becoming a role still needs it enabled in the chosen setup: see `Game::role_enabled`.
     pub fn role_enabled_in_any_setup(&self, role: &Role) -> bool {
         self.setups.iter().any(|setup| setup.enabled_roles.contains(role))
     }
-    /// See [`Settings::role_enabled_in_any_setup`].
     pub fn roles_enabled_in_any_setup(&self) -> VecSet<Role> {
         self.setups.iter().flat_map(|setup| setup.enabled_roles.iter().copied()).collect()
     }
