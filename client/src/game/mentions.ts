@@ -1,6 +1,6 @@
 import { UnsafeString } from "./gameState.d";
 import { RoleList, RoleOutline, translateRoleOutline } from "./roleListState.d";
-import { outlineLabel, setupLetter } from "./setups";
+import { outlineCountOf, outlineLabel, setupLetter } from "./setups";
 
 export function find(text: string): RegExp {
     // Detect if iOS <= 16.3
@@ -36,7 +36,7 @@ export function replaceMentions(rawText: UnsafeString, playerNames: UnsafeString
         if (outline === undefined) return null;
         return `${outlineLabel(setupCount, setupIndex, outlineIndex)}: ${translateRoleOutline(outline, playerNames)}`;
     };
-    const outlineCount = Math.max(0, ...roleLists.map(roleList => roleList.length));
+    const outlineCount = outlineCountOf(roleLists);
 
     // Reversed so @o12 is replaced before @o1
     for (const outlineIndex of [...Array(outlineCount).keys()].reverse()) {

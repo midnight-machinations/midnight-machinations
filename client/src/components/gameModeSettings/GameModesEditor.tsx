@@ -7,21 +7,13 @@ import PhaseTimesSelector from "./PhaseTimeSelector";
 import EnabledRoleSelector from "./EnabledRoleSelector";
 import { Role } from "../../game/roleState.d";
 import "./selectorSection.css";
-import { defaultPhaseTimes } from "../../game/gameState";
 import { GameModeSelector } from "./GameModeSelector";
 import { Setup, ShareableGameMode } from "./gameMode";
 import { ModifiersSelector } from "./ModifiersSelector";
-import { ListMapData } from "../../ListMap";
-import { ModifierID, ModifierState } from "../../game/modifiers";
 import SetupTabs from "./SetupTabs";
 import { defaultSetup, newSetupCopyingLast, setupOutlineCount, resizedByRoleListSetups } from "../../game/setups";
 
-const SetupContext = createContext({
-    roleList: [] as RoleList,
-    phaseTimes: defaultPhaseTimes(),
-    enabledRoles: [] as Role[],
-    modifierSettings: [] as ListMapData<ModifierID, ModifierState>
-});
+const SetupContext = createContext<Setup>(defaultSetup());
 export {SetupContext};
 
 export const GameModeSetupsContext = createContext({
@@ -120,14 +112,7 @@ function EditorSetup(props: Readonly<{
         updateSetup(setup => ({ ...setup, enabledRoles: setup.enabledRoles.filter(role => !roles.includes(role)) }));
     };
 
-    const contextValue = useMemo(() => ({
-        roleList: setup.roleList,
-        phaseTimes: setup.phaseTimes,
-        enabledRoles: setup.enabledRoles,
-        modifierSettings: setup.modifierSettings
-    }), [setup]);
-
-    return <SetupContext.Provider value={contextValue}>
+    return <SetupContext.Provider value={setup}>
         <PhaseTimesSelector 
             onChange={phaseTimes => updateSetup(setup => ({ ...setup, phaseTimes }))}
         />

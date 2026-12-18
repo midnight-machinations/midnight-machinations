@@ -826,7 +826,7 @@ export function translateChatMessage(
                 encodeString(playerNames[message.player])
             );
         case "auditorResult":
-            return encodeString(replaceMentions(translateAuditorResult(message.outlineIndex, message.result, roleLists.length), playerNames, roleLists));
+            return encodeString(replaceMentions(translateAuditorResult(message.outlineIndex, message.result), playerNames, roleLists));
         case "trapState":
             return translate("chatMessage.trapState."+message.state.type);
         case "trapStateEndOfNight":
@@ -1343,17 +1343,24 @@ function translateGameOverConclusions(conclusions: Conclusion[]): string {
 }
 
 
-export function translateAuditorResult(outlineIndex: number, result: AuditorResult, setupCount: number): string {
-    const translateRoles = (roles: Role[]) => roles.map(role => translate("role."+role+".name")).join(", ");
+function translateRoleNames(roles: Role[], separator: string): string {
+    return roles.map(role => translate("role."+role+".name")).join(separator);
+}
 
-    if (setupCount <= 1 && result.length <= 1) {
-        return translate("chatMessage.auditorResult", outlineIndex + 1, translateRoles(result[0] ?? []));
+export function translateAuditorResult(outlineIndex: number, result: AuditorResult): string {
+    if (result.length <= 1) {
+        return translate("chatMessage.auditorResult", outlineIndex + 1, translateRoleNames(result[0] ?? [], ", "));
     }
 
     return [
         translate("chatMessage.auditorResult.setups", outlineIndex + 1),
         ...result.map((roles, setupIndex) =>
-            translate("chatMessage.auditorResult.setup", setupLetter(setupIndex) + (outlineIndex + 1), translateRoles(roles))
+            translate("chatMessage.auditorResult.setup", setupLetter(setupIndex) + (outlineIndex + 1), translateRoleNames(roles, ", "))
         )
     ].join("\n");
+}
+
+export function translateAuditorButtonResult(result: AuditorResult): string {
+    if (result.length <= 1) return translateRoleNames(result[0] ?? [], " ");
+    return result.map((roles, setupIndex) => `${setupLetter(setupIndex)}: ${translateRoleNames(roles, " ")}`).join("\n");
 }

@@ -1,11 +1,11 @@
 import { ReactElement } from "react"
 import React from "react"
 import "./twoRoleOutlineOptionSelectionMenu.css"
-import { Role } from "../../../../../game/roleState.d"
 import { RoleList } from "../../../../../game/roleListState.d"
-import { roleListsInSetup, setupLetter, translateOutlineIndex } from "../../../../../game/setups"
+import { outlineCountOf, roleListsInSetup, translateOutlineIndex } from "../../../../../game/setups"
 import type { AuditorResult } from "../RoleSpecificMenus/AuditorMenu"
 import StyledText from "../../../../../components/StyledText"
+import { translateAuditorButtonResult } from "../../../../../components/ChatMessage"
 import translate from "../../../../../game/lang"
 import { useGameState, usePlayerNames } from "../../../../../components/useHooks"
 import { Button } from "../../../../../components/Button"
@@ -30,7 +30,7 @@ export default function TwoRoleOutlineOptionSelectionMenu(props: {
         (gameState)=>roleListsInSetup(gameState.setups),
         ["setups"]
     )!;
-    const outlineCount = Math.max(0, ...roleLists.map(roleList => roleList.length));
+    const outlineCount = outlineCountOf(roleLists);
 
     const playerNames = usePlayerNames();
 
@@ -146,8 +146,3 @@ function ChooseButtons(props: Readonly<{
     }</>
 }
 
-function translateAuditorButtonResult(result: AuditorResult): string {
-    const translateRoles = (roles: Role[]) => roles.map(role => translate("role."+role+".name")).join(" ");
-    if (result.length <= 1) return translateRoles(result[0] ?? []);
-    return result.map((roles, setupIndex) => `${setupLetter(setupIndex)}: ${translateRoles(roles)}`).join("\n");
-}

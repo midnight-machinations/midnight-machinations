@@ -164,14 +164,8 @@ function LobbySetupSettings(props: Readonly<{
         GAME_MANAGER.sendSetRoleListPacket(setupIndex, combinedRoleList);
     };
 
-    const context = useMemo(() => ({
-        roleList: setup.roleList,
-        enabledRoles: setup.enabledRoles,
-        phaseTimes: setup.phaseTimes,
-        modifierSettings: setup.modifierSettings
-    }), [setup]);
 
-    return <SetupContext.Provider value={context}>
+    return <SetupContext.Provider value={setup}>
         <div className="lobby-settings">
             <PhaseTimesSelector 
                 disabled={!props.isHost}
