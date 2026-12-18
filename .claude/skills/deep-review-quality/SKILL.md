@@ -36,6 +36,7 @@ Only propose this when the change is local; record larger type refactors as foll
 ## 4. Maintainability and debt
 
 - Names that don't say what the thing is, or say something else; misleading comments; dead code, commented-out code, leftover debug logging.
+- New comments that break the "Comments" rules in `AGENTS.md`: ones a rename, a smaller function, or a type or test could replace, or that restate the code or narrate the change.
 - Functions doing several unrelated things; deep nesting where an early return reads better.
 - TODOs and hacks added without an issue or explanation.
 - Magic numbers that encode a game rule without a name.
