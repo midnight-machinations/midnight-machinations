@@ -53,12 +53,12 @@ export function roleListsInSetup(setups: Setup[]): RoleList[] {
     return setups.map(setup => setup.roleList);
 }
 
-export function outlineCountOf(roleLists: RoleList[]): number {
+export function highestOutlineCountOfRoleLists(roleLists: RoleList[]): number {
     return Math.max(0, ...roleLists.map(roleList => roleList.length));
 }
 
 export function setupOutlineCount(setups: Setup[]): number {
-    return outlineCountOf(roleListsInSetup(setups));
+    return highestOutlineCountOfRoleLists(roleListsInSetup(setups));
 }
 
 export function rolesEnabledInAnySetup(setups: Setup[]): Role[] {

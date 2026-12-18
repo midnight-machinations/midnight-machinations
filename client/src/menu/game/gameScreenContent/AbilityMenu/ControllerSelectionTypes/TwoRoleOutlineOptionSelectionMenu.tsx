@@ -2,7 +2,7 @@ import { ReactElement } from "react"
 import React from "react"
 import "./twoRoleOutlineOptionSelectionMenu.css"
 import { RoleList } from "../../../../../game/roleListState.d"
-import { outlineCountOf, roleListsInSetup, translateOutlineIndex } from "../../../../../game/setups"
+import { highestOutlineCountOfRoleLists, roleListsInSetup, translateOutlineIndex } from "../../../../../game/setups"
 import type { AuditorResult } from "../RoleSpecificMenus/AuditorMenu"
 import StyledText from "../../../../../components/StyledText"
 import { translateAuditorButtonResult } from "../../../../../components/ChatMessage"
@@ -30,7 +30,7 @@ export default function TwoRoleOutlineOptionSelectionMenu(props: {
         (gameState)=>roleListsInSetup(gameState.setups),
         ["setups"]
     )!;
-    const outlineCount = outlineCountOf(roleLists);
+    const outlineCount = highestOutlineCountOfRoleLists(roleLists);
 
     const playerNames = usePlayerNames();
 
