@@ -47,7 +47,7 @@ New code should have almost no comments. Before writing one, try these in order,
 
 1. **Rename.** If a comment explains what a variable, function, or block is, give it a name that says so.
 2. **Simplify.** If code needs a comment to be followed, it is too complex. Split it into smaller, well-named functions or remove the cleverness.
-3. **Enforce the invariant.** If a comment says "must", "never", "always", or "assumes", make the code enforce it instead: a type, an enum, a newtype, a constructor that validates, an assertion, or a test.
+3. **Enforce the invariant.** If a comment says "must", "never", "always", or "assumes", make the code enforce it instead: a type, an enum, a newtype, a constructor that validates, an assertion, or a test. On the server, never assert on data a client can send: any panic shuts down the whole server.
 4. **Leave it out.** If a developer working in this area would already know it, or it restates what the code does, don't write it.
 
 A comment is justified only for what the code cannot say: why a non-obvious choice was made (an external constraint, a browser or library bug, a game rule that looks wrong but is intended) when a reader would otherwise "fix" it. Keep such comments to one or two lines.
