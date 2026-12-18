@@ -2,7 +2,8 @@ import { roleListsInSetup, setupLetter, translateOutlineIndex } from "../game/se
 import { isModifierEnabledInEverySetup } from "../game/setups";
 import translate, { translateChecked } from "../game/lang";
 import React, { ReactElement } from "react";
-import GAME_MANAGER, { find, replaceMentions } from "..";
+import GAME_MANAGER from "..";
+import { find, replaceMentions } from "../game/mentions";
 import StyledText, { KeywordDataMap, PLAYER_SENDER_KEYWORD_DATA } from "./StyledText";
 import "./chatMessage.css"
 import { ChatGroup, Conclusion, DefensePower, InsiderGroup, PhaseState, PlayerIndex, Tag, translateConclusion, translateVisitTag, translateWinCondition, UnsafeString, Verdict, VisitTag, WinCondition } from "../game/gameState.d";

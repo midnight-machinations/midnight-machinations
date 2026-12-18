@@ -1,6 +1,6 @@
 import { roleListsInSetup } from "../game/setups";
 
-import { replaceMentions } from "..";
+import { replaceMentions } from "../game/mentions";
 import { Grave, GraveInformation, translateGraveDeathCauses } from "../game/graveState";
 import translate from "../game/lang";
 import { encodeString } from "./ChatMessage";

@@ -1,7 +1,7 @@
 import { marked } from "marked";
 import React, { ReactElement, useContext } from "react";
 import ReactDOMServer from "react-dom/server";
-import { find } from "..";
+import { find } from "../game/mentions";
 import translate, { translateChecked } from "../game/lang";
 import { Role, getMainRoleSetFromRole, roleJsonData } from "../game/roleState.d";
 import "./styledText.css";

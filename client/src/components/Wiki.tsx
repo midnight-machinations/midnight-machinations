@@ -3,7 +3,8 @@ import React, { ReactElement, useCallback, useContext, useEffect, useMemo, useRe
 import translate from "../game/lang";
 import "./wiki.css";
 import { Role, getMainRoleSetFromRole } from "../game/roleState.d";
-import GAME_MANAGER, { regEscape } from "..";
+import GAME_MANAGER from "..";
+import { regEscape } from "../game/mentions";
 import WikiArticle, { getSearchStrings, PageCollection } from "./WikiArticle";
 import { ARTICLES, WikiArticleLink, getArticleTitle, wikiPageIsEnabled } from "./WikiArticleLink";
 import StyledText from "./StyledText";
