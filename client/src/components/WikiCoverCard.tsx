@@ -1,3 +1,4 @@
+import { rolesEnabledInAnySetup, modifiersEnabledInAnySetup } from "../game/setups";
 import React, { ReactElement } from 'react';
 import translate from '../game/lang';
 import Wiki from '../components/Wiki';
@@ -11,13 +12,13 @@ export default function WikiCoverCard(props: Readonly<{
     initialWikiPage?: WikiArticleLink
 }>): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => state.enabledRoles,
-        ["enabledRoles"],
+        state => rolesEnabledInAnySetup(state.setups),
+        ["setups"],
         getAllRoles()
     )!;
     const enabledModifiers = useLobbyOrGameState(
-        state => state.modifierSettings.keys(),
-        ["modifierSettings"],
+        state => modifiersEnabledInAnySetup(state.setups),
+        ["setups"],
         MODIFIERS as any as ModifierID[]
     )!;
 

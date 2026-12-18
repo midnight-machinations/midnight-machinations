@@ -1,28 +1,34 @@
 use std::time::Duration;
 
+use rand::Rng;
 use serde::{Serialize, Deserialize};
+
+use vec1::{Vec1, vec1};
 
 use crate::{game::modifiers::{ModifierSettings}, vec_set::VecSet};
 
-use super::{phase::PhaseType, role::Role, role_list::RoleList};
+use super::{phase::PhaseType, role::Role, role_list::{RoleList, RoleOutline}};
+
+pub type SetupIndex = u8;
+
+pub const MAX_SETUPS: usize = SetupIndex::MAX as usize + 1;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Settings{
-    #[serde(default = "default_voice_enabled")]
-    pub voice_enabled: bool,
-    pub random_seed: Option<u64>,
+pub struct Setup {
+    #[serde(default = "default_weight")]
+    pub weight: u32,
     pub role_list: RoleList,
     pub phase_times: PhaseTimeSettings,
     pub enabled_roles: VecSet<Role>,
+    #[serde(rename = "modifierSettings")]
     pub modifiers: ModifierSettings,
 }
-fn default_voice_enabled() -> bool { true }
-impl Default for Settings {
+fn default_weight() -> u32 { 1 }
+impl Default for Setup {
     fn default() -> Self {
         Self {
-            voice_enabled: true,
-            random_seed: None,
+            weight: default_weight(),
             role_list: RoleList::default(),
             phase_times: PhaseTimeSettings::default(),
             enabled_roles: VecSet::default(),
@@ -30,7 +36,56 @@ impl Default for Settings {
         }
     }
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+
+#[derive(Debug, Clone)]
+pub struct Settings{
+    pub voice_enabled: bool,
+    pub random_seed: Option<u64>,
+    pub setups: Vec1<Setup>,
+}
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            voice_enabled: true,
+            random_seed: None,
+            setups: vec1![Setup::default()],
+        }
+    }
+}
+impl Settings {
+    pub fn choose_setup_by_weight(&self, rng: &mut impl Rng) -> SetupIndex {
+        let total: u64 = self.setups.iter().map(|s| u64::from(s.weight)).sum();
+        let index = if total == 0 {
+            rng.random_range(0..self.setups.len())
+        } else {
+            let mut roll = rng.random_range(0..total);
+            self.setups.iter().position(|setup| {
+                let weight = u64::from(setup.weight);
+                if roll < weight { true } else { roll = roll.saturating_sub(weight); false }
+            }).unwrap_or(0)
+        };
+        SetupIndex::try_from(index).unwrap_or(0)
+    }
+    pub fn setup(&self, index: SetupIndex) -> Option<&Setup> {
+        self.setups.get(index as usize)
+    }
+    pub fn setup_mut(&mut self, index: SetupIndex) -> Option<&mut Setup> {
+        self.setups.get_mut(index as usize)
+    }
+    pub fn set_every_role_list_length(&mut self, outline_count: usize) {
+        for setup in self.setups.iter_mut() {
+            setup.role_list.0.resize(outline_count, RoleOutline::default());
+        }
+    }
+    pub fn role_enabled_in_any_setup(&self, role: &Role) -> bool {
+        self.setups.iter().any(|setup| setup.enabled_roles.contains(role))
+    }
+    pub fn roles_enabled_in_any_setup(&self) -> VecSet<Role> {
+        self.setups.iter().flat_map(|setup| setup.enabled_roles.iter().copied()).collect()
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct PhaseTimeSettings{
     pub briefing: u16,

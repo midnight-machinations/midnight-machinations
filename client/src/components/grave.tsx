@@ -1,5 +1,6 @@
+import { roleListsInSetup } from "../game/setups";
 
-import { replaceMentions } from "..";
+import { replaceMentions } from "../game/mentions";
 import { Grave, GraveInformation, translateGraveDeathCauses } from "../game/graveState";
 import translate from "../game/lang";
 import { encodeString } from "./ChatMessage";
@@ -21,7 +22,7 @@ export function translateGraveRole(grave: Grave): string {
 export default function GraveComponent(props: Readonly<{
     grave: Grave, 
     playerNames?: UnsafeString[],
-    roleList?: RoleList,
+    roleLists?: RoleList[],
     onClick?: () => void,
     noLinks?: boolean
 }>): ReactElement {
@@ -32,24 +33,24 @@ export default function GraveComponent(props: Readonly<{
 
     const playerNames = props.playerNames ?? gamePlayerNames;
 
-    const gameRoleList = useLobbyOrGameState(
-        gameState => gameState.roleList,
-        ["roleList"]
+    const gameRoleLists = useLobbyOrGameState(
+        gameState => roleListsInSetup(gameState.setups),
+        ["setups"]
     )!
 
-    const roleList = props.roleList ?? gameRoleList;
+    const roleListsToShow = props.roleLists ?? gameRoleLists;
 
     if(props.grave.information.type === "obscured") {
         return <ObscuredGrave noLinks={props.noLinks} grave={props.grave} playerNames={playerNames}/>
     } else {
-        return <UnobscuredGrave noLinks={props.noLinks} grave={props.grave as any} playerNames={playerNames} roleList={roleList}/>;
+        return <UnobscuredGrave noLinks={props.noLinks} grave={props.grave as any} playerNames={playerNames} roleLists={roleListsToShow}/>;
     }
 }
 
 function UnobscuredGrave(props: Readonly<{
     grave: Grave & { information: GraveInformation & { type: "normal" } },
     playerNames: UnsafeString[],
-    roleList: RoleList,
+    roleLists: RoleList[],
     onClick?: () => void
     noLinks?: boolean
 }>): ReactElement {
@@ -84,7 +85,7 @@ function UnobscuredGrave(props: Readonly<{
                     {encodeString(replaceMentions(
                         props.grave.information.alibi,
                         props.playerNames,
-                        props.roleList
+                        props.roleLists
                     ))}
                 </StyledText>
             </div>
@@ -97,7 +98,7 @@ function UnobscuredGrave(props: Readonly<{
                         {encodeString(replaceMentions(
                             note,
                             props.playerNames,
-                            props.roleList
+                            props.roleLists
                         ))}
                     </StyledText>
                 </div>

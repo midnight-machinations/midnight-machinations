@@ -153,7 +153,7 @@ test('chat list hides empty phases during search and restores them when cleared'
         [1, { variant: { type: 'phaseChange', phase: { type: 'obituary' } }, chatGroup: 'all' }],
         [2, { variant: { type: 'phaseChange', phase: { type: 'discussion' } }, chatGroup: 'all' }],
     ];
-    const game = { players: [], roleList: [], chatMessages: { entries: () => phaseMessages } };
+    const game = { players: [], setups: [], chatMessages: { entries: () => phaseMessages } };
     const source = read('menu/game/gameScreenContent/ChatMenu.tsx')
         .replace(/^import .*\r?\n/gm, '')
         .replace(/export default /g, '').replace(/export /g, '');
@@ -163,6 +163,7 @@ test('chat list hides empty phases during search and restores them when cleared'
         filterChatMessages: exportsFilter.filterChatMessages,
         ChatElement: function ChatElement() {}, Virtuoso: function Virtuoso() {},
         ROLE_LIST_KEYWORD_DATA: {},
+        roleListsInSetup: setups => setups.map(setup => setup.roleList),
     };
     vm.createContext(context);
     vm.runInContext(ts.transpileModule(source, { compilerOptions: { jsx: ts.JsxEmit.React } }).outputText, context);

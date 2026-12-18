@@ -44,7 +44,7 @@ impl Wildcard {
         if 
             role_enabled_and_not_taken(
                 role, 
-                &game.settings, 
+                game, 
                 &PlayerReference::all_players(game)
                     .map(|player_ref| player_ref.role(game))
                     .collect::<Vec<Role>>()

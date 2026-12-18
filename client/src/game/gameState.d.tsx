@@ -1,13 +1,12 @@
 import { Grave, GraveIndex } from "./graveState";
 import { ChatMessage, ChatMessageIndex } from "../components/ChatMessage";
 import { AbilityID, Role, RoleState } from "./roleState.d";
-import { RoleList } from "./roleListState.d";
 import { LobbyPreviewData } from "./packet";
 import { ChatFilter } from "./chatFilter";
 import { ControllerID, SavedController } from "./controllerInput";
 import translate from "./lang";
 import ListMap, { ListMapData } from "../ListMap";
-import { ModifierID, ModifierState } from "./modifiers";
+import { Setup } from "./setups";
 
 export type State = Disconnected | OutsideLobbyState | LobbyState | GameState;
 
@@ -31,11 +30,8 @@ export type LobbyState = {
 
     myId: number | null,
 
-    roleList: RoleList,
     randomSeed: number | null,
-    phaseTimes: PhaseTimes,
-    enabledRoles: Role[],
-    modifierSettings: ListMap<ModifierID, ModifierState>,
+    setups: Setup[],
 
     players: ListMap<LobbyClientID, LobbyClient>,
     chatMessages: ListMap<ChatMessageIndex, ChatMessage>,
@@ -87,17 +83,15 @@ type GameState = {
     
     phaseState: PhaseState,
     timeLeftMs: number | null,
+    phaseLengthMs: number | null,
     dayNumber: number,
 
 
     chatFilter: ChatFilter,
     fastForward: FastForwardSetting,
     
-    roleList: RoleList,
     randomSeed: number | null,
-    enabledRoles: Role[],
-    phaseTimes: PhaseTimes,
-    modifierSettings: ListMap<ModifierID, ModifierState>,
+    setups: Setup[],
 
     ticking: boolean,
     /** Whether the host has paused the game. The phase timer is frozen while paused. */

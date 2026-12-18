@@ -1,3 +1,4 @@
+import { roleListsInSetup } from "../../../game/setups";
 import React, { ReactElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import translate from "../../../game/lang";
 import GAME_MANAGER from "../../../index";
@@ -98,14 +99,14 @@ export function ChatMessageSection(props: Readonly<{
         state => state.chatMessages.entries(),
         ["addChatMessages"]
     )!;
-    const roleList = useLobbyOrGameState(
-        gameState => gameState.roleList,
-        ["roleList"]
+    const roleLists = useLobbyOrGameState(
+        gameState => roleListsInSetup(gameState.setups),
+        ["setups"]
     ) ?? [];
 
     const names = usePlayerNames();
     const plainNames = players.length > 0 ? players.map(player => player.name) : names;
-    const allMessages = filterChatMessages(filter, messages, names, roleList, plainNames)
+    const allMessages = filterChatMessages(filter, messages, names, roleLists, plainNames)
         .map((msg) => {
             return <ChatElement
                 key={msg[0]}

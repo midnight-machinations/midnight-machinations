@@ -19,10 +19,12 @@ impl AbilityTrait for PawnConvert {
     {
         if priority != OnMidnightPriority::Convert {return}
         PlayerReference::all_players(game)
-            .filter_map(|player|pawn_convert_controller(player).get_role_list_selection_first(game).map(|role|(player, role)))
+            .filter_map(|player|pawn_convert_controller(player).get_role_list_selection_first(game).map(|role|(player, *role)))
             .for_each(|(player, role)|
                 if (AbilityID::Role { role: Role::Pawn, player }).exists(game) {
-                    player.set_night_convert_role_to(midnight_variables, Some(role.default_state()));
+                    if game.role_enabled(&role) {
+                        player.set_night_convert_role_to(midnight_variables, Some(role.default_state()));
+                    }
                 }else{
                     polymorph(game, midnight_variables, player);
                 }
@@ -37,7 +39,7 @@ impl AbilityTrait for PawnConvert {
                         .id(pawn_convert_controller(player))
                         .single_role_selection_typical(game, |role|
                             RoleSet::Minions.get_roles().contains(role) &&
-                            game.settings.enabled_roles.contains(role) &&
+                            game.settings.role_enabled_in_any_setup(role) &&
                             *role != Role::Pawn
                         )
                         .night_typical(player)

@@ -18,7 +18,7 @@ impl Game{
         spectators: Vec<SpectatorInitializeParameters>
     ) -> Result<Self, RejectStartReason>{
         //check settings are not completly off the rails
-        if settings.phase_times.game_ends_instantly() {
+        if settings.setups.iter().any(|setup| setup.phase_times.game_ends_instantly()) {
             return Err(RejectStartReason::ZeroTimeGame);
         }
         let mut rng = SmallRng::seed_from_u64(settings.random_seed.unwrap_or_else(rand::random));
@@ -31,9 +31,10 @@ impl Game{
                 return Err(RejectStartReason::RoleListCannotCreateRoles);
             }
 
-            let settings = settings.clone();
+            let chosen_setup = settings.choose_setup_by_weight(&mut rng);
+            let setup = settings.setup(chosen_setup).unwrap_or(settings.setups.first()).clone();
 
-            let mut role_list_generator = RoleListGenerator::new(settings.clone(), &mut rng);
+            let mut role_list_generator = RoleListGenerator::new(setup.clone(), &mut rng);
 
             let outline_list_assignment = match role_list_generator.generate_role_list() {
                 Some(assignment) => {assignment},
@@ -57,7 +58,7 @@ impl Game{
                     return Err(RejectStartReason::PlayerDisconnected)
                 };
                 
-                let name = if settings.modifiers.is_enabled(ModifierID::RandomPlayerNames) {
+                let name = if setup.modifiers.is_enabled(ModifierID::RandomPlayerNames) {
                     generate_random_name(
                         &new_players_names
                             .iter()
@@ -94,9 +95,10 @@ impl Game{
                 spectators: spectators.clone().into_iter().map(Spectator::new).collect(),
                 spectator_chat_messages: Vec::new(),
                 players: new_players.into_boxed_slice(),
-                phase_machine: PhaseStateMachine::new(settings.phase_times.clone()),
-                abilities: Abilities::new(&assignments, &settings.enabled_roles),
-                settings,
+                phase_machine: PhaseStateMachine::new(setup.phase_times.clone()),
+                abilities: Abilities::new(&assignments, &settings.roles_enabled_in_any_setup()),
+                settings: settings.clone(),
+                chosen_setup,
 
                 player_chat_groups: PlayerChatGroups::new(),
                 hide_votes_message: HideVotesMessage::default(),

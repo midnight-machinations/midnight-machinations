@@ -83,10 +83,9 @@ impl Game {
             ToServerPacket::HostForceBackToLobby => {
                 if !is_host {return Ok(GameClientMessageResult::None)}
 
-                self.settings.role_list.simplify();
-                let role_list = self.settings.role_list.clone();
-
-                self.send_to_all(ToClientPacket::RoleList { role_list });
+                for setup in self.settings.setups.iter_mut() {
+                    setup.role_list.simplify();
+                }
 
                 let mut new_clients = VecMap::new();
                 for (room_client_id, game_client) in self.clients.clone() {
@@ -100,7 +99,7 @@ impl Game {
                 let player_names: Vec<String> = PlayerReference::all_players(self)
                     .map(|p| p.name(self).clone())
                     .collect();
-                let role_list = self.settings.role_list.clone();
+                let role_list = self.setup().role_list.clone();
 
                 for player_ref in PlayerReference::all_players(self) {
                     let player_synopsis = synopsis.get_player_synopsis(player_ref);

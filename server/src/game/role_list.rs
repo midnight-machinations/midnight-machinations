@@ -4,7 +4,7 @@ use vec1::{
     Vec1
 };
 
-use crate::{game::{player::PlayerIndex, settings::Settings}, vec_set::{vec_set, VecSet}};
+use crate::{game::{Game, player::PlayerIndex}, vec_set::{vec_set, VecSet}};
 
 use super::{components::{insider_group::InsiderGroupID}, game_conclusion::GameConclusion, role::Role};
 
@@ -326,12 +326,12 @@ impl RoleSet{
 
 
 
-pub fn role_enabled_and_not_taken(role: Role, settings: &Settings, taken_roles: &[Role]) -> bool {
-    if !settings.enabled_roles.contains(&role) {
+pub fn role_enabled_and_not_taken(role: Role, game: &Game, taken_roles: &[Role]) -> bool {
+    if !game.role_enabled(&role) {
         return false;
     }
 
-    match role.maximum_count(settings) {
+    match role.maximum_count(game.setup()) {
         Some(max) => taken_roles.iter().filter(|r|**r==role).count() < max.into(),
         None => true,
     }

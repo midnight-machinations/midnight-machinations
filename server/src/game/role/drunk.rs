@@ -26,7 +26,7 @@ impl RoleStateTrait for Drunk {
         let possible_roles = Self::POSSIBLE_ROLES.into_iter()
             .filter(|role|role_enabled_and_not_taken(
                 *role,
-                &game.settings,
+                game,
                 PlayerReference::all_players(game).map(|p|p.role(game)).collect::<Vec<_>>().as_slice()
             ))
             .collect::<Vec<_>>();

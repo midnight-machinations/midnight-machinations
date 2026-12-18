@@ -1,8 +1,10 @@
+import { rolesEnabledInAnySetup, modifiersEnabledInAnySetup } from "../game/setups";
 import React, { ReactElement, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import translate from "../game/lang";
 import "./wiki.css";
 import { Role, getMainRoleSetFromRole } from "../game/roleState.d";
-import GAME_MANAGER, { regEscape } from "..";
+import GAME_MANAGER from "..";
+import { regEscape } from "../game/mentions";
 import WikiArticle, { getSearchStrings, PageCollection } from "./WikiArticle";
 import { ARTICLES, WikiArticleLink, getArticleTitle, wikiPageIsEnabled } from "./WikiArticleLink";
 import StyledText from "./StyledText";
@@ -184,13 +186,13 @@ function WikiSearchResults(props: Readonly<{
     wikiDisabledFilter: [string, WikiDisabledFilter] | "default",
 }>): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        gameState => gameState.enabledRoles,
-        ["enabledRoles"],
+        gameState => rolesEnabledInAnySetup(gameState.setups),
+        ["setups"],
         getAllRoles()
     )!;
     const enabledModifiers = useLobbyOrGameState(
-        gameState => gameState.modifierSettings.keys(),
-        ["modifierSettings"],
+        gameState => modifiersEnabledInAnySetup(gameState.setups),
+        ["setups"],
         MODIFIERS as any as ModifierID[]
     )!;
 
@@ -237,10 +239,8 @@ function getGameModeEnabledPagesFilter(gameModes: GameMode[], gameModeName: stri
     const enabledModifiers: ModifierID[] = [];
 
     for (const data of Object.values(gameMode.data)) {
-        enabledRoles.push(...data.enabledRoles);
-        for (const [key,] of data.modifierSettings) {
-            enabledModifiers.push(key);
-        }
+        enabledRoles.push(...rolesEnabledInAnySetup(data.setups));
+        enabledModifiers.push(...modifiersEnabledInAnySetup(data.setups));
     }
     return (page: WikiArticleLink) => wikiPageIsEnabled(page, enabledRoles, enabledModifiers, "default")
 }
@@ -445,7 +445,7 @@ export function partitionWikiPages(
         }
 
         if ([
-            "standard/playerList", "standard/gameMode", "standard/outlineList", "standard/alibi", "standard/chat", "standard/controller",
+            "standard/playerList", "standard/gameMode", "standard/setup", "standard/outlineList", "standard/alibi", "standard/chat", "standard/controller",
             "standard/grave",
         ].includes(wikiPage)) {
             categories.push("menus")

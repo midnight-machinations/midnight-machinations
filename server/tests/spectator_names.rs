@@ -61,8 +61,8 @@ fn names_survive_starting_a_game_and_returning_to_lobby_and_appear_in_host_data(
     let spectator_id = lobby.join_client(&sender).unwrap().id;
     lobby.on_client_message(&sender, spectator_id, ToServerPacket::SetSpectator { spectator: true });
     lobby.set_player_name(spectator_id, "Watcher".into());
-    lobby.settings.role_list = RoleList(vec![RoleOutline::new_exact(Role::Detective), RoleOutline::new_exact(Role::Detective), RoleOutline::new_exact(Role::Mafioso)]);
-    lobby.settings.enabled_roles = Role::values().into_iter().collect();
+    lobby.settings.setups[0].role_list = RoleList(vec![RoleOutline::new_exact(Role::Detective), RoleOutline::new_exact(Role::Detective), RoleOutline::new_exact(Role::Mafioso)]);
+    lobby.settings.setups[0].enabled_roles = Role::values().into_iter().collect();
     let LobbyClientMessageResult::StartGame(mut game) = lobby.on_client_message(&sender, host, ToServerPacket::StartGame)
         else { panic!("Expected game to start") };
     let pointer = SpectatorPointer::new(0);

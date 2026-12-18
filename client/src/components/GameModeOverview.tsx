@@ -1,10 +1,12 @@
+import { rolesEnabledInAnySetup, modifiersEnabledInAnySetup } from "../game/setups";
 import React, { ReactElement, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Masonry from "react-responsive-masonry";
 import translate, { translateChecked } from "../game/lang";
 import { Role, roleJsonData } from "../game/roleState.d";
 import { getAllRoles, RoleList, RoleSet } from "../game/roleListState.d";
 import { MODIFIERS, ModifierID } from "../game/modifiers";
-import GAME_MANAGER, { replaceMentions } from "..";
+import GAME_MANAGER from "..";
+import { replaceMentions } from "../game/mentions";
 import DUMMY_NAMES from "../resources/dummyNames.json";
 import DUMMY_ROLE_LIST from "../resources/dummyRoleList.json";
 import { useLobbyOrGameState, usePlayerState } from "./useHooks";
@@ -46,7 +48,7 @@ function overviewRoleSet(role: Role): OverviewRoleSet {
 function wikiText(key: string): string | null {
     const text = translateChecked(key);
     if (text === null) return null;
-    return replaceMentions(text, DUMMY_NAMES, DUMMY_ROLE_LIST as RoleList) as string;
+    return replaceMentions(text, DUMMY_NAMES, [DUMMY_ROLE_LIST as RoleList]) as string;
 }
 
 type OverviewEntry = {
@@ -97,13 +99,13 @@ const MAX_CROSSED_OUT_REASON_LENGTH = 100;
  */
 export default function GameModeOverview(): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => state.enabledRoles,
-        ["enabledRoles"],
+        state => rolesEnabledInAnySetup(state.setups),
+        ["setups"],
         getAllRoles()
     )!;
     const enabledModifiers = useLobbyOrGameState(
-        state => state.modifierSettings.keys(),
-        ["modifierSettings"],
+        state => modifiersEnabledInAnySetup(state.setups),
+        ["setups"],
         [] as ModifierID[]
     )!;
     const crossedOutRolesData = usePlayerState(

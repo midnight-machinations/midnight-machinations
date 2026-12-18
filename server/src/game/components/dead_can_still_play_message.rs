@@ -5,8 +5,8 @@ pub struct DeadCanStillPlayMessage;
 impl DeadCanStillPlayMessage {
     pub fn on_any_death(game: &mut Game, event: &OnAnyDeath, _fold: &mut (), _priority: ()) {
         if
-            !game.settings.enabled_roles.contains(&Role::Medium) &&
-            !game.settings.enabled_roles.contains(&Role::Lich)
+            !game.settings.role_enabled_in_any_setup(&Role::Medium) &&
+            !game.settings.role_enabled_in_any_setup(&Role::Lich)
         {
             return
         }

@@ -1,6 +1,7 @@
 use std::iter::once;
 use crate::game::prelude::*;
 use crate::game::role_outline_reference::RoleOutlineReference;
+use crate::game::settings::Setup;
 use crate::vec_map::VecMap;
 use crate::vec_set::VecSet;
 use rand::prelude::SliceRandom;
@@ -15,7 +16,8 @@ pub struct Auditor{
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
 #[serde(rename_all = "camelCase")]
-pub struct AuditorResult(pub VecSet<Role>);
+/// One set of roles per setup
+pub struct AuditorResult(pub Vec<VecSet<Role>>);
 
 pub(super) const MAXIMUM_COUNT: Option<u8> = None;
 pub(super) const DEFENSE: DefensePower = DefensePower::None;
@@ -57,7 +59,7 @@ impl RoleStateTrait for Auditor {
             .available_selection(AvailableTwoRoleOutlineOptionSelection(
                 RoleOutlineReference::all_outlines(game)
                     .filter(|o|!self.previously_given_results.contains(o))
-                    .filter(|o|o.deref(game).get_all_roles().len() > 1)
+                    .filter(|o|Self::any_setup_has_multiple_possible_roles(game, *o))
                     .map(Some)
                     .chain(once(None))
                     .collect()
@@ -82,22 +84,45 @@ impl RoleStateTrait for Auditor {
 
 impl Auditor{
     const MAX_RESULT_COUNT: usize = 4;
-    pub fn get_result(game: &mut Game, chosen_outline: RoleOutlineReference, confused: bool) -> AuditorResult {
-        let outline = chosen_outline.deref(game);
 
-        let mut all_possible_fake_roles = outline
-            .get_all_roles()
-            .into_iter()
-            .filter(|x|game.settings.enabled_roles.contains(x))
-            .collect::<Vec<Role>>();
+    fn possible_enabled_roles(setup: &Setup, chosen_outline: RoleOutlineReference) -> Vec<Role> {
+        setup.role_list.0.get(chosen_outline.index() as usize)
+            .map(|outline| outline
+                .get_all_roles()
+                .into_iter()
+                .filter(|role| setup.enabled_roles.contains(role))
+                .collect()
+            )
+            .unwrap_or_default()
+    }
+
+    fn any_setup_has_multiple_possible_roles(game: &Game, chosen_outline: RoleOutlineReference) -> bool {
+        game.settings.setups.iter().any(|setup| Self::possible_enabled_roles(setup, chosen_outline).len() > 1)
+    }
+
+    pub fn get_result(game: &mut Game, chosen_outline: RoleOutlineReference, confused: bool) -> AuditorResult {
+        let real_role = chosen_outline.deref_as_role_and_player_originally_generated(game).0;
+
+        let mut results = Vec::new();
+        for (index, setup) in game.settings.setups.clone().iter().enumerate() {
+            let real_role_if_chosen_setup = (index == game.chosen_setup as usize).then_some(real_role);
+            results.push(Self::get_setup_result(game, setup, chosen_outline, real_role_if_chosen_setup, confused));
+        }
+        AuditorResult(results)
+    }
+
+    fn get_setup_result(game: &mut Game, setup: &Setup, chosen_outline: RoleOutlineReference, real_role_if_chosen_setup: Option<Role>, confused: bool) -> VecSet<Role> {
+        let mut all_possible_fake_roles = Self::possible_enabled_roles(setup, chosen_outline);
+        if all_possible_fake_roles.len() <= 1 {
+            return all_possible_fake_roles.into_iter().collect();
+        }
         all_possible_fake_roles.shuffle(&mut game.rng);
 
-        let role = chosen_outline.deref_as_role_and_player_originally_generated(game).0;
         let mut out = VecSet::new();
 
         // this check says dont put the real role in if either your confused OR if a recruiter messed with the role
         // We dont want an auditor seeing that a recruiter is in the game
-        if !confused && all_possible_fake_roles.contains(&role) {
+        if !confused && let Some(role) = real_role_if_chosen_setup && all_possible_fake_roles.contains(&role) {
             out.insert(role);
         }
 
@@ -107,6 +132,6 @@ impl Auditor{
         }
         out.shuffle(&mut game.rng);
 
-        AuditorResult(out)
+        out
     }
 }

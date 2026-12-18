@@ -37,6 +37,9 @@ export default function SettingsMenu(): ReactElement {
     const [headerEnabled, setHeaderEnabled] = useState(loadSettingsParsed().headerEnabled ?? true);
     const [menuOrder, setMenuOrder] = useState(loadSettingsParsed().menuOrder);
     const [maxMenus, setMaxMenus] = useState(loadSettingsParsed().maxMenus);
+    const [maxSetupsOpen, setMaxSetupsOpen] = useState(loadSettingsParsed().maxSetupsOpenInGame);
+    const [maxSetupsOpenEditor, setMaxSetupsOpenEditor] = useState(loadSettingsParsed().maxSetupsOpenEditor);
+    const [maxSetupsOpenLobby, setMaxSetupsOpenLobby] = useState(loadSettingsParsed().maxSetupsOpenLobby);
     const [scanlineIntensity, setScanlineIntensity] = useState(loadSettingsParsed().scanlineIntensity);
     const [hideDisabledByDefault, setHideDisabledByDefault] = useState(loadSettingsParsed().hideDisabledByDefault);
     const anchorController = useContext(AnchorControllerContext)!;
@@ -156,6 +159,24 @@ export default function SettingsMenu(): ReactElement {
                     }}
                 />
             </label>
+            <MaxSetupsOpenSetting
+                label={translate("menu.settings.maxSetupsOpen")}
+                value={maxSetupsOpen}
+                setValue={setMaxSetupsOpen}
+                save={maxSetupsOpen => saveSettings({maxSetupsOpenInGame: maxSetupsOpen})}
+            />
+            <MaxSetupsOpenSetting
+                label={translate("menu.settings.maxSetupsOpenEditor")}
+                value={maxSetupsOpenEditor}
+                setValue={setMaxSetupsOpenEditor}
+                save={maxSetupsOpenEditor => saveSettings({maxSetupsOpenEditor})}
+            />
+            <MaxSetupsOpenSetting
+                label={translate("menu.settings.maxSetupsOpenLobby")}
+                value={maxSetupsOpenLobby}
+                setValue={setMaxSetupsOpenLobby}
+                save={maxSetupsOpenLobby => saveSettings({maxSetupsOpenLobby})}
+            />
             <label className="settings-row">
                 <span>{translate("menu.settings.enableHeader")}</span>
                 <CheckBox checked={headerEnabled} onChange={(checked: boolean) => {
@@ -265,4 +286,33 @@ export default function SettingsMenu(): ReactElement {
             </div>)}
         </main>
     </div>
+}
+
+
+const HIGHEST_MAX_SETUPS_OPEN = 6;
+
+function MaxSetupsOpenSetting(props: Readonly<{
+    label: string,
+    value: number,
+    setValue: (value: number) => void,
+    save: (value: number) => void,
+}>): ReactElement {
+    return <label className="settings-row">
+        <span>{props.label}</span>
+        <input type="number" min="1" max={HIGHEST_MAX_SETUPS_OPEN} step="1"
+            value={props.value}
+            onChange={(e)=>{
+                if(e.target.value === "") return;
+                props.setValue(parseFloat(e.target.value));
+            }}
+            onBlur={()=>{
+                if(Math.floor(props.value) !== props.value || props.value < 1 || props.value > HIGHEST_MAX_SETUPS_OPEN) {
+                    props.setValue(1);
+                    props.save(1);
+                }else{
+                    props.save(props.value);
+                }
+            }}
+        />
+    </label>
 }

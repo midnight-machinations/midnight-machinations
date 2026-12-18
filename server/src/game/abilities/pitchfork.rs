@@ -98,7 +98,7 @@ impl AbilityTrait for PitchforkAbility{
     }
 
     fn controller_parameters_map(&self, game: &Game, _id: &AbilityID)->ControllerParametersMap{
-        if !game.settings.enabled_roles.contains(&Role::Rabblerouser) {
+        if !game.settings.role_enabled_in_any_setup(&Role::Rabblerouser) {
             return ControllerParametersMap::default();
         }
 

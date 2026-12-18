@@ -75,7 +75,7 @@ use chat::{ChatMessageVariant, ChatGroup, ChatMessage};
 use player::PlayerReference;
 use player::Player;
 use phase::PhaseStateMachine;
-use settings::Settings;
+use settings::{Settings, Setup, SetupIndex};
 use self::components::{
     role_changes::RoleChanges,
     puppeteer_marionette::PuppeteerMarionette
@@ -96,6 +96,7 @@ pub struct Game {
     room_name: String,
     pub(crate) clients: VecMap<RoomClientID, GameClient>,
     pub settings : Settings,
+    pub chosen_setup: SetupIndex,
 
     pub spectators: Vec<Spectator>,
     pub spectator_chat_messages: Vec<ChatMessage>,
@@ -285,8 +286,14 @@ impl Game {
         }
     }
 
+    pub fn setup(&self) -> &Setup {
+        self.settings.setup(self.chosen_setup).unwrap_or(self.settings.setups.first())
+    }
+    pub fn role_enabled(&self, role: &role::Role) -> bool {
+        self.setup().enabled_roles.contains(role)
+    }
     pub fn modifier_settings(&self) -> &modifiers::ModifierSettings {
-        &self.settings.modifiers
+        &self.setup().modifiers
     }
 
     pub fn game_is_over(&self) -> bool {
@@ -308,9 +315,10 @@ impl Game {
 
     /// The packet that tells clients how much time is left in the current phase.
     pub fn phase_time_left_packet(&self) -> ToClientPacket {
+        let as_seconds = |duration: std::time::Duration| duration.as_secs().try_into().expect("Phase time should be below 18 hours");
         ToClientPacket::PhaseTimeLeft {
-            seconds_left: self.phase_time_remaining()
-                .map(|o|o.as_secs().try_into().expect("Phase time should be below 18 hours"))
+            seconds_left: self.phase_time_remaining().map(as_seconds),
+            phase_length_seconds: self.phase_machine.phase_length.map(as_seconds),
         }
     }
 

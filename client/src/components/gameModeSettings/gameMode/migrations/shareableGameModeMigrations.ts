@@ -10,6 +10,7 @@ import { Success } from "../parse";
 import { defaultPhaseTimes } from "../../../../game/gameState";
 import { removeNaughtyListFromRoleList } from "./removeNaughtyList";
 import { removeOldCultRolesFromEnabledRoles, removeOldCultRolesFromRoleList } from "./removeOldCultRoles";
+import { gameModeSettingsBeforeSetupsToOnlySetup } from "./multipleSetups";
 
 registerMigration("ShareableGameMode", {
     id: "2025-09-28-add-adjournment",
@@ -79,6 +80,19 @@ registerMigration("ShareableGameMode", {
             format: "2026-12-09-remove-old-cult-roles",
             roleList: removeOldCultRolesFromRoleList(json.roleList),
             enabledRoles: removeOldCultRolesFromEnabledRoles(json.enabledRoles)
+        });
+    }
+});
+
+registerMigration("ShareableGameMode", {
+    id: "2026-12-16-multiple-setups",
+    description: "A shared game mode holds a list of setups; what it held before becomes its only setup",
+    matches: (json) => json.format === "2026-12-09-remove-old-cult-roles",
+    transform: (json) => {
+        return Success({
+            format: "2026-12-16-multiple-setups",
+            name: json.name,
+            setups: [gameModeSettingsBeforeSetupsToOnlySetup(json)]
         });
     }
 });

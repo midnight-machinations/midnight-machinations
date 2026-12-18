@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 
-use crate::{game::{components::{ascend::Ascend, insider_group::InsiderGroupID, win_condition::WinCondition}, game_conclusion::{GameConclusion, GameOverCheckPlayer}, player::PlayerReference, role_list::{RoleOutlineOptionInsiderGroups, RoleOutlineOptionWinCondition}, role_list_generation::{PartialOutlineAssignment, PartialOutlineListAssignmentNode}, settings::Settings}, vec_set::VecSet};
+use crate::{game::{components::{ascend::Ascend, insider_group::InsiderGroupID, win_condition::WinCondition}, game_conclusion::{GameConclusion, GameOverCheckPlayer}, player::PlayerReference, role_list::{RoleOutlineOptionInsiderGroups, RoleOutlineOptionWinCondition}, role_list_generation::{PartialOutlineAssignment, PartialOutlineListAssignmentNode}, settings::Setup}, vec_set::VecSet};
 
 
 #[derive(Clone, Copy)]
 pub struct GenerationCriterion {
-    pub evaluate: fn(node: &PartialOutlineListAssignmentNode, settings: &Settings) -> GenerationCriterionResult
+    pub evaluate: fn(node: &PartialOutlineListAssignmentNode, setup: &Setup) -> GenerationCriterionResult
 }
 
 pub enum GenerationCriterionResult {
@@ -18,17 +18,17 @@ pub enum GenerationCriterionResult {
 }
 
 pub const FILL_ALL_ROLES: GenerationCriterion = GenerationCriterion {
-    evaluate: |node, settings| {
+    evaluate: |node, setup| {
         if let Some((i, _)) = node.assignments
             .iter()
             .enumerate()
             .find(|(_, assignment)| assignment.role.is_none())
         {
             GenerationCriterionResult::Unmet(
-                settings.role_list.0[i].get_all_roles()
+                setup.role_list.0[i].get_all_roles()
                     .iter()
                     .filter(|role| {
-                        settings.enabled_roles.contains(role)
+                        setup.enabled_roles.contains(role)
                     })
                     .map(|role| {
                         let mut new_node = node.clone();
@@ -44,7 +44,7 @@ pub const FILL_ALL_ROLES: GenerationCriterion = GenerationCriterion {
 };
 
 pub const REJECT_EXCEEDED_ROLE_LIMITS: GenerationCriterion = GenerationCriterion {
-    evaluate: |node, settings| {
+    evaluate: |node, setup| {
         let mut role_appearances = HashMap::new();
 
         for assignment in node.assignments.iter() {
@@ -56,7 +56,7 @@ pub const REJECT_EXCEEDED_ROLE_LIMITS: GenerationCriterion = GenerationCriterion
         let mut exceeded_roles = vec![];
 
         for role in role_appearances.keys() {
-            if let Some(max) = role.maximum_count(settings) && role_appearances[role] > max && !exceeded_roles.contains(role) {
+            if let Some(max) = role.maximum_count(setup) && role_appearances[role] > max && !exceeded_roles.contains(role) {
                 exceeded_roles.push(*role);
             }
         }
@@ -82,14 +82,14 @@ pub const REJECT_EXCEEDED_ROLE_LIMITS: GenerationCriterion = GenerationCriterion
 };
 
 pub const FILL_ALL_OUTLINE_OPTIONS: GenerationCriterion = GenerationCriterion {
-    evaluate: |node, settings| {
+    evaluate: |node, setup| {
         if let Some((i, assignment)) = node.assignments
             .iter()
             .enumerate()
             .find(|(_, assignment)| assignment.outline_option.is_none())
         {
             GenerationCriterionResult::Unmet(
-                settings.role_list.0[i].options.iter()
+                setup.role_list.0[i].options.iter()
                     .filter(|&o| assignment.role.is_some_and(|r| o.roles.get_roles().contains(&r)))
                     .cloned()
                     .map(|outline_option| {

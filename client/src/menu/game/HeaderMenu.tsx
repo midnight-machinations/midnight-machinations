@@ -52,20 +52,17 @@ function Timer(): ReactElement {
         gameState => gameState.timeLeftMs,
         ["phaseTimeLeft", "tick"]
     )!
-    const phaseLength = useGameState(
-        gameState => {
-            if (gameState.phaseState.type === "recess") return 0;
-            return gameState.phaseTimes[gameState.phaseState.type]
-        },
-        ["phase"]
-    )!
+    const phaseLengthMs = useGameState(
+        gameState => gameState.phaseLengthMs,
+        ["phaseTimeLeft"]
+    ) ?? null;
     const paused = useGameState(gameState => gameState.paused, ["gamePaused"]) ?? false;
 
     const timerStyle = {
         height: "100%",
         // A grey bar shows the timer is frozen while the host has paused the game.
         backgroundColor: paused ? 'gray' : 'red',
-        width: `${timeLeftMs / (phaseLength * 10)}%`,
+        width: `${phaseLengthMs ? Math.min(100, (timeLeftMs ?? 0) / phaseLengthMs * 100) : 0}%`,
         margin: '0 auto', // Center the timer horizontally
     };
 

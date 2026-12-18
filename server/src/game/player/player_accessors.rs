@@ -66,7 +66,7 @@ impl PlayerReference{
     /// Roles that aren't enabled can't be crossed out.
     pub fn set_crossed_out_role(&self, game: &mut Game, role: Role, reason: Option<String>){
         match reason {
-            Some(reason) if game.settings.enabled_roles.contains(&role) => {
+            Some(reason) if game.settings.role_enabled_in_any_setup(&role) => {
                 let reason: String = reason.chars().take(MAX_CROSSED_OUT_ROLE_REASON_LENGTH).collect();
                 self.deref_mut(game).crossed_out_roles.insert(role, reason);
             }

@@ -20,6 +20,11 @@ export type GameMode = {
 };
 
 export type GameModeData = {
+    setups: Setup[]
+}
+
+export type Setup = {
+    weight: number,
     roleList: RoleList,
     phaseTimes: PhaseTimes,
     enabledRoles: Role[],

@@ -75,6 +75,7 @@ macros::modifiers! {
 
 
 #[derive(Default, Debug, Serialize, Deserialize, Clone)]
+#[serde(transparent)]
 pub struct ModifierSettings{
     modifiers: VecMap<ModifierID, ModifierState>,
 }

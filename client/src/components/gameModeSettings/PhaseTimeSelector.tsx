@@ -3,7 +3,7 @@ import { PhaseType, PhaseTimes } from "../../game/gameState.d";
 import translate from "../../game/lang";
 import { isValidPhaseTime } from "../../game/gameManager";
 import "./phaseTimeSelector.css";
-import { GameModeContext } from "./GameModesEditor";
+import { SetupContext } from "./GameModesEditor";
 import Popover from "../Popover";
 import { dropdownPlacementFunction } from "../Select";
 import { setWikiSearchPage } from "../Wiki";
@@ -19,7 +19,7 @@ export default function PhaseTimesSelector(props: Readonly<{
     disabled?: boolean,
     onChange: (phaseTimes: PhaseTimes) => void,
 }>): ReactElement {
-    const {phaseTimes} = useContext(GameModeContext);
+    const {phaseTimes} = useContext(SetupContext);
 
     const onChange = (phase: Exclude<PhaseType, "recess">, time: number) => {
         if (!isValidPhaseTime(time)) return
@@ -74,17 +74,17 @@ function PhaseTimesVisualizer(props: Readonly<{
     disabled?: boolean
     onChange: (phase: Exclude<PhaseType, "recess">, time: number) => void
 }>): ReactElement {
-    const gameModeContext = useContext(GameModeContext);
+    const setupContext = useContext(SetupContext);
 
     const modifiers = useMemo(() => {
-        return new ListMap(gameModeContext.modifierSettings);
-    }, [gameModeContext.modifierSettings]);
+        return new ListMap(setupContext.modifierSettings);
+    }, [setupContext.modifierSettings]);
 
     const phaseOrder = useMemo(() => getPhaseOrder(modifiers), [modifiers]);
 
     const totalPhaseTime = useMemo(() => {
-        return phaseOrder.reduce((acc, phase) => acc + getRealPhaseTime(phase, gameModeContext.phaseTimes), 0);
-    }, [gameModeContext.phaseTimes, phaseOrder]);
+        return phaseOrder.reduce((acc, phase) => acc + getRealPhaseTime(phase, setupContext.phaseTimes), 0);
+    }, [setupContext.phaseTimes, phaseOrder]);
 
     const phaseEntries = useMemo(() => {
         const entries: [Exclude<PhaseType, "recess">, {
@@ -94,13 +94,13 @@ function PhaseTimesVisualizer(props: Readonly<{
         }][] = [];
 
         for (const { index, phase } of phaseOrder.map((phase, index) => ({ index, phase }))) {
-            const time = getRealPhaseTime(phase, gameModeContext.phaseTimes);
+            const time = getRealPhaseTime(phase, setupContext.phaseTimes);
             const baseColor = getPhaseBaseColor(phase);
             entries.push([phase, { ratio: time / totalPhaseTime, baseColor, key: index }]);
         }
 
         return entries;
-    }, [gameModeContext.phaseTimes, phaseOrder, totalPhaseTime]);
+    }, [setupContext.phaseTimes, phaseOrder, totalPhaseTime]);
 
     return <div className="phase-times-visualizer">
         <div className="phase-times-visualizer-scroll">
@@ -111,7 +111,7 @@ function PhaseTimesVisualizer(props: Readonly<{
                     ratio={ratio}
                     baseColor={baseColor}
                     disabled={props.disabled}
-                    time={gameModeContext.phaseTimes[phase]}
+                    time={setupContext.phaseTimes[phase]}
                     onChange={props.onChange}
                 />
             ))}

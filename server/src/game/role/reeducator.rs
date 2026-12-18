@@ -23,6 +23,7 @@ impl RoleStateTrait for Reeducator {
         if !matches!(priority, OnMidnightPriority::Convert) {return}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Reeducator) else {return};
         let Some(role) = ControllerID::role(actor_ref, Role::Reeducator, 1).get_role_list_selection_first(game) else {return};
+        if !game.role_enabled(role) {return}
 
         if RoleChanges::educate(game, midnight_variables, target, *role, AttackPower::ProtectionPiercing) {
             self.convert_charges_remaining = false;
@@ -36,6 +37,7 @@ impl RoleStateTrait for Reeducator {
         )else{return};
         let Some(role) = ControllerID::role(actor_ref, Role::Reeducator, 1).get_role_list_selection_first(game) else {return};
         let Some(target) = target_ref.first() else {return};
+        if !game.role_enabled(role) {return}
         // Changes only the role, so this isn't an educate: the teammate keeps their win condition and insider groups.
         target.set_new_role(game, role.default_state(), true);
     }
@@ -101,8 +103,8 @@ impl RoleStateTrait for Reeducator {
 }
 
 pub const ENSURE_ONE_FEWER_SYNDICATE_PER_REEDUCATOR: GenerationCriterion = GenerationCriterion {
-    evaluate: |node: &PartialOutlineListAssignmentNode, settings: &Settings| {
-        let enabled_roles = &settings.enabled_roles;
+    evaluate: |node: &PartialOutlineListAssignmentNode, setup: &Setup| {
+        let enabled_roles = &setup.enabled_roles;
         let syndicate_roles = RoleSet::Mafia.get_roles().intersection(enabled_roles);
         let town_common_roles = RoleSet::TownCommon.get_roles().intersection(enabled_roles);
 

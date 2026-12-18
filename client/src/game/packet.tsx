@@ -3,6 +3,7 @@ import { PhaseType, PlayerIndex, PhaseTimes, Tag, LobbyClientID, ChatGroup, Phas
 import { Grave, GraveIndex } from "./graveState"
 import { ChatMessage, ChatMessageIndex } from "../components/ChatMessage"
 import { RoleList, RoleOutline } from "./roleListState.d"
+import { Setup } from "./setups"
 import { AbilityID, Role, RoleState } from "./roleState.d"
 import { KiraGuess } from "../menu/game/gameScreenContent/AbilityMenu/ControllerSelectionTypes/KiraSelectionMenu"
 import { ControllerInput, ControllerID, SavedController } from "./controllerInput"
@@ -90,30 +91,11 @@ export type ToClientPacket = {
     type: "gamePlayers",
     players: UnsafeString[]
 } | {
-    type: "roleList",
-    roleList: RoleList,
-} | {
     type: "randomSeed", 
     randomSeed: number | null,
 } | {
-    type: "roleOutline",
-    index: number,
-    roleOutline: RoleOutline
-} | {
-    type: "phaseTime",
-    phase: Exclude<PhaseState, { type: "recess" }>, 
-    time: number
-} | {
-    type: "phaseTimes",
-    phaseTimeSettings: PhaseTimes
-} | {
-    type: "enabledRoles",
-    roles: Role[]
-} | {
-    type: "modifierSettings",
-    modifierSettings: {
-        modifiers: ListMapData<ModifierID, ModifierState>,
-    }
+    type: "setups",
+    setups: Setup[]
 } |
 // Game
 {
@@ -122,7 +104,8 @@ export type ToClientPacket = {
     dayNumber: number, 
 } | {
     type: "phaseTimeLeft",
-    secondsLeft: number | null
+    secondsLeft: number | null,
+    phaseLengthSeconds: number | null
 } | {
     type: "gamePaused",
     paused: boolean,
@@ -275,31 +258,48 @@ export type ToServerPacket = {
     type: "startGame",
 } | {
     type: "setRoleList", 
+    setup: number,
     roleList: RoleList,
 } | {
     type: "setRandomSeed", 
     randomSeed: number | null,
 } | {
+    type: "setSetups",
+    setups: Setup[]
+} | {
+    type: "addSetup"
+} | {
+    type: "removeSetup",
+    setup: number
+} | {
+    type: "setSetupWeight",
+    setup: number,
+    weight: number
+} | {
     type: "setRoleOutline", 
+    setup: number,
     index: number,
     roleOutline: RoleOutline
 } | {
-    type: "simplifyRoleList"
+    type: "simplifyRoleList",
+    setup: number
 } | {
     type: "setPhaseTime", 
+    setup: number,
     phase: PhaseType, 
     time: number
 } | {
     type: "setPhaseTimes", 
+    setup: number,
     phaseTimeSettings: PhaseTimes
 } | {
     type: "setEnabledRoles", 
+    setup: number,
     roles: Role[], 
 } | {
     type: "setModifierSettings",
-    modifierSettings: {
-        modifiers: ListMapData<ModifierID, ModifierState>,
-    }
+    setup: number,
+    modifierSettings: ListMapData<ModifierID, ModifierState>
 } | {
     type: "enableModifier",
     modifier: ModifierID

@@ -17,7 +17,7 @@ impl RoleStateTrait for Outfitter {
         let Some(&role) = ControllerID::role(actor_ref, Role::Outfitter, 1).get_role_list_selection_first(game) else {return};
 
         let role_state = role.new_state(game);
-        if RoleSet::TownCommon.contains(target.role(game)) {
+        if RoleSet::TownCommon.contains(target.role(game)) && game.role_enabled(&role) {
             target.set_night_convert_role_to(midnight_variables, Some(role_state));
         }
     }

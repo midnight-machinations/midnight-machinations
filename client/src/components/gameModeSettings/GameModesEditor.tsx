@@ -1,27 +1,24 @@
-import { ReactElement, createContext, useCallback, useMemo, useState } from "react";
+import { ReactElement, createContext, useMemo, useState } from "react";
 import { loadSettingsParsed } from "../../game/localStorage";
 import { OutlineListSelector } from "./OutlineSelector";
 import { getAllRoles, RoleList, RoleOutline } from "../../game/roleListState.d";
 import "./gameModesEditor.css";
 import PhaseTimesSelector from "./PhaseTimeSelector";
-import { PhaseTimes } from "../../game/gameState.d";
 import EnabledRoleSelector from "./EnabledRoleSelector";
 import { Role } from "../../game/roleState.d";
 import "./selectorSection.css";
-import { defaultPhaseTimes } from "../../game/gameState";
 import { GameModeSelector } from "./GameModeSelector";
-import { ShareableGameMode } from "./gameMode";
+import { Setup, ShareableGameMode } from "./gameMode";
 import { ModifiersSelector } from "./ModifiersSelector";
-import { ListMapData } from "../../ListMap";
-import { ModifierID, ModifierState } from "../../game/modifiers";
+import SetupTabs from "./SetupTabs";
+import { defaultSetup, newSetupCopyingLast, setupOutlineCount, resizedByRoleListSetups } from "../../game/setups";
 
-const GameModeContext = createContext({
-    roleList: [] as RoleList,
-    phaseTimes: defaultPhaseTimes(),
-    enabledRoles: [] as Role[],
-    modifierSettings: [] as ListMapData<ModifierID, ModifierState>
+const SetupContext = createContext<Setup>(defaultSetup());
+export {SetupContext};
+
+export const GameModeSetupsContext = createContext({
+    setups: [] as Setup[]
 });
-export {GameModeContext};
 
 
 export default function GameModesEditor(props: Readonly<{
@@ -29,115 +26,116 @@ export default function GameModesEditor(props: Readonly<{
 }>): ReactElement {
 
     const [hideDisabledByDefault] = useState(() => loadSettingsParsed().hideDisabledByDefault.gameModeEditor);
-    const [roleList, setRoleList] = useState<RoleList>(()=>{
-        if(props.initialGameMode){
-            return props.initialGameMode.roleList;
+    const [maxSetupsOpen] = useState(() => loadSettingsParsed().maxSetupsOpenEditor);
+    const [setups, setSetups] = useState<Setup[]>(() => {
+        if (props.initialGameMode && props.initialGameMode.setups.length > 0) {
+            return props.initialGameMode.setups;
         }
-        return [];
-    });
-    const [phaseTimes, setPhaseTimes] = useState<PhaseTimes>(()=>{
-        if(props.initialGameMode){
-            return props.initialGameMode.phaseTimes;
-        }
-        return defaultPhaseTimes()
-    });
-    const [enabledRoles, setEnabledRoles] = useState<Role[]>(()=>{
-        if(props.initialGameMode){
-            return props.initialGameMode.enabledRoles;
-        }
-        return [];
-    });
-    const [modifierSettings, setModifierSettings] = useState<ListMapData<ModifierID, ModifierState>>(()=>{
-        if(props.initialGameMode){
-            return props.initialGameMode.modifierSettings;
-        }
-        return [] as ListMapData<ModifierID, ModifierState>;
+        return [defaultSetup()];
     });
 
+    const updateSetup = (index: number, update: (setup: Setup) => Setup) => {
+        setSetups(setups => setups.map((setup, i) => i === index ? update(setup) : setup));
+    };
 
-    const onChangeRolePicker = useCallback((value: RoleOutline, index: number) => {
-        const newRoleList = [...roleList];
-        newRoleList[index] = value;
-        setRoleList(newRoleList);
-    }, [roleList]);
-    
-    const addOutline = () => {
-        setRoleList([...roleList, [{ roleSet: "any" }]]);
-    }
-    const removeOutline = (index: number) => {
-        let newRoleList = [...roleList];
-        newRoleList.splice(index, 1);
-        setRoleList(newRoleList);
-    }
+    const setRoleList = (index: number, roleList: RoleList) => {
+        setSetups(setups => resizedByRoleListSetups(
+            setups.map((setup, i) => i === index ? { ...setup, roleList } : setup),
+            roleList.length
+        ));
+    };
 
+    const addOutlineToEverySetup = () => {
+        setSetups(setups => resizedByRoleListSetups(setups, setupOutlineCount(setups) + 1));
+    };
+    const removeOutlineFromEverySetup = (index: number) => {
+        setSetups(setups => setups.map(setup => {
+            const roleList = [...setup.roleList];
+            roleList.splice(index, 1);
+            return { ...setup, roleList };
+        }));
+    };
 
-    const onEnableRoles = (roles: Role[]) => {
-        const newEnabledRoles = [...enabledRoles];
-        for(const role of roles){
-            if(!newEnabledRoles.includes(role)){
-                newEnabledRoles.push(role);
-            }
-        }
-        setEnabledRoles(newEnabledRoles);
-    }
-    const onDisableRoles = (roles: Role[]) => {
-        setEnabledRoles(enabledRoles.filter((role) => !roles.includes(role)));
-    }
-    const onEnableAll = () => {
-        setEnabledRoles(getAllRoles());
-    }
-
-    const setModifiers = (modifiers: ListMapData<ModifierID, ModifierState>) => {
-        setModifierSettings(modifiers);
-    }
-    
-    const contextValue = useMemo(() => ({
-        roleList,
-        phaseTimes,
-        enabledRoles,
-        modifierSettings
-    }), [roleList, phaseTimes, enabledRoles, modifierSettings]);
+    const setupsContextValue = useMemo(() => ({ setups }), [setups]);
 
     return <div className="game-modes-editor">
-        <GameModeContext.Provider value={contextValue}>
+        <GameModeSetupsContext.Provider value={setupsContextValue}>
             <header>
                 <GameModeSelector 
-                    loadGameMode={gameMode => {
-                        setRoleList(gameMode.roleList);
-                        setEnabledRoles(gameMode.enabledRoles);
-                        setPhaseTimes(gameMode.phaseTimes);
-                        setModifierSettings(gameMode.modifierSettings);
-                    }}
-                />
-                <PhaseTimesSelector 
-                    onChange={(newPhaseTimes) => {
-                        setPhaseTimes(newPhaseTimes);
-                    }}            
+                    loadGameMode={gameMode => setSetups(gameMode.setups)}
                 />
             </header>
-            <main>
-                <div>
-                    <EnabledRoleSelector
-                        onDisableRoles={onDisableRoles}
-                        onEnableRoles={onEnableRoles}
-                        onIncludeAll={onEnableAll}
-                        hideDisabledByDefault={hideDisabledByDefault}
-                    />
-                    <ModifiersSelector
-                        disabled={false}
-                        hideDisabledByDefault={hideDisabledByDefault}
-                        setModifiers={setModifiers}
-                    />
-                </div>
-                <div>
-                    <OutlineListSelector
-                        onChangeRolePicker={onChangeRolePicker}
-                        onAddNewOutline={addOutline}
-                        onRemoveOutline={removeOutline}
-                        setRoleList={setRoleList}
-                    />
-                </div>
-            </main>
-        </GameModeContext.Provider>
+            <SetupTabs
+                setups={setups}
+                maxOpen={maxSetupsOpen}
+                onAddSetup={() => setSetups(setups => [...setups, newSetupCopyingLast(setups)])}
+                onRemoveSetup={index => setSetups(setups => setups.filter((_, i) => i !== index))}
+                onSetWeight={(index, weight) => updateSetup(index, setup => ({ ...setup, weight }))}
+                renderSetup={(setup, index) => <EditorSetup
+                    setup={setup}
+                    hideDisabledByDefault={hideDisabledByDefault}
+                    updateSetup={update => updateSetup(index, update)}
+                    setRoleList={roleList => setRoleList(index, roleList)}
+                    addOutline={addOutlineToEverySetup}
+                    removeOutline={removeOutlineFromEverySetup}
+                />}
+            />
+        </GameModeSetupsContext.Provider>
     </div>
+}
+
+function EditorSetup(props: Readonly<{
+    setup: Setup,
+    hideDisabledByDefault: boolean,
+    updateSetup: (update: (setup: Setup) => Setup) => void,
+    setRoleList: (roleList: RoleList) => void,
+    addOutline: () => void,
+    removeOutline: (index: number) => void,
+}>): ReactElement {
+    const { setup, updateSetup } = props;
+
+    const onChangeRolePicker = (value: RoleOutline, index: number) => {
+        updateSetup(setup => {
+            const roleList = [...setup.roleList];
+            roleList[index] = value;
+            return { ...setup, roleList };
+        });
+    };
+
+    const onEnableRoles = (roles: Role[]) => {
+        updateSetup(setup => ({
+            ...setup,
+            enabledRoles: [...setup.enabledRoles, ...roles.filter(role => !setup.enabledRoles.includes(role))]
+        }));
+    };
+    const onDisableRoles = (roles: Role[]) => {
+        updateSetup(setup => ({ ...setup, enabledRoles: setup.enabledRoles.filter(role => !roles.includes(role)) }));
+    };
+
+    return <SetupContext.Provider value={setup}>
+        <PhaseTimesSelector 
+            onChange={phaseTimes => updateSetup(setup => ({ ...setup, phaseTimes }))}
+        />
+        <main>
+            <div>
+                <OutlineListSelector
+                    onChangeRolePicker={onChangeRolePicker}
+                    onAddNewOutline={props.addOutline}
+                    onRemoveOutline={props.removeOutline}
+                    setRoleList={props.setRoleList}
+                />
+                <EnabledRoleSelector
+                    onDisableRoles={onDisableRoles}
+                    onEnableRoles={onEnableRoles}
+                    onIncludeAll={() => updateSetup(setup => ({ ...setup, enabledRoles: getAllRoles() }))}
+                    hideDisabledByDefault={props.hideDisabledByDefault}
+                />
+                <ModifiersSelector
+                    disabled={false}
+                    hideDisabledByDefault={props.hideDisabledByDefault}
+                    setModifiers={modifierSettings => updateSetup(setup => ({ ...setup, modifierSettings }))}
+                />
+            </div>
+        </main>
+    </SetupContext.Provider>
 }

@@ -56,3 +56,10 @@
     width: 100%;
     margin: 0;
 }
+.graveyard-menu-setup {
+    display: flex;
+    flex-direction: column;
+}
+.graveyard-menu .setup-tab-panel {
+    min-width: 14rem;
+}

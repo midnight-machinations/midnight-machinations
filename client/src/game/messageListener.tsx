@@ -8,6 +8,7 @@ import { ToClientPacket } from "./packet";
 import { GameClient, PlayerIndex, Tag } from "./gameState.d";
 import { Role } from "./roleState.d";
 import translate from "./lang";
+import { roleListsInSetup } from "./setups";
 import { computePlayerKeywordData, computePlayerKeywordDataForLobby, computeRoleListKeywordData } from "../components/StyledText";
 import { deleteReconnectData, loadSettingsParsed, saveReconnectData } from "./localStorage";
 import { WikiArticleLink } from "../components/WikiArticleLink";
@@ -234,7 +235,7 @@ export default function messageListener(packet: ToClientPacket){
                 );
                 // Recompute keyword data, since role list entries are keywords.
                 const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)
-                computeRoleListKeywordData(names, GAME_MANAGER.state.roleList);
+                computeRoleListKeywordData(names, roleListsInSetup(GAME_MANAGER.state.setups));
             }
         break;
         case "hostData":
@@ -306,20 +307,19 @@ export default function messageListener(packet: ToClientPacket){
                 // Recompute keyword data, since player names are keywords.
                 computePlayerKeywordData(GAME_MANAGER.state.players);
                 // Recompute keyword data, since role list entries are keywords.
-                computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), GAME_MANAGER.state.roleList);
+                computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), roleListsInSetup(GAME_MANAGER.state.setups));
             }
         break;
-        case "roleList":
-            //list of role list entriy
+        case "setups":
             if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game") {
-                GAME_MANAGER.state.roleList = packet.roleList;
+                GAME_MANAGER.state.setups = packet.setups;
 
                 // Recompute keyword data, since role list entries are keywords.
                 if(GAME_MANAGER.state.stateType === "game") {
-                    computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), GAME_MANAGER.state.roleList);
+                    computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), roleListsInSetup(GAME_MANAGER.state.setups));
                 } else {
                     const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)
-                    computeRoleListKeywordData(names, GAME_MANAGER.state.roleList);
+                    computeRoleListKeywordData(names, roleListsInSetup(GAME_MANAGER.state.setups));
                 }
             }
         break;
@@ -327,40 +327,6 @@ export default function messageListener(packet: ToClientPacket){
             if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game") {
                 GAME_MANAGER.state.randomSeed = packet.randomSeed;
             }
-        break;
-        case "roleOutline":
-            //role list entriy
-            if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game") {
-                GAME_MANAGER.state.roleList = structuredClone(GAME_MANAGER.state.roleList);
-                GAME_MANAGER.state.roleList[packet.index] = packet.roleOutline;
-                GAME_MANAGER.state.roleList = [...GAME_MANAGER.state.roleList];
-
-                // Recompute keyword data, since role list entries are keywords.
-                if(GAME_MANAGER.state.stateType === "game") {
-                    computeRoleListKeywordData(GAME_MANAGER.state.players.map(p=>p.toString()), GAME_MANAGER.state.roleList);
-                } else {
-                    const names = getNamesForPlayerPoolFromLobbyClients(GAME_MANAGER.state.players)
-                    computeRoleListKeywordData(names, GAME_MANAGER.state.roleList);
-                }
-            }
-        break;
-        case "phaseTime":
-            if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game") {
-                GAME_MANAGER.state.phaseTimes[packet.phase.type] = packet.time;
-                GAME_MANAGER.state.phaseTimes = {...GAME_MANAGER.state.phaseTimes};
-            }
-        break;
-        case "phaseTimes":
-            if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game")
-                GAME_MANAGER.state.phaseTimes = packet.phaseTimeSettings;
-        break;
-        case "enabledRoles":
-            if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game")
-                GAME_MANAGER.state.enabledRoles = packet.roles;
-        break;
-        case "modifierSettings":
-            if(GAME_MANAGER.state.stateType === "lobby" || GAME_MANAGER.state.stateType === "game")
-                GAME_MANAGER.state.modifierSettings = new ListMap(packet.modifierSettings.modifiers);
         break;
         case "phase":
             if(GAME_MANAGER.state.stateType === "game"){
@@ -376,8 +342,10 @@ export default function messageListener(packet: ToClientPacket){
             }
         break;
         case "phaseTimeLeft":
-            if(GAME_MANAGER.state.stateType === "game")
+            if(GAME_MANAGER.state.stateType === "game"){
                 GAME_MANAGER.state.timeLeftMs = packet.secondsLeft!==null?(packet.secondsLeft * 1000):null;
+                GAME_MANAGER.state.phaseLengthMs = packet.phaseLengthSeconds!==null?(packet.phaseLengthSeconds * 1000):null;
+            }
         break;
         case "gamePaused":
             if(GAME_MANAGER.state.stateType === "game"){

@@ -11,7 +11,7 @@ pub use crate::game::{
         ability::Ability,
         ability_trait::AbilityTrait
     },
-    settings::Settings,
+    settings::{Settings, Setup},
     modifiers::{
         ModifierID,
         ModifierSettings,

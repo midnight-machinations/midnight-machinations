@@ -37,8 +37,8 @@ impl RoleChanges {
     pub fn random_town_common_role(game: &mut Game, exclude: Role) -> Role {
         let candidates: Vec<Role> = RoleSet::TownCommon.get_roles().into_iter()
             .filter(|r| *r != exclude)
-            .filter(|r| game.settings.enabled_roles.contains(r))
-            .filter(|r| r.maximum_count(&game.settings).is_none_or(|max|
+            .filter(|r| game.role_enabled(r))
+            .filter(|r| r.maximum_count(game.setup()).is_none_or(|max|
                 Self::players_with_role(game, *r) < usize::from(max)
             ))
             .collect();

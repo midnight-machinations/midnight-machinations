@@ -13,7 +13,7 @@ pub type OriginallyGeneratedRoleAndPlayer = (super::role::Role, super::player::P
 
 impl RoleOutlineReference{
     pub fn new(game: &Game, index: OutlineIndex) -> Option<RoleOutlineReference>{
-        if (index as usize) >= game.settings.role_list.0.len() { return None;} 
+        if (index as usize) >= game.setup().role_list.0.len() { return None;} 
         unsafe { Some(RoleOutlineReference::new_unchecked(index)) }
     }
     /// # Safety
@@ -28,7 +28,7 @@ impl RoleOutlineReference{
 
     pub fn deref<'a>(&self, game: &'a Game)->&'a RoleOutline{
         unsafe {
-            game.settings.role_list.0.get_unchecked(self.index as usize)
+            game.setup().role_list.0.get_unchecked(self.index as usize)
         }
     }
     pub fn deref_as_role_and_player_originally_generated(&self, game: &Game)->OriginallyGeneratedRoleAndPlayer{
@@ -42,7 +42,7 @@ impl RoleOutlineReference{
     pub fn all_outlines(game: &Game) -> RoleOutlineReferenceIterator {
         RoleOutlineReferenceIterator {
             current: 0,
-            end: game.settings.role_list.0.len().try_into().unwrap_or(OutlineIndex::MAX)
+            end: game.setup().role_list.0.len().try_into().unwrap_or(OutlineIndex::MAX)
         }
     }
 }

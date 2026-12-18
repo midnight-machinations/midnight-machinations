@@ -17,7 +17,7 @@ export type ChatFilter = {
     players: PlayerIndex[];
 } | null;
 
-function searchableText(message: ChatMessageVariant, names: UnsafeString[], roles: RoleList): string {
+function searchableText(message: ChatMessageVariant, names: UnsafeString[], roles: RoleList[]): string {
     switch (message.type) {
         case "normal": {
             const sender = message.messageSender;
@@ -45,7 +45,7 @@ function searchableText(message: ChatMessageVariant, names: UnsafeString[], role
     }
 }
 
-export function filterChatMessage(filter: ChatFilter, message: ChatMessage, names: UnsafeString[], roles: RoleList, plainNames: UnsafeString[] = names): boolean {
+export function filterChatMessage(filter: ChatFilter, message: ChatMessage, names: UnsafeString[], roles: RoleList[], plainNames: UnsafeString[] = names): boolean {
     if (filter === null) return true;
     const variant = message.variant;
     switch (filter.type) {
@@ -73,7 +73,7 @@ function isPlayerMessage(message: ChatMessageVariant): boolean {
 }
 
 export function filterChatMessages<T extends readonly [unknown, ChatMessage]>(
-    filter: ChatFilter, messages: readonly T[], names: UnsafeString[], roles: RoleList, plainNames: UnsafeString[] = names
+    filter: ChatFilter, messages: readonly T[], names: UnsafeString[], roles: RoleList[], plainNames: UnsafeString[] = names
 ): T[] {
     if (filter === null) return [...messages];
     const visible = messages.map(([, message]) => filterChatMessage(filter, message, names, roles, plainNames));

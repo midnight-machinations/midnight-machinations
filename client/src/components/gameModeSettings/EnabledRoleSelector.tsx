@@ -6,7 +6,7 @@ import { Role, roleJsonData } from "../../game/roleState.d";
 import { RoleOrRoleSetSelector } from "./OutlineSelector";
 import "./disabledRoleSelector.css"
 import { Button } from "../Button";
-import { GameModeContext } from "./GameModesEditor";
+import { SetupContext } from "./GameModesEditor";
 import CheckBox from "../CheckBox";
 import Icon from "../Icon";
 
@@ -20,7 +20,7 @@ export default function EnabledRoleSelector(props: Readonly<{
     onEnableRoles: (role: Role[]) => void,
     onIncludeAll: () => void
 }>): ReactElement {
-    const {enabledRoles} = useContext(GameModeContext);
+    const {enabledRoles} = useContext(SetupContext);
 
     const toggleRoleOrRoleSet = useCallback((roleOrRoleSet: RoleOrRoleSet) => {
         let enabled = false;

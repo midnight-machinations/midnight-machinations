@@ -86,7 +86,7 @@ impl RoleStateTrait for Intern {
 
 impl Intern{
     fn generate_role_pool(game: &mut Game)->VecSet<Role>{
-        game.settings.enabled_roles
+        game.setup().enabled_roles
             .clone()
             .into_iter()
             .filter(|r|RoleSet::TownCommon.get_roles().contains(r))

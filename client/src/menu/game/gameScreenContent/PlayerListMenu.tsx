@@ -1,3 +1,5 @@
+import { roleListsInSetup } from "../../../game/setups";
+import { isModifierEnabledInEverySetup } from "../../../game/setups";
 import { useVoicePlayer } from "../../../voice/playerList";
 import React, { ReactElement, useCallback, useMemo } from "react";
 import translate from "../../../game/lang";
@@ -83,9 +85,9 @@ function PlayerCard(props: Readonly<{
         ["gamePlayers", "playerVotes"]
     )!;
     const playerNames = usePlayerNames();
-    const roleList = useLobbyOrGameState(
-        gameState => gameState.roleList,
-        ["roleList"]
+    const roleLists = useLobbyOrGameState(
+        gameState => roleListsInSetup(gameState.setups),
+        ["setups"]
     )!;
 
     const myPlayerIndex = usePlayerState(
@@ -139,8 +141,8 @@ function PlayerCard(props: Readonly<{
     const [graveOpen, setGraveOpen] = React.useState(false);
     const [whisperChatOpen, setWhisperChatOpen] = React.useState(false);
     const whispersDisabled = useGameState(
-        gameState => gameState.modifierSettings.keys().includes("noWhispers"),
-        ["modifierSettings"]
+        gameState => isModifierEnabledInEverySetup(gameState.setups, "noWhispers"),
+        ["setups"]
     )!;
 
     const grave = useGameState(
@@ -211,7 +213,7 @@ function PlayerCard(props: Readonly<{
                 <Button className="alibi-button will-menu-colors" onClick={()=>setAlibiOpen(!alibiOpen)}>
                     <StyledText noLinks={true}>
                         {
-                            translateChatMessage(mostRecentBlockMessage[1].variant, playerNames, roleList)
+                            translateChatMessage(mostRecentBlockMessage[1].variant, playerNames, roleLists)
                                 .split("\n")[0]
                                 .trim()
                                 .substring(0,30)

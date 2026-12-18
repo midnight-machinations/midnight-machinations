@@ -71,7 +71,7 @@ impl RoleStateTrait for Dreamwalker {
                 ControllerParametersMap::builder(game)
                     .id(ControllerID::role(actor_ref, Role::Dreamwalker, 1))
                     .available_selection(AvailableRoleListSelection{
-                        available_roles: game.settings.enabled_roles.clone(),
+                        available_roles: game.settings.roles_enabled_in_any_setup(),
                         can_choose_duplicates: false,
                         max_roles: Some(4)
                     })

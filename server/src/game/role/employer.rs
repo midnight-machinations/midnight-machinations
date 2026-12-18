@@ -22,6 +22,7 @@ impl RoleStateTrait for Employer {
         if priority != OnMidnightPriority::Convert {return;}
         let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Employer) else {return};
         let Some(&role) = ControllerID::role(actor_ref, Role::Employer, 1).get_role_list_selection_first(game) else {return};
+        if !game.role_enabled(&role) {return}
 
         let role_state = role.new_state(game);
         if RoleSet::TownCommon.contains(target.role(game)) {

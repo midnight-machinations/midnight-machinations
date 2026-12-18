@@ -15,7 +15,7 @@
     flex: 1 1 auto;
 }
 
-.game-modes-editor > main {
+.game-modes-editor .setup-tab-panel > main {
     display: flex;
     flex-direction: row;
     flex-wrap: wrap;
@@ -23,7 +23,7 @@
     scrollbar-width: none;
 }
 
-.game-modes-editor > main > div {
+.game-modes-editor .setup-tab-panel > main > div {
     display: flex;
     flex-direction: column;
     flex-basis: 47%;
@@ -35,10 +35,23 @@
     overflow-x: hidden;
 }
 
-.game-modes-editor > main > div > .selector-section {
+.game-modes-editor .setup-tab-panel > main > div > .selector-section {
     overflow: visible;
 }
 
-.game-modes-editor > main > div > .selector-section:last-child {
+.game-modes-editor .setup-tab-panel > main > div > .selector-section:last-child {
     flex-grow: 1;
+}
+.game-modes-editor > .setup-tabs {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.game-modes-editor .setup-tabs-content {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.game-modes-editor .setup-tab-panel {
+    overflow-y: auto;
 }

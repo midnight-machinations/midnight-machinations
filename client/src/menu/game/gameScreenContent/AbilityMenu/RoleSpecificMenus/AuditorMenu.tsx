@@ -7,7 +7,8 @@ import { controllerIdToLinkWithPlayer, TwoRoleOutlineOptionSelection } from "../
 import { usePlayerState } from "../../../../../components/useHooks"
 import ListMap from "../../../../../ListMap"
 
-export type AuditorResult = Role[];
+/** One list of roles per setup */
+export type AuditorResult = Role[][];
 
 export default function AuditorMenu(props: Readonly<{
     roleState: RoleState & {type: "auditor"}

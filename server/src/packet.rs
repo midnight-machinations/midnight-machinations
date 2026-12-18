@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 use vec1::Vec1;
 
-use crate::{client_connection::ClientConnection, game::{GameOverReason, RejectStartReason, abilities_component::ability_id::AbilityID, chat::{ChatGroup, ChatMessage, ChatMessageIndex}, components::{fast_forward::FastForwardSetting, graves::{grave::Grave, grave_reference::GraveReference}, insider_group::InsiderGroupID, synopsis::PlayerSynopsis, tags::Tag}, controllers::{Controller, ControllerID, ControllerInput}, game_client::GameClientLocation, game_conclusion::GameConclusion, modifiers::ModifierSettings, phase::{PhaseState, PhaseType}, player::{PlayerIndex, PlayerReference}, role::{ClientRoleStateEnum, Role}, role_list::{RoleList, RoleOutline}, settings::PhaseTimeSettings}, lobby::lobby_client::LobbyClient, room::RoomClientID, vec_map::VecMap, vec_set::VecSet, websocket_listener::RoomCode};
+use crate::{client_connection::ClientConnection, game::{GameOverReason, RejectStartReason, abilities_component::ability_id::AbilityID, chat::{ChatGroup, ChatMessage, ChatMessageIndex}, components::{fast_forward::FastForwardSetting, graves::{grave::Grave, grave_reference::GraveReference}, insider_group::InsiderGroupID, synopsis::PlayerSynopsis, tags::Tag}, controllers::{Controller, ControllerID, ControllerInput}, game_client::GameClientLocation, game_conclusion::GameConclusion, modifiers::ModifierSettings, phase::{PhaseState, PhaseType}, player::{PlayerIndex, PlayerReference}, role::{ClientRoleStateEnum, Role}, role_list::{RoleList, RoleOutline}, settings::{PhaseTimeSettings, Setup, SetupIndex}}, lobby::lobby_client::LobbyClient, room::RoomClientID, vec_map::VecMap, vec_set::VecSet, websocket_listener::RoomCode};
 
 
 #[derive(Serialize, Debug, Clone)]
@@ -85,19 +85,8 @@ pub enum ToClientPacket{
 
     // Settings
     #[serde(rename_all = "camelCase")]
-    RoleList{role_list: RoleList},
-    #[serde(rename_all = "camelCase")]
     RandomSeed{random_seed: Option<u64>},
-    #[serde(rename_all = "camelCase")]
-    RoleOutline{index: u8, role_outline: RoleOutline},
-    #[serde(rename_all = "camelCase")]
-    PhaseTime{phase: PhaseType, time: u16},
-    #[serde(rename_all = "camelCase")]
-    PhaseTimes{phase_time_settings: PhaseTimeSettings},
-    #[serde(rename_all = "camelCase")]
-    EnabledRoles{roles: Vec<Role>},
-    #[serde(rename_all = "camelCase")]
-    ModifierSettings{modifier_settings: ModifierSettings},
+    Setups{setups: Vec1<Setup>},
 
     // Host
     #[serde(rename_all = "camelCase")]
@@ -115,7 +104,7 @@ pub enum ToClientPacket{
     #[serde(rename_all = "camelCase")]
     Phase{phase: PhaseState, day_number: u8},
     #[serde(rename_all = "camelCase")]
-    PhaseTimeLeft{seconds_left: Option<u16>},
+    PhaseTimeLeft{seconds_left: Option<u16>, phase_length_seconds: Option<u16>},
     /// Whether the host has paused the game. While paused the phase timer is frozen.
     #[serde(rename_all = "camelCase")]
     GamePaused{paused: bool, allow_speech: bool},
@@ -218,21 +207,25 @@ pub enum ToServerPacket{
 
     // Settings
     #[serde(rename_all = "camelCase")]
-    SetRoleList{role_list: RoleList},
-    #[serde(rename_all = "camelCase")]
     SetRandomSeed{random_seed: Option<u64>},
+    SetSetups{setups: Vec1<Setup>},
+    AddSetup,
+    RemoveSetup{setup: SetupIndex},
+    SetSetupWeight{setup: SetupIndex, weight: u32},
     #[serde(rename_all = "camelCase")]
-    SetRoleOutline{index: u8, role_outline: RoleOutline},
+    SetRoleList{setup: SetupIndex, role_list: RoleList},
     #[serde(rename_all = "camelCase")]
-    SimplifyRoleList,
+    SetRoleOutline{setup: SetupIndex, index: u8, role_outline: RoleOutline},
     #[serde(rename_all = "camelCase")]
-    SetPhaseTime{phase: PhaseType, time: u16},
+    SimplifyRoleList{setup: SetupIndex},
     #[serde(rename_all = "camelCase")]
-    SetPhaseTimes{phase_time_settings: PhaseTimeSettings},
+    SetPhaseTime{setup: SetupIndex, phase: PhaseType, time: u16},
     #[serde(rename_all = "camelCase")]
-    SetEnabledRoles{roles: Vec<Role>},
+    SetPhaseTimes{setup: SetupIndex, phase_time_settings: PhaseTimeSettings},
     #[serde(rename_all = "camelCase")]
-    SetModifierSettings{modifier_settings: ModifierSettings},
+    SetEnabledRoles{setup: SetupIndex, roles: Vec<Role>},
+    #[serde(rename_all = "camelCase")]
+    SetModifierSettings{setup: SetupIndex, modifier_settings: ModifierSettings},
 
     // Host
     HostDataRequest,

@@ -55,12 +55,12 @@ fn start_game_with_spectator() -> Room {
     let spectator_id = lobby.join_client(&spectator.0).unwrap().id;
     lobby.on_client_message(&spectator.0, spectator_id, ToServerPacket::SetSpectator { spectator: true });
     lobby.set_player_name(spectator_id, "Watcher".into());
-    lobby.settings.role_list = RoleList(vec![
+    lobby.settings.setups[0].role_list = RoleList(vec![
         RoleOutline::new_exact(Role::Detective),
         RoleOutline::new_exact(Role::Detective),
         RoleOutline::new_exact(Role::Mafioso),
     ]);
-    lobby.settings.enabled_roles = Role::values().into_iter().collect();
+    lobby.settings.setups[0].enabled_roles = Role::values().into_iter().collect();
     let LobbyClientMessageResult::StartGame(game) = lobby.on_client_message(&host.0, host_id, ToServerPacket::StartGame)
         else { panic!("Expected game to start") };
     drop(others);

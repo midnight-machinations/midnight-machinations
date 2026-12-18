@@ -1,7 +1,7 @@
 use mafia_server::game::{
     chat::ChatMessageVariant, 
     player::PlayerReference, 
-    settings::Settings, 
+    settings::Setup, 
     test::mock_game, 
     Game
 };
@@ -104,7 +104,7 @@ pub mod _init {
             });
         }
     
-        let (game, mut assignments) = match mock_game(Settings {
+        let (game, mut assignments) = match mock_game(Setup {
             role_list: RoleList(role_list),
             enabled_roles: Role::values().into_iter().collect(),
             ..Default::default()

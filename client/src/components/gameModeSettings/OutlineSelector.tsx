@@ -1,3 +1,4 @@
+import { rolesEnabledInAnySetup } from "../../game/setups";
 import React, { ReactElement, useCallback, useContext, useMemo, useRef, useState } from "react";
 import "./outlineSelector.css";
 import translate from "../../game/lang";
@@ -5,7 +6,7 @@ import { getAllRoles, getRolesFromRoleSet, ROLE_SETS, RoleList, RoleOrRoleSet, R
 import { Role } from "../../game/roleState.d";
 import Icon from "../Icon";
 import { DragAndDrop } from "../DragAndDrop";
-import { GameModeContext } from "./GameModesEditor";
+import { SetupContext } from "./GameModesEditor";
 import Select, { selectPlacementFunction, SelectOptionsSearch } from "../Select";
 import StyledText from "../StyledText";
 import { Button, RawButton } from "../Button";
@@ -513,8 +514,8 @@ export function RoleOrRoleSetSelector(props: Readonly<{
     }
 )>): ReactElement {
     const enabledRoles = useLobbyOrGameState(
-        state => state.enabledRoles,
-        ["enabledRoles"],
+        state => rolesEnabledInAnySetup(state.setups),
+        ["setups"],
         getAllRoles()
     )!;
 
@@ -574,7 +575,7 @@ export function OutlineListSelector(props: Readonly<{
     onRemoveOutline?: ((index: number) => void),
     setRoleList: (newRoleList: RoleList) => void,
 }>) {
-    const {roleList} = useContext(GameModeContext);
+    const {roleList} = useContext(SetupContext);
 
     const playerNames = useNamesForPlayerPool(roleList.length);
 

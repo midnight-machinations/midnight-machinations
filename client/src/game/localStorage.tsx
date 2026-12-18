@@ -103,6 +103,9 @@ export type Settings = {
     defaultName: UnsafeString | null;
     language: Language;
     maxMenus: number;
+    maxSetupsOpenInGame: number;
+    maxSetupsOpenEditor: number;
+    maxSetupsOpenLobby: number;
     menuOrder: ListMapData<ContentMenu, boolean>,
     headerEnabled?: boolean,
     scanlineIntensity: number,
@@ -154,13 +157,16 @@ export function getDefaultSettings(): Readonly<Settings> {
     }
 
     return {
-        format: "2026-12-08-add-hide-disabled-by-default",
+        format: "2026-12-16-add-max-setups-open",
         volume: 0.5,
         fontSize: 1,
         accessibilityFont: false,
         language: "en_us",
         defaultName: null,
         maxMenus: mobile ? 1 : 6,
+        maxSetupsOpenInGame: mobile ? 1 : 2,
+        maxSetupsOpenEditor: mobile ? 1 : 2,
+        maxSetupsOpenLobby: mobile ? 1 : 2,
         menuOrder: menuOrder,
         scanlineIntensity: 50,
         hideDisabledByDefault: {
