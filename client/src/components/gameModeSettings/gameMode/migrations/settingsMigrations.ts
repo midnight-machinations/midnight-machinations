@@ -78,7 +78,7 @@ registerMigration("Settings", {
 
 registerMigration("Settings", {
     id: "2026-12-16-add-max-setups-open",
-    description: "Add settings for how many setup tabs can be open at once, in the game and in the editor",
+    description: "Add settings for how many setup tabs can be open at once, in the game, the lobby and the editor",
     matches: (json) => json.format === "2026-12-08-add-hide-disabled-by-default",
     transform: (json) => {
         return Success({
@@ -86,6 +86,7 @@ registerMigration("Settings", {
             format: "2026-12-16-add-max-setups-open",
             maxSetupsOpenInGame: getDefaultSettings().maxSetupsOpenInGame,
             maxSetupsOpenEditor: getDefaultSettings().maxSetupsOpenEditor,
+            maxSetupsOpenLobby: getDefaultSettings().maxSetupsOpenLobby,
         });
     }
 });

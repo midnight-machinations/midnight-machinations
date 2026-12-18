@@ -105,6 +105,7 @@ export type Settings = {
     maxMenus: number;
     maxSetupsOpenInGame: number;
     maxSetupsOpenEditor: number;
+    maxSetupsOpenLobby: number;
     menuOrder: ListMapData<ContentMenu, boolean>,
     headerEnabled?: boolean,
     scanlineIntensity: number,
@@ -165,6 +166,7 @@ export function getDefaultSettings(): Readonly<Settings> {
         maxMenus: mobile ? 1 : 6,
         maxSetupsOpenInGame: mobile ? 1 : 2,
         maxSetupsOpenEditor: mobile ? 1 : 2,
+        maxSetupsOpenLobby: mobile ? 1 : 2,
         menuOrder: menuOrder,
         scanlineIntensity: 50,
         hideDisabledByDefault: {

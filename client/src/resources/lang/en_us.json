@@ -94,6 +94,7 @@
     "menu.settings.maxMenus": "Max Menus Open",
     "menu.settings.maxSetupsOpen": "Max Setups Open",
     "menu.settings.maxSetupsOpenEditor": "Max Setups Open (Editor)",
+    "menu.settings.maxSetupsOpenLobby": "Max Setups Open (Lobby)",
     "menu.settings.menuOrder": "Menu Order",
     "menu.settings.enableHeader": "Enable Header",
     "menu.settings.dangerZone": "Danger zone",

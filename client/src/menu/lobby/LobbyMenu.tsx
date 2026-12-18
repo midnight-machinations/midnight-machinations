@@ -112,7 +112,7 @@ function LobbyMenuSettings(props: Readonly<{
     }, [setAnchorContent]);
 
     const [hideDisabledByDefault] = useState(() => loadSettingsParsed().hideDisabledByDefault.lobby);
-    const [maxSetupsOpen] = useState(() => loadSettingsParsed().maxSetupsOpenEditor);
+    const [maxSetupsOpen] = useState(() => loadSettingsParsed().maxSetupsOpenLobby);
 
     const setupsContext = useMemo(() => ({ setups }), [setups]);
 

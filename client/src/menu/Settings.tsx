@@ -39,6 +39,7 @@ export default function SettingsMenu(): ReactElement {
     const [maxMenus, setMaxMenus] = useState(loadSettingsParsed().maxMenus);
     const [maxSetupsOpen, setMaxSetupsOpen] = useState(loadSettingsParsed().maxSetupsOpenInGame);
     const [maxSetupsOpenEditor, setMaxSetupsOpenEditor] = useState(loadSettingsParsed().maxSetupsOpenEditor);
+    const [maxSetupsOpenLobby, setMaxSetupsOpenLobby] = useState(loadSettingsParsed().maxSetupsOpenLobby);
     const [scanlineIntensity, setScanlineIntensity] = useState(loadSettingsParsed().scanlineIntensity);
     const [hideDisabledByDefault, setHideDisabledByDefault] = useState(loadSettingsParsed().hideDisabledByDefault);
     const anchorController = useContext(AnchorControllerContext)!;
@@ -169,6 +170,12 @@ export default function SettingsMenu(): ReactElement {
                 value={maxSetupsOpenEditor}
                 setValue={setMaxSetupsOpenEditor}
                 save={maxSetupsOpenEditor => saveSettings({maxSetupsOpenEditor})}
+            />
+            <MaxSetupsOpenSetting
+                label={translate("menu.settings.maxSetupsOpenLobby")}
+                value={maxSetupsOpenLobby}
+                setValue={setMaxSetupsOpenLobby}
+                save={maxSetupsOpenLobby => saveSettings({maxSetupsOpenLobby})}
             />
             <label className="settings-row">
                 <span>{translate("menu.settings.enableHeader")}</span>
