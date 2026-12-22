@@ -1,6 +1,6 @@
 ---
 name: deep-review-security
-description: Security and robustness lens for reviewing Midnight Machinations changes. Covers custom-client attacks on client-side rules, information the server sends but shouldn't, input validation, and panics. Read by the deep-review skill; can also be run alone on a diff.
+description: Security and robustness lens for reviewing Midnight Machinations changes. Covers custom-client attacks on client-side rules, information the server sends but shouldn't, input validation, and panics. Read by deep-review-find (used by the deep-review and deep-review-fix skills); can also be run alone on a diff.
 disable-model-invocation: true
 ---
 

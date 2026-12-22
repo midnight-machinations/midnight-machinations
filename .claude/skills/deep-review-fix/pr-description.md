@@ -5,7 +5,7 @@ The deep review owns two blocks at the bottom of the PR body. Everything else in
 ## 1. Fetch the body and the earlier section
 
 ```bash
-S=<scratchpad>; SK=.claude/skills/deep-review/scripts
+S=<scratchpad>; SK=.claude/skills/deep-review-fix/scripts
 gh pr view <n> --json body -q .body > $S/body.md
 python3 $SK/pr_body.py extract $S/body.md > $S/old-section.md
 ```

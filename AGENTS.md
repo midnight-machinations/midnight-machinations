@@ -41,6 +41,19 @@ After making changes, run `cargo clippy` / `cargo test` for server changes and `
 
 To create a worktree that can run at the same time as other checkouts, use `scripts/new-worktree.sh <path> <branch> [port-offset]`. It gives the worktree its own ports through the `.env.local` files. Claude Code users can run the `new-worktree` skill (`.claude/skills/new-worktree/`) instead.
 
+## Comments
+
+New code should have almost no comments. Before writing one, try these in order, and write the comment only if none of them works:
+
+1. **Rename.** If a comment explains what a variable, function, or block is, give it a name that says so.
+2. **Simplify.** If code needs a comment to be followed, it is too complex. Split it into smaller, well-named functions or remove the cleverness.
+3. **Enforce the invariant.** If a comment says "must", "never", "always", or "assumes", make the code enforce it instead: a type, an enum, a newtype, a constructor that validates, an assertion, or a test. On the server, never assert on data a client can send: any panic shuts down the whole server.
+4. **Leave it out.** If a developer working in this area would already know it, or it restates what the code does, don't write it.
+
+A comment is justified only for what the code cannot say: why a non-obvious choice was made (an external constraint, a browser or library bug, a game rule that looks wrong but is intended) when a reader would otherwise "fix" it. Keep such comments to one or two lines.
+
+Don't add comments that narrate the change ("now uses X", "fixed bug"), mark sections, label obvious steps, or document every function by habit. Doc comments are fine where a public API's behavior isn't clear from its signature. When you edit code, don't add comments to code you didn't write, and update or delete comments your change makes wrong.
+
 ## Server
 
 - Gate a role's charges and night restrictions (charge used, night 1, uses left) in `controller_parameters_map` with `add_grayed_out_condition`, not with early returns in `on_midnight`. A grayed-out controller rejects input and resets to its default selection, so no visit is created and `on_midnight` never sees a target. Don't add a matching check to `on_midnight`, and don't flag a missing one as a bug.

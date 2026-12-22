@@ -24,7 +24,12 @@ function stringToFastForwardSetting(string: FastForwardSettingString): FastForwa
     return {type:"none"};
 }
 
-export default function FastForwardButton(props: { value: FastForwardSetting; onChange: (value: FastForwardSetting) => void }): ReactElement {
+export default function FastForwardButton(props: {
+    value: FastForwardSetting;
+    onChange: (value: FastForwardSetting) => void;
+    className?: string;
+    buttonRef?: React.RefObject<HTMLButtonElement>;
+}): ReactElement {
     const fastForward = props.value;
     const currentPhase = useGameState(
         gameState => gameState.phaseState.type,
@@ -73,7 +78,8 @@ export default function FastForwardButton(props: { value: FastForwardSetting; on
     }
 
     return <Select
-        className={"brand fast-forward-button"+(fastForward.type!=="none"?" highlighted":"")}
+        className={"brand fast-forward-button"+(fastForward.type!=="none"?" highlighted":"")+(props.className?" "+props.className:"")}
+        buttonRef={props.buttonRef}
         value={fastForwardSettingToString(fastForward)}
         onChange={(e)=>{
             props.onChange(stringToFastForwardSetting(e));

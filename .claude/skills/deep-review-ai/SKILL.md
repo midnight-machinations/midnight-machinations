@@ -1,6 +1,6 @@
 ---
 name: deep-review-ai
-description: Context-economy lens for reviewing AI-related changes in Midnight Machinations, such as skills, AGENTS.md/CLAUDE.md, prompts, and subagent definitions. Checks that instructions are specialized, loaded only when needed, accurate, and cheap. Read by the deep-review skill; can also be run alone.
+description: Context-economy lens for reviewing AI-related changes in Midnight Machinations, such as skills, AGENTS.md/CLAUDE.md, prompts, and subagent definitions. Checks that instructions are specialized, loaded only when needed, accurate, and cheap. Read by deep-review-find (used by the deep-review and deep-review-fix skills); can also be run alone.
 disable-model-invocation: true
 ---
 
