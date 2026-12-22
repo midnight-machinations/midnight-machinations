@@ -23,6 +23,7 @@ impl RoleStateTrait for Werewolf {
             OnMidnightPriority::Deception => {
                 let Some(target) = Visits::default_target(midnight_variables, actor_ref, Role::Werewolf) else {return};
 
+                //IF enraged OR targeted visited someone directly THEN attack them
                 if
                     Werewolf::enraged(game, actor_ref) ||
                     (
@@ -34,16 +35,16 @@ impl RoleStateTrait for Werewolf {
                         Tags::has_tag(game, TagSetID::WerewolfTracked(actor_ref), target)
                     )
                 {
-                    Visits::push_ledger_event(midnight_variables, move |visits|
-                        visits
-                            .iter_mut()
-                            .default_role_visit(actor_ref, Role::Werewolf)
-                            .into_iter()
-                            .for_each(|v|v.attack = true)
-                    )
+                    NightAttack::new()
+                        .set_attackers([actor_ref])
+                        .set_grave_killer(Role::Werewolf)
+                        .power(AttackPower::ArmorPiercing)
+                        .leave_calling_card()
+                        .set_defender(target)
+                        .declare_attack(game, midnight_variables);
                 }
             }
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 let Some(my_visit) = Visits::default_visit(midnight_variables, actor_ref, Role::Werewolf) else {return};
 
                 //If player is untracked, track them
@@ -55,23 +56,18 @@ impl RoleStateTrait for Werewolf {
                         
                     //rampage target
                     NightAttack::new()
-                        .attackers([actor_ref])
-                        .grave_killer(Role::Werewolf)
+                        .set_attackers([actor_ref])
+                        .set_grave_killer(Role::Werewolf)
                         .power(AttackPower::ArmorPiercing)
                         .leave_calling_card()
-                        .rampage(game, midnight_variables, my_visit.target, |v| *v != my_visit);
-                    
-                    //If target visits or you are enraged, attack them
-                    if my_visit.attack {
-                        NightAttack::new()
-                            .attackers([actor_ref])
-                            .grave_killer(Role::Werewolf)
-                            .power(AttackPower::ArmorPiercing)
-                            .leave_calling_card()
-                            .attack(game, midnight_variables, my_visit.target);
-                    } 
+                        .set_defender(my_visit.target)
+                        .set_indirect(true)
+                        .rampage(
+                            game,
+                            midnight_variables,
+                            |v| *v != my_visit
+                        );
                 }
-                
             },
             OnMidnightPriority::Investigative => {
                 //track sniffed players visits
@@ -114,8 +110,7 @@ impl RoleStateTrait for Werewolf {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Werewolf, 0),
-            false
+            ControllerID::role(actor_ref, Role::Werewolf, 0)
         )
     }
 

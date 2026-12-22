@@ -28,8 +28,7 @@ impl RoleStateTrait for Bouncer {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Bouncer, 0),
-            false
+            ControllerID::role(actor_ref, Role::Bouncer, 0)
         ).into_iter().map(|mut v|{v.wardblock_immune = true; v}).collect()
     }
     fn on_visit_wardblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnVisitWardblocked, _fold: &mut OnMidnightFold, _priority: ()) {}

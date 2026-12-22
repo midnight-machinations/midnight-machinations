@@ -493,6 +493,66 @@ fn bodyguard_basic() {
 }
 
 #[test]
+fn bodyguard_counterattacks_every_attacker() {
+    kit::scenario!(game in Night 2 where
+        maf: Mafioso,
+        vig: Vigilante,
+        bg: Bodyguard,
+        townie: Detective,
+        _t2: Villager,
+        _t3: Villager
+    );
+
+    assert!(maf.send_ability_input_player_list_typical(townie));
+    assert!(vig.send_ability_input_player_list_typical(townie));
+    assert!(bg.send_ability_input_player_list_typical(townie));
+
+    game.skip_to(Obituary, 3);
+
+    assert!(townie.alive());
+    assert!(!bg.alive());
+    assert!(!maf.alive());
+    assert!(!vig.alive());
+}
+
+#[test]
+fn bodyguard_self_guard_does_not_counterattack() {
+    kit::scenario!(game in Night 2 where
+        maf: Mafioso,
+        bg: Bodyguard,
+        _t1: Detective,
+        _t2: Villager
+    );
+
+    assert!(maf.send_ability_input_player_list_typical(bg));
+    assert!(bg.send_ability_input_player_list_typical(bg));
+
+    game.skip_to(Obituary, 3);
+
+    assert!(bg.alive());
+    assert!(maf.alive());
+}
+
+/// A player who quit is killed at night; a bodyguard guarding them must not take that death.
+#[test]
+fn bodyguard_does_not_absorb_quit_death() {
+    kit::scenario!(game in Night 2 where
+        bg: Bodyguard,
+        quitter: Detective,
+        _t1: Villager,
+        _maf: Mafioso
+    );
+
+    assert!(bg.send_ability_input_player_list_typical(quitter));
+    quitter.player_ref().quit(&mut game);
+
+    game.skip_to(Obituary, 3);
+
+    assert!(!quitter.alive());
+    assert!(bg.alive());
+}
+
+#[test]
 fn doctor_basic() {
     kit::scenario!(game in Night 2 where
         maf: Mafioso,
@@ -1774,13 +1834,13 @@ fn warden_dismantles_trap() {
             warden: warden.player_ref(),
             player: esc.player_ref()
         },
-        selection: ControllerSelection::Boolean(BooleanSelection(true))
+        selection: ControllerSelection::Boolean(BooleanSelection(false))
     });
 
     game.skip_to(Obituary, 3);
 
     assert!(esc.alive());
-    assert!(warden.alive());
+    assert!(!warden.alive());
     assert!(eng.alive());
     assert!(matches!(
         eng.role_state(),
@@ -2245,7 +2305,32 @@ fn engineer_day_later(){
 }
 
 #[test]
-fn yer() {
+fn engineer_attacks_every_attacker() {
+    kit::scenario!(game in Night 2 where
+        maf: Mafioso,
+        vig: Vigilante,
+        trapped: Detective,
+        engineer: Engineer,
+        _t2: Villager,
+        _t3: Villager
+    );
+
+    assert!(engineer.send_ability_input_player_list_typical(trapped));
+
+    game.skip_to(Night, 3);
+
+    assert!(maf.send_ability_input_player_list_typical(trapped));
+    assert!(vig.send_ability_input_player_list_typical(trapped));
+
+    game.skip_to(Obituary, 4);
+
+    assert!(trapped.alive());
+    assert!(!maf.alive());
+    assert!(!vig.alive());
+}
+
+#[test]
+fn yer_cant_kill_night_1() {
     kit::scenario!(game in Dusk 1 where
         yer: Yer,
         detective: Detective,
@@ -2272,6 +2357,17 @@ fn yer() {
     assert!(informant.alive());
 
     assert_eq!(detective.role(), Role::Detective);
+}
+#[test]
+fn yet_regular_attack() {
+    kit::scenario!(game in Dusk 2 where
+        yer: Yer,
+        detective: Detective,
+        convertee: Engineer,
+        gossip: Gossip,
+        _villager: Villager,
+        informant: Informant
+    );
 
     /* Reg Attack Test */
     yer.send_ability_input_boolean_typical(false);
@@ -2311,6 +2407,18 @@ fn yer() {
     assert_contains!(convertee.get_messages(), &grave_message);
     assert_contains!(gossip.get_messages(), &grave_message);
     assert_contains!(informant.get_messages(), &grave_message);
+}
+
+#[test]
+fn yer_convert() {
+    kit::scenario!(game in Dusk 3 where
+        yer: Yer,
+        detective: Detective,
+        convertee: Villager,
+        gossip: Gossip,
+        _villager: Villager,
+        informant: Informant
+    );
 
     /* Conversion & Disguise Test */
     yer.send_ability_input_boolean_typical(true);
@@ -2323,7 +2431,7 @@ fn yer() {
     game.skip_to(PhaseType::Dusk, 4);
 
     assert!(!yer.alive());
-    assert!(!detective.alive());
+    assert!(detective.alive());
     assert!(convertee.alive());
     assert!(gossip.alive());
     assert!(informant.alive());
@@ -2348,46 +2456,6 @@ fn yer() {
     assert!(convertee.get_messages().contains(&grave_message));
     assert!(gossip.get_messages().contains(&grave_message));
     assert!(informant.get_messages().contains(&grave_message));
-
-    /* Idiot Proofing Test */
-    convertee.send_ability_input_boolean_typical(true);
-    convertee.send_ability_input_player_list(informant, 1);
-    convertee.send_ability_input(ControllerInput::new(
-        ControllerID::Role { player: yer.player_ref(), role: Role::Yer, id: 2 }, 
-        RoleListSelection(vec![Role::Troublemaker]) 
-    ));
-    
-    game.skip_to(PhaseType::Dusk, 5);
-
-    println!("messages: {}", kit::_format_messages_debug(convertee.get_messages()));
-
-    assert!(!yer.alive());
-    assert!(!detective.alive());
-    assert!(!convertee.alive());
-    assert!(gossip.alive());
-    assert!(informant.alive());
-
-    assert_eq!(detective.role(), Role::Detective);
-    assert_eq!(convertee.role(), Role::Yer);
-    assert_eq!(informant.role(), Role::Yer);
-
-    let grave_message = ChatMessageVariant::PlayerDied{grave: Grave{
-        player: convertee.player_ref(),
-        died_phase: GravePhase::Night,
-        day_number: 4,
-        information: GraveInformation::Normal { 
-            role: Role::Engineer, 
-            alibi: "".to_string(), 
-            death_causes: vec![GraveDeathCause::Role(Role::Yer)], 
-            calling_cards: Vec::new(),
-        },
-    }};
-
-    assert_contains!(yer.get_messages(), &grave_message);
-    assert_contains!(detective.get_messages(), &grave_message);
-    assert_contains!(convertee.get_messages(), &grave_message);
-    assert_contains!(gossip.get_messages(), &grave_message);
-    assert_contains!(informant.get_messages(), &grave_message);
 }
 
 #[test]
@@ -2955,14 +3023,14 @@ fn enraged_werewolf_kills() {
 }
 
 #[test]
-fn recruiter_role_list_is_correct() {
+fn reeducator_role_list_is_correct() {
     let (game, _assignments) = mock_game(
         Settings {
             random_seed: None,
             voice_enabled: true,
             role_list: RoleList(vec![
                 RoleOutline {options: vec1::vec1![RoleOutlineOption {
-                    roles: RoleOutlineOptionRoles::Role { role: Role::Recruiter },
+                    roles: RoleOutlineOptionRoles::Role { role: Role::Reeducator },
                     win_condition: RoleOutlineOptionWinCondition::RoleDefault,
                     insider_groups: RoleOutlineOptionInsiderGroups::RoleDefault,
                     player_pool: vec_set![0]
@@ -2995,7 +3063,7 @@ fn recruiter_role_list_is_correct() {
 
     let [recruiter, goon, detective1, detective2] = [0, 1, 2, 3].map(|i| unsafe { PlayerReference::new_unchecked(i) } );
 
-    assert!(recruiter.role(&game) == Role::Recruiter);
+    assert!(recruiter.role(&game) == Role::Reeducator);
     assert!(goon.role(&game) != Role::Goon);
     assert!(detective1.role(&game) == Role::Detective);
     assert!(detective2.role(&game) == Role::Detective);

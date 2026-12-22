@@ -39,8 +39,7 @@ impl RoleStateTrait for Apostle {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Apostle, 0),
-            false
+            ControllerID::role(actor_ref, Role::Apostle, 0)
         )
     }
 }

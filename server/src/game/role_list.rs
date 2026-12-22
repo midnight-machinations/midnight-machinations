@@ -284,7 +284,7 @@ impl RoleSet{
             RoleSet::MafiaKilling => 
                 vec_set![
                     Role::Godfather, Role::Counterfeiter, Role::Necromancer,
-                    Role::Impostor, Role::Recruiter,
+                    Role::Impostor,
                     Role::Mafioso
                 ],
             RoleSet::MafiaSupport => 

@@ -60,8 +60,7 @@ impl RoleStateTrait for Mortician {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Mortician, 0),
-            false
+            ControllerID::role(actor_ref, Role::Mortician, 0)
         )
     }
     fn on_grave_added(mut self, game: &mut Game, actor_ref: PlayerReference, grave_ref: GraveReference){

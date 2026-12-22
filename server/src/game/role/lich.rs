@@ -78,7 +78,7 @@ impl RoleStateTrait for Lich {
                     target.set_night_convert_role_to(midnight_variables, Some(role_state));
                 }
             },
-            OnMidnightPriority::Kill => {
+            OnMidnightPriority::DeclareAttacks => {
                 if game.day_number() == 1 {return}
 
                 if let Some(target) = Visits::into_iter(midnight_variables)
@@ -98,11 +98,12 @@ impl RoleStateTrait for Lich {
                     };
 
                     NightAttack::new()
-                        .attackers([actor_ref])
-                        .grave_killer(Role::Lich)
+                        .set_attackers([actor_ref])
+                        .set_grave_killer(Role::Lich)
                         .power(attack_power)
                         .leave_calling_card()
-                        .attack(game, midnight_variables, target);
+                        .set_defender(target)
+                        .declare_attack(game, midnight_variables);
                 }
             },
             _ => {}
@@ -237,7 +238,6 @@ impl RoleStateTrait for Lich {
                 game,
                 actor_ref,
                 ControllerID::role(actor_ref, Role::Lich, Self::TRANSPORT_ID.cast_unsigned()),
-                false,
                 VisitTag::Ability { ability: *id, id: Self::TRANSPORT_ID.cast_unsigned() }
             )
         );
@@ -248,7 +248,6 @@ impl RoleStateTrait for Lich {
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Lich, Self::WARP_ID.cast_unsigned()),
-            false,
             VisitTag::Ability { ability: *id, id: Self::WARP_ID.cast_unsigned() }
             )
         );
@@ -259,7 +258,6 @@ impl RoleStateTrait for Lich {
                 game,
                 actor_ref,
                 ControllerID::role(actor_ref, Role::Lich, Self::WARD_ID.cast_unsigned()),
-                false,
                 VisitTag::Ability { ability: *id, id: Self::WARD_ID.cast_unsigned() }
             ).into_iter().map(|mut v|{v.wardblock_immune = true; v}).collect()
         );
@@ -271,7 +269,6 @@ impl RoleStateTrait for Lich {
                     game,
                     actor_ref,
                     ControllerID::role(actor_ref, Role::Lich, Self::TAILOR_ID.cast_unsigned()),
-                    false,
                     VisitTag::Ability { ability: *id, id: Self::TAILOR_ID.cast_unsigned() }
                 )
             )
@@ -283,7 +280,6 @@ impl RoleStateTrait for Lich {
                 game,
                 actor_ref,
                 ControllerID::role(actor_ref, Role::Lich, Self::ROLEBLOCK_ID.cast_unsigned()),
-                false,
                 VisitTag::Ability { ability: *id, id: Self::ROLEBLOCK_ID.cast_unsigned() }
             )
         );
@@ -351,7 +347,6 @@ impl Lich{
             game,
             actor_ref,
             ControllerID::role(actor_ref, Role::Lich, Self::CHOOSE_ATTACK_ID.cast_unsigned()),
-            true,
             VisitTag::Ability { ability: *id, id: Self::CHOOSE_ATTACK_ID.cast_unsigned() }
         );
         if backup_choice_visits.is_empty() {return}
@@ -405,7 +400,6 @@ impl Lich{
                         visitor: actor_ref,
                         target: target_ref,
                         tag: VisitTag::Ability { ability: *id, id: Self::CHOOSE_ATTACK_ID.cast_unsigned() },
-                        attack: true,
                         wardblock_immune: false,
                         transport_immune: false,
                         investigate_immune: false,

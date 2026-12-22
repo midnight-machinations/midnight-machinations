@@ -20,10 +20,10 @@ event_priority!(OnMidnightPriority{
 
     Deception,  //set aura //set attack
     Heal,   //set protection
-
-    Bodyguard,  //set protection //use attack 
     
-    Kill,   //use attack //use protection
+    DeclareAttacks,   //use attack //use protection
+    TransportAttacks,
+    ResolveAttacks,
     Convert,    //role swap & win condition change //use protection
     Poison, //set poison
     Investigative,  //use aura
@@ -47,13 +47,13 @@ impl EventData for OnMidnight {
             Detained::on_midnight,
             Poison::on_midnight,
             PuppeteerMarionette::on_midnight,
-            MafiaRecruits::on_midnight,
             ModifierSettings::on_midnight,
             Mafia::on_midnight,
             PlayerReference::on_midnight,
             Abilities::on_midnight,
             FragileVestsComponent::on_midnight,
             Guard::on_midnight,
+            NightAttacks::on_midnight
         ]
     }
 }
@@ -62,6 +62,7 @@ impl EventData for OnMidnight {
 pub struct OnMidnightFold {
     player_data: Vec<PlayerMidnightVariables>,
     visits: Visits,
+    attacks: NightAttacks
 }
 
 impl OnMidnightFold {
@@ -70,7 +71,8 @@ impl OnMidnightFold {
             player_data: PlayerReference::all_players(game)
                 .map(|player_ref| PlayerMidnightVariables::new(game, player_ref))
                 .collect(),
-            visits: Visits::default()
+            visits: Visits::default(),
+            attacks: NightAttacks::default(),
         }
     }
 
@@ -91,6 +93,13 @@ impl OnMidnightFold {
     }
     pub fn visits_mut(&mut self)->&mut Visits{
         &mut self.visits
+    }
+
+    pub fn attacks(&self)->&NightAttacks{
+        &self.attacks
+    }
+    pub fn attacks_mut(&mut self)->&mut NightAttacks{
+        &mut self.attacks
     }
 }
 

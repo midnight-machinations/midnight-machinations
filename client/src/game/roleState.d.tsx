@@ -128,10 +128,6 @@ export type RoleState = {
     type: "counterfeiter",
     forgesRemaining: number,
 } | {
-    type: "recruiter",
-    recruitsRemaining: number
-    backup: PlayerIndex | null
-} | {
     type: "mafioso"
 } | {
     type: "mafiaKillingWildcard"

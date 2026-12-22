@@ -111,8 +111,7 @@ impl RoleStateTrait for Steward {
         let mut out = common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Steward, 0),
-            false
+            ControllerID::role(actor_ref, Role::Steward, 0)
         );
         out.iter_mut().for_each(|v|{
             v.transport_immune = true;

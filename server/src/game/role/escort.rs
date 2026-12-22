@@ -29,8 +29,7 @@ impl RoleStateTrait for Escort {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Escort, 0),
-            false
+            ControllerID::role(actor_ref, Role::Escort, 0)
         )
     }
     fn on_player_roleblocked(self, _game: &mut Game, _id: &AbilityID, _event: &OnPlayerRoleblocked, _fold: &mut OnMidnightFold, _priority: ()) {}

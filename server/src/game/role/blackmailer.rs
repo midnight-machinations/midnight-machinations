@@ -58,8 +58,7 @@ impl RoleStateTrait for Blackmailer {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Blackmailer, 0),
-            false
+            ControllerID::role(actor_ref, Role::Blackmailer, 0)
         )
     }
     fn on_validated_ability_input_received(self, game: &mut Game, actor_ref: PlayerReference, _input_player: PlayerReference, ability_input: ControllerInput) {

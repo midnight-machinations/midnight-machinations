@@ -65,8 +65,7 @@ impl RoleStateTrait for PotionMaster {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::PotionMaster, 1),
-            false
+            ControllerID::role(actor_ref, Role::PotionMaster, 1)
         )
     }
 }

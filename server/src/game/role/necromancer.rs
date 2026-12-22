@@ -29,8 +29,7 @@ impl RoleStateTrait for Necromancer {
         common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Necromancer, 0),
-            true
+            ControllerID::role(actor_ref, Role::Necromancer, 0)
         )
     }
     fn on_player_roleblocked(self, game: &mut Game, id: &AbilityID, event: &OnPlayerRoleblocked, fold: &mut OnMidnightFold, _priority: ()) {

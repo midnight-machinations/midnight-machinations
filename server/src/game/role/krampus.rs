@@ -24,15 +24,16 @@ impl RoleStateTrait for Krampus {
         let actor_visits = Visits::into_iter(midnight_variables).default_role_visits(actor_ref, Role::Krampus).collect::<Vec<_>>();
 
         match (priority, self.ability) {
-            (OnMidnightPriority::Kill, KrampusAbility::Kill) => {
+            (OnMidnightPriority::DeclareAttacks, KrampusAbility::Kill) => {
                 if let Some(visit) = actor_visits.first() {
                     let target_ref = visit.target;
 
                     NightAttack::new()
-                        .attackers([actor_ref])
-                        .grave_killer(Role::Krampus)
+                        .set_attackers([actor_ref])
+                        .set_grave_killer(Role::Krampus)
                         .leave_calling_card()
-                        .attack(game, midnight_variables, target_ref);
+                        .set_defender(target_ref)
+                        .declare_attack(game, midnight_variables);
 
                     actor_ref.edit_role_ability_helper(game, Krampus {
                         last_used_ability: Some(KrampusAbility::Kill),
@@ -100,8 +101,7 @@ impl RoleStateTrait for Krampus {
         crate::game::role::common_role::convert_controller_selection_to_visits(
             game,
             actor_ref,
-            ControllerID::role(actor_ref, Role::Krampus, ability_index),
-            true
+            ControllerID::role(actor_ref, Role::Krampus, ability_index)
         )
     }
 }

@@ -8,6 +8,7 @@ use crate::vec_set::VecSet;
 pub struct Warden{
     pub players_in_prison: VecSet<PlayerReference>,
     pub charges: u8,
+    pub should_gain_charges: bool
 }
 
 const MAX_PLAYERS_IN_PRISON: u8 = 3;
@@ -20,12 +21,12 @@ impl RoleStateTrait for Warden {
     type ClientAbilityState = Warden;
     fn on_midnight(mut self, game: &mut Game, _id: &AbilityID, actor_ref: PlayerReference, midnight_variables: &mut OnMidnightFold, priority: OnMidnightPriority) {
         if game.day_number() == 1 {return}
-        if priority != OnMidnightPriority::Kill {return}
-        if actor_ref.night_blocked(midnight_variables) {return}
+        if priority != OnMidnightPriority::DeclareAttacks {return}
+        if actor_ref.night_blocked(midnight_variables) {self.should_gain_charges = false; return}
 
         let players_to_kill = self.players_to_kill(game, actor_ref);
 
-        let any_attack_pierced_defense = Self::kill_players(
+        Self::kill_players(
             game,
             midnight_variables,
             actor_ref, 
@@ -36,11 +37,15 @@ impl RoleStateTrait for Warden {
             }
         );
 
-        if !any_attack_pierced_defense {
-            self.charges = self.charges.saturating_add(1);
-
-            actor_ref.edit_role_ability_helper(game, self);
+        actor_ref.edit_role_ability_helper(game, self);
+    }
+    fn on_night_attack_resolve(mut self, game: &mut Game, actor_ref: PlayerReference, _id: &AbilityID, event: &OnNightAttackResolve, _fold: &mut (), _priority: ()) {
+        if event.attack.attackers().contains(&actor_ref) && event.pierced {
+            
+            self.should_gain_charges = false;
+            
         }
+        actor_ref.edit_role_ability_helper(game, self);
     }
     fn send_player_chat_group_map(self, game: &Game, _actor_ref: PlayerReference) -> PlayerChatGroupMap {
         let mut out = PlayerChatGroupMap::new();
@@ -125,7 +130,12 @@ impl RoleStateTrait for Warden {
                 }
             },
             PhaseType::Obituary => {
+                if self.should_gain_charges {
+                    self.charges = self.charges.saturating_add(1);
+                }
+
                 self.players_in_prison = VecSet::new();
+                self.should_gain_charges = true;
                 actor_ref.edit_role_ability_helper(game, self);
             },
             _ => {}
@@ -138,21 +148,17 @@ impl Warden {
         self.charges >= game.num_players().div_ceil(2)
     }
     /// returns true if any attack pierced a defense, false if all attacks were blocked
-    fn kill_players(game: &mut Game, midnight_variables: &mut OnMidnightFold, actor_ref: PlayerReference, players: &VecSet<PlayerReference>) -> bool {
-        let mut any_attack_pierced_defense = false;
+    fn kill_players(game: &mut Game, midnight_variables: &mut OnMidnightFold, actor_ref: PlayerReference, players: &VecSet<PlayerReference>) {
+        
         for player in players.iter() {
-            if 
-                NightAttack::new()
-                    .attackers([actor_ref])
-                    .grave_killer(Role::Warden)
-                    .power(AttackPower::ArmorPiercing)
-                    .leave_calling_card()
-                    .attack(game, midnight_variables, *player)
-            {
-                any_attack_pierced_defense = true;
-            }
+            NightAttack::new()
+                .set_attackers([actor_ref])
+                .set_grave_killer(Role::Warden)
+                .power(AttackPower::ArmorPiercing)
+                .leave_calling_card()
+                .set_defender(*player)
+                .declare_attack(game, midnight_variables)
         }
-        any_attack_pierced_defense
     }
     fn players_to_kill(&self, game: &Game, actor_ref: PlayerReference)->VecSet<PlayerReference>{
         let players_cooperate_map: VecMap<PlayerReference, bool> = self.players_in_prison
